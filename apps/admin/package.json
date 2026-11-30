@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "create-admin-user": "tsx --env-file=.env scripts/createAdminUser.ts",
-    "set-admin-password": "tsx --env-file=.env scripts/setAdminPassword.ts"
+    "set-admin-password": "tsx --env-file=.env scripts/setAdminPassword.ts",
+    "grant-access": "tsx --env-file=.env scripts/grantAccess.ts"
   },
   "dependencies": {
     "@chenglou/pretext": "^0.0.4",

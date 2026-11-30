@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server'
 import { stringify as yamlStringify } from 'yaml'
-import { isAuthed } from '@/lib/adminAuth'
+import { getAdminUser, isAuthed } from '@/lib/adminAuth'
+import { forbidden } from '@/lib/access/storyAccess'
+import { setStoryOwner } from '@vismay/content-source/access'
+import { canStory, roleFor, storyDenial } from '@vismay/content-source/accessRoles'
 import {
   getContentSource,
   verticalForApp,
@@ -107,6 +110,12 @@ export async function POST(req: Request) {
   // Default kept for backward compat — vizmaya's entry posts no appSlug.
   const appSlug =
     typeof body.appSlug === 'string' && body.appSlug.trim() ? body.appSlug.trim() : 'vizmaya-fyi'
+  // Creating a story is the app's admins' and publishers' right.
+  const user = await getAdminUser()
+  if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const role = roleFor(user.memberships, appSlug)
+  if (!canStory(role, 'create', true)) return forbidden(storyDenial(role, 'create'))
+
   const slug = slugify(title)
   if (!slug) {
     return NextResponse.json({ error: 'title produced an empty slug' }, { status: 400 })
@@ -135,6 +144,8 @@ export async function POST(req: Request) {
     await src.writeMarkdown(slug, markdown) // creates the row (db upsert)
     await src.writeConfig(slug, configYaml, configFormat)
     await src.updateMetadata(slug, { appSlug })
+    // The creator owns it: a publisher's "own stories".
+    if (user.id) await setStoryOwner('stories', slug, user.id)
     await writeComposeState(slug, { phase: 'sources', format, angles: [], outline: [] })
   } catch (e) {
     return NextResponse.json(

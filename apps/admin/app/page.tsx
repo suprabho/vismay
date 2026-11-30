@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { LandingPage } from '@/components/landing/LandingPage'
-import { isAuthed } from '@/lib/adminAuth'
+import { getAdminUser, type AdminUser } from '@/lib/adminAuth'
+import { roleFor } from '@vismay/content-source/accessRoles'
 import { listUnassignedStories } from '@vismay/content-source/apps'
 import { APP_BY_SLUG } from '@vismay/verticals/data'
 import DraftsList from '@/components/vizmaya/DraftsList'
@@ -85,15 +86,24 @@ const APPS: AppEntry[] = [
   },
 ]
 
-export default async function HomePage() {
-  const authed = await isAuthed()
-  if (!authed) return <LandingPage />
-  return <Dashboard />
+/** The app slug a card's section belongs to: its registry slug, else its URL segment. */
+function appSlugOf(app: AppEntry): string {
+  return app.slug ?? app.href.replace(/^\//, '')
 }
 
-async function Dashboard() {
-  // Unassigned stories (db mode only; fs mode is single-app and returns []).
-  const drafts = await listUnassignedStories().catch(() => [])
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+  const user = await getAdminUser()
+  if (!user) return <LandingPage />
+  const { denied } = await searchParams
+  return <Dashboard user={user} denied={denied} />
+}
+
+async function Dashboard({ user, denied }: { user: AdminUser; denied?: string }) {
+  // Only the apps this person has a role in.
+  const apps = APPS.filter((app) => roleFor(user.memberships, appSlugOf(app)) !== null)
+  // Unassigned stories (db mode only; fs mode is single-app and returns []):
+  // they belong to no app, so only super admins sort them out.
+  const drafts = user.isSuperAdmin ? await listUnassignedStories().catch(() => []) : []
   return (
     <div className="flex-1 overflow-y-auto p-6">
       <div className="mx-auto w-full max-w-3xl space-y-6">
@@ -103,11 +113,21 @@ async function Dashboard() {
             Central panel for managing content across Vismay apps.
           </p>
         </div>
+        {denied && (
+          <p className="text-sm text-amber-200 border border-amber-400/30 bg-amber-400/5 rounded-lg px-3 py-2">
+            Your role doesn&rsquo;t cover <code>{denied}</code>. Your roles are on the{' '}
+            <Link href="/access" className="underline">
+              Access
+            </Link>{' '}
+            page; an admin can change them.
+          </p>
+        )}
         <ul className="grid gap-3">
-          {APPS.map((app) => (
+          {apps.map((app) => (
             <AppCard key={app.href} app={app} />
           ))}
         </ul>
+        {apps.length === 0 && <p className="text-sm text-neutral-500">You have no role in any app yet.</p>}
         <DraftsList stories={drafts} />
       </div>
     </div>

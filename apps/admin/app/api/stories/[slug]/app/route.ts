@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
-import { isAuthed } from '@/lib/adminAuth'
+import { getAdminUser, isAuthed } from '@/lib/adminAuth'
+import { forbidden } from '@/lib/access/storyAccess'
+import { getStoryOwnership } from '@vismay/content-source/access'
+import { canStory, roleFor } from '@vismay/content-source/accessRoles'
 import { getApp, setStoryApp } from '@vismay/content-source/apps'
 import { getContentSource } from '@vismay/content-source/contentSource'
 
@@ -31,6 +34,19 @@ export async function PUT(
     }
     const app = await getApp(target)
     if (!app) return NextResponse.json({ error: `unknown app: ${target}` }, { status: 400 })
+  }
+
+  // Moving a story takes admin of the app it is in (its creator, while it is
+  // unassigned) and, for a target app, the right to create stories there.
+  const user = await getAdminUser()
+  if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  if (!user.isSuperAdmin) {
+    const story = await getStoryOwnership('stories', slug)
+    const from = story?.appSlug
+      ? roleFor(user.memberships, story.appSlug) === 'admin'
+      : !!user.id && story?.createdBy === user.id
+    const to = target === null ? true : canStory(roleFor(user.memberships, target as string), 'create', true)
+    if (!from || !to) return forbidden('moving a story needs admin of the app it is in and the create right in the target')
   }
 
   try {

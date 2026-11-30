@@ -6,6 +6,8 @@ import { listHtmlStoriesForAdmin, type HtmlStorySummary } from '@vismay/html-sto
 import { loadEntityStyles, loadStoryStylePool } from '@vismay/html-stories/storyStyles'
 import type { EntityStyleOption, StylePool } from '@vismay/html-stories/styles'
 import { htmlStoriesBasePath, htmlStorySiteUrl } from '@/lib/htmlStoryApps'
+import { getAdminUser } from '@/lib/adminAuth'
+import { canStory, roleFor, storyViewReach } from '@vismay/content-source/accessRoles'
 import { BriefGenerator } from './BriefGenerator'
 
 /**
@@ -30,8 +32,19 @@ export async function HtmlStoriesIndex({ app }: { app: HtmlStoryApp }) {
     loadStoryStylePool(app),
     loadEntityStyles(app),
   ])
-  if (storiesResult.status === 'fulfilled') stories = storiesResult.value
-  else loadError = storiesResult.reason instanceof Error ? storiesResult.reason.message : 'load failed'
+  // A publisher's list is their own stories; the routes enforce the same.
+  const user = await getAdminUser()
+  const role = user ? roleFor(user.memberships, app) : null
+  const reach = storyViewReach(role)
+  const canCreate = canStory(role, 'create', true)
+  if (storiesResult.status === 'fulfilled') {
+    stories =
+      reach === 'any'
+        ? storiesResult.value
+        : reach === 'own'
+          ? storiesResult.value.filter((s) => !!user?.id && s.createdBy === user.id)
+          : []
+  } else loadError = storiesResult.reason instanceof Error ? storiesResult.reason.message : 'load failed'
   // The style randomizer is optional: without a pool the brief keeps the house style.
   const stylePool: StylePool | null = poolResult.status === 'fulfilled' ? poolResult.value : null
   // Competition and team styles (footshorts Asset Studio) are optional the same way.
@@ -48,12 +61,14 @@ export async function HtmlStoriesIndex({ app }: { app: HtmlStoryApp }) {
         </div>
         <div className="flex items-center gap-2">
           <BriefGenerator app={app} pool={stylePool} entityStyles={entityStyles} />
-          <Link
-            href={`${basePath}/new`}
-            className="text-sm text-neutral-200 hover:text-white px-3 py-1.5 border border-white/10 rounded-lg hover:bg-white/5"
-          >
-            + New story
-          </Link>
+          {canCreate && (
+            <Link
+              href={`${basePath}/new`}
+              className="text-sm text-neutral-200 hover:text-white px-3 py-1.5 border border-white/10 rounded-lg hover:bg-white/5"
+            >
+              + New story
+            </Link>
+          )}
         </div>
       </div>
 
@@ -124,7 +139,9 @@ export async function HtmlStoriesIndex({ app }: { app: HtmlStoryApp }) {
             <pre className="mt-1.5 text-xs bg-neutral-900 border border-white/10 rounded-lg p-3 overflow-x-auto text-neutral-300">{`curl -X POST "${siteUrl}/api/html-stories?slug=my-story" \\
   -H "Authorization: Bearer $HTML_STORIES_TOKEN" \\
   -H "Content-Type: text/html" --data-binary @story.html`}</pre>
-            Add <code>&amp;publish=1</code> to go live immediately. Claude Desktop/Code can use the{' '}
+            The token is your own, from the <Link href="/access" className="underline">Access</Link> page (it posts
+            as you, with your role), or the site&rsquo;s shared one. Add <code>&amp;publish=1</code> to go live
+            immediately. Claude Desktop/Code can use the{' '}
             <code>publish_html_story</code> tool from the Vismay MCP server
             {app !== 'vizmaya-fyi' ? (
               <>

@@ -6,6 +6,7 @@ import { parseHtmlStoryApp } from '@vismay/html-stories/apps'
 import { getHtmlStoryForAdmin } from '@vismay/html-stories/htmlStories'
 import { MAX_SCRIPT_CHARS, extractNarrationSections, narrationSectionContext } from '@vismay/html-stories/narration'
 import { isAuthed } from '@/lib/adminAuth'
+import { gateHtmlStory } from '@/lib/access/storyAccess'
 import { getFeatureModel } from '@/lib/aiModelSettings'
 
 /**
@@ -78,6 +79,8 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!app) return NextResponse.json({ error: 'unknown app' }, { status: 400 })
   if (app === 'travel') return NextResponse.json({ error: 'travel stories get no audio' }, { status: 400 })
   const { slug } = await params
+  const gate = await gateHtmlStory(app, slug, 'edit')
+  if (gate instanceof NextResponse) return gate
   const story = await getHtmlStoryForAdmin(slug, app)
   if (!story) return NextResponse.json({ error: 'not found' }, { status: 404 })
 

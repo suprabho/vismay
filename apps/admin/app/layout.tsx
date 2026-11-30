@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import Link from 'next/link'
 import { LogoutButton } from '@vismay/admin-core'
-import { isAuthed, isConfigured } from '@/lib/adminAuth'
+import { getAdminUser, isConfigured } from '@/lib/adminAuth'
+import { isAnyAdmin, roleFor } from '@vismay/content-source/accessRoles'
 import AssistantLauncher from '@/components/AssistantLauncher'
 import './globals.css'
 
@@ -22,7 +23,11 @@ export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const configured = isConfigured()
-  const authed = await isAuthed()
+  // Signed in with any role; the links below are narrowed to what the role reaches.
+  const user = await getAdminUser()
+  const authed = !!user
+  const vizmayaAdmin = !!user && roleFor(user.memberships, 'vizmaya-fyi') === 'admin'
+  const anyAdmin = !!user && isAnyAdmin(user.memberships)
   const siteUrl = process.env.NEXT_PUBLIC_VIZMAYA_URL || 'https://vizmaya.fyi'
 
   return (
@@ -44,7 +49,7 @@ export default async function RootLayout({
               >
                 view site
               </a>
-              {authed && (
+              {vizmayaAdmin && (
                 <Link
                   href="/vizmaya/ai-models"
                   className="text-neutral-400 hover:text-white transition-colors"
@@ -52,7 +57,12 @@ export default async function RootLayout({
                   AI models
                 </Link>
               )}
-              {authed && <AssistantLauncher />}
+              {authed && (
+                <Link href="/access" className="text-neutral-400 hover:text-white transition-colors">
+                  Access
+                </Link>
+              )}
+              {anyAdmin && <AssistantLauncher />}
               {authed && (
                 <LogoutButton logoutEndpoint="/api/logout" />
               )}

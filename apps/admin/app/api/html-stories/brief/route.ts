@@ -15,6 +15,7 @@ import { HTML_STORY_TONES, parseHtmlStoryTone } from '@vismay/html-stories/tone'
 import { getSpin, isSpinId } from '@vismay/randomizer/spins'
 import { RANDOMIZER_META } from '@vismay/randomizer/types'
 import { isAuthed } from '@/lib/adminAuth'
+import { gateApp } from '@/lib/access/storyAccess'
 import { htmlStorySiteUrl } from '@/lib/htmlStoryApps'
 import { buildCupMatchContext } from '@/lib/espnCups'
 import { buildLeagueEspnContext } from '@/lib/espnLeagueFallback'
@@ -61,6 +62,9 @@ export async function POST(req: Request) {
 
   const app = parseHtmlStoryApp(b.app)
   if (!app) return NextResponse.json({ error: 'unknown app' }, { status: 400 })
+  // Any role in the app may read its brief (it carries match, race, game or trip context).
+  const gate = await gateApp(app)
+  if (gate instanceof NextResponse) return gate
   const format = parseHtmlStoryFormat(b.format)
   if (!format) return NextResponse.json({ error: `format must be one of ${AUTHORABLE_HTML_STORY_FORMATS.join(', ')}` }, { status: 400 })
   if (isRetiredHtmlStoryFormat(format)) return NextResponse.json({ error: `the ${format} format is retired` }, { status: 400 })

@@ -7,6 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./apps": "./src/apps.ts",
+    "./access": "./src/access.ts",
+    "./accessRoles": "./src/accessRoles.ts",
     "./authors": "./src/authors.ts",
     "./composeState": "./src/composeState.ts",
     "./content": "./src/content.ts",

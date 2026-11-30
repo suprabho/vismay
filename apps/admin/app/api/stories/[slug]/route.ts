@@ -2,8 +2,12 @@ import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { parse as parseYaml } from 'yaml'
 import matter from 'gray-matter'
-import { isAuthed } from '@/lib/adminAuth'
+import { getAdminUser, isAuthed } from '@/lib/adminAuth'
 import { authedOrAction } from '@/lib/authedOrAction'
+import { canAccessStory } from '@/lib/access/routePolicy'
+import { forbidden, gateVizStory } from '@/lib/access/storyAccess'
+import { getStoryOwnership, setStoryOwner } from '@vismay/content-source/access'
+import { canStory, roleFor, storyDenial } from '@vismay/content-source/accessRoles'
 import { getContentSource } from '@vismay/content-source/contentSource'
 import { loadStoryConfig } from '@vismay/content-source/storyConfig'
 import { parseJsonConfig, stringifyJsonConfig } from '@vismay/content-source/jsonSections'
@@ -42,6 +46,77 @@ function validateYaml(raw: string): string | null {
   } catch (e) {
     return `YAML parse: ${e instanceof Error ? e.message : 'unknown'}`
   }
+}
+
+/**
+ * What a save may change beyond the story's content. Editing content is what
+ * let the caller in (the route policy, or an action token); this decides the
+ * rest:
+ *
+ *   - a save to a slug with no story creates one, which needs the create right
+ *     in the app it names;
+ *   - changing whether readers see the story (its status or listing, whether
+ *     sent as fields or written into the markdown's frontmatter) or where it
+ *     sits on the home page needs the publish right;
+ *   - moving it to another app needs the source app's admin and the create
+ *     right in the target.
+ *
+ * A request with no session came in on an action token from an editor on a
+ * consumer site, which grants content edits to that one story and nothing
+ * here.
+ */
+async function checkSave(
+  slug: string,
+  body: UpdateBody,
+): Promise<{ refuse: NextResponse | null; creating: boolean; actorId: string | null }> {
+  const user = await getAdminUser()
+  const story = await getStoryOwnership('stories', slug)
+  const creating = story === null
+  const actorId = user?.id ?? null
+  const ok = { refuse: null, creating, actorId }
+  if (user?.isSuperAdmin) return ok
+  const refuse = (message: string) => ({ refuse: forbidden(message), creating, actorId })
+
+  // Where the story ends up visible: the markdown's frontmatter is the source
+  // of the status / listed columns (writeMarkdown), and explicit fields win.
+  let status = body.status
+  let listed = body.listed
+  if (typeof body.markdown === 'string') {
+    const data = matter(body.markdown).data as Record<string, unknown>
+    status ??= typeof data.status === 'string' ? data.status : 'published'
+    listed ??= data.listed !== false
+  }
+
+  if (!story) {
+    if (!user) return refuse('this link can edit an existing story, not create one')
+    if (body.appSlug) {
+      const role = roleFor(user.memberships, body.appSlug)
+      if (!canStory(role, 'create', true)) return refuse(storyDenial(role, 'create'))
+    }
+    return ok
+  }
+
+  const changesVisibility =
+    (status !== undefined && status !== story.status) ||
+    (listed !== undefined && story.listed !== null && listed !== story.listed) ||
+    body.displayOrder !== undefined
+  const movesApp = body.appSlug !== undefined && body.appSlug !== story.appSlug
+  if (!user) {
+    return changesVisibility || movesApp ? refuse('this link can edit the story, not publish or move it') : ok
+  }
+  if (changesVisibility && !canAccessStory(user, story, 'publish')) {
+    const role = story.appSlug ? roleFor(user.memberships, story.appSlug) : null
+    return refuse(
+      `${storyDenial(role, 'publish')}; leave status, listed and the home order as they are ` +
+        `(status: ${story.status}, listed: ${story.listed})`,
+    )
+  }
+  if (movesApp) {
+    const from = story.appSlug ? roleFor(user.memberships, story.appSlug) === 'admin' : story.createdBy === user.id
+    const to = canStory(roleFor(user.memberships, body.appSlug!), 'create', true)
+    if (!from || !to) return refuse('moving a story needs admin of the app it is in and the create right in the target')
+  }
+  return ok
 }
 
 export async function GET(
@@ -96,9 +171,18 @@ export async function PUT(
     if (!app) return NextResponse.json({ error: `unknown app: ${body.appSlug}` }, { status: 400 })
   }
 
+  // What this save may change. The route policy let the caller in as someone
+  // who may edit the story (or create one); the rest is decided here.
+  const check = await checkSave(slug, body)
+  if (check.refuse) return check.refuse
+
   const src = getContentSource()
   try {
-    if (typeof body.markdown === 'string') await src.writeMarkdown(slug, body.markdown)
+    if (typeof body.markdown === 'string') {
+      await src.writeMarkdown(slug, body.markdown)
+      // A save to a new slug creates the story: its creator owns it.
+      if (check.creating && check.actorId) await setStoryOwner('stories', slug, check.actorId)
+    }
     if (body.config_yaml !== undefined) {
       // The canvas always sends `config_yaml` (its YAML surgery serializes
       // there), but a JSON-native story (footshorts/f1) keeps its config in
@@ -176,6 +260,8 @@ export async function DELETE(
   if (!(await isAuthed())) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const { slug } = await params
   if (!SAFE_SLUG.test(slug)) return NextResponse.json({ error: 'bad slug' }, { status: 400 })
+  const gate = await gateVizStory(slug, 'delete')
+  if (gate instanceof NextResponse) return gate
 
   const src = getContentSource()
   if ((await src.readMarkdown(slug)) == null) {

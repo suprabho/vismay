@@ -75,7 +75,7 @@ import { travelHtmlStoryBrief, type TripLoader } from './travelBrief'
 import { AUTHORABLE_HTML_STORY_FORMATS, formatsForApp, isFormatForApp, isRetiredHtmlStoryFormat, parseHtmlStoryFormat } from './formats'
 import { getSpin, isSpinId } from '@vismay/randomizer/spins'
 import { RANDOMIZER_META, type SpinRecord } from '@vismay/randomizer/types'
-import { HTML_STORIES_TOKEN_ENV, isHtmlStoriesTokenRequest } from './publishApi'
+import { authenticateStoryRequest } from './tokenAuth'
 import { loadEntityStyle, loadStoryStylePool } from './storyStyles'
 import { HTML_STORY_TONES, parseHtmlStoryTone } from './tone'
 import {
@@ -217,11 +217,16 @@ export async function handleHtmlStoryBriefRequest(
         : tripSlug
           ? 'trip context'
           : null
-  if (contextKind && !isHtmlStoriesTokenRequest(req)) {
-    const why = process.env[HTML_STORIES_TOKEN_ENV]
-      ? `the ${contextKind} needs Authorization: Bearer $HTML_STORIES_TOKEN`
-      : `the ${contextKind} needs ${HTML_STORIES_TOKEN_ENV} configured on this deployment`
-    return new Response(why, { status: 401 })
+  if (contextKind) {
+    // The site's shared token or anyone's personal token with a role here.
+    const auth = await authenticateStoryRequest(req, app, `the ${contextKind}`)
+    if ('error' in auth) {
+      const why =
+        auth.status === 401
+          ? `the ${contextKind} needs Authorization: Bearer $HTML_STORIES_TOKEN (or a personal token)`
+          : auth.error
+      return new Response(why, { status: auth.status === 503 ? 401 : auth.status })
+    }
   }
 
   let style: StoryStyle | null = null

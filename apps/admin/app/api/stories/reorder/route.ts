@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
-import { isAuthed } from '@/lib/adminAuth'
+import { getAdminUser, isAuthed } from '@/lib/adminAuth'
+import { forbidden } from '@/lib/access/storyAccess'
+import { roleFor } from '@vismay/content-source/accessRoles'
 import { getContentSource } from '@vismay/content-source/contentSource'
 
 const SAFE_SLUG = /^[a-zA-Z0-9_-]+$/
@@ -35,6 +37,13 @@ export async function POST(req: Request) {
   const app = body?.app ?? null
   if (app !== null && !SAFE_SLUG.test(app)) {
     return NextResponse.json({ error: 'bad app' }, { status: 400 })
+  }
+
+  // The home order is the app's admins' call; across every app, a super admin's.
+  const user = await getAdminUser()
+  if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  if (!user.isSuperAdmin && !(app && roleFor(user.memberships, app) === 'admin')) {
+    return forbidden('only an admin of the app can reorder its stories')
   }
 
   const src = getContentSource()

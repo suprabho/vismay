@@ -121,6 +121,13 @@ the viz itself*. They're complementary and use the same agent-as-bus flow.
 
 The metadata tools (`list_verticals` / `list_modules`) need none of these.
 
+Any `*_HTML_STORIES_TOKEN` can be a **personal token** (`vmy_pat_…`, minted on admin's
+Access page) instead of the site's shared one. It publishes as its owner, with the role
+they hold on that site: a publisher's token creates stories and edits or publishes only
+their own, an editor's edits existing stories and cannot create or publish. One personal
+token works on every site its owner has a role on, so setting it as `HTML_STORIES_TOKEN`
+alone is enough. A refused call comes back as the site's 403 with the reason.
+
 Point the `*_URL` vars at each site's canonical host. The tools never follow a redirect to
 another host with a publish token ([`src/siteFetch.ts`](src/siteFetch.ts)), since fetch drops
 the `Authorization` header on one and the site would answer "unauthorized"; they fail with
@@ -248,6 +255,11 @@ accepted for a single-admin service: a code can be redeemed more than once in it
 minutes (PKCE still binds it to the app that asked), and tokens can't be revoked one
 at a time. **To sign every app out**, set or bump `MCP_TOKEN_GENERATION` on the
 vizmaya-fyi project. Rotating `ADMIN_SESSION_SECRET` also does it, and signs admins out.
+
+Only a **super admin** can approve a sign-in on admin's consent page, because of the
+next paragraph: a signed-in app acts with full rights on every site. People with a
+narrower role send their personal token instead (the "caller who sends a publish
+token" path), which carries their role.
 
 **Signed-in calls use the deployment's own publish tokens**, read like the local
 server's env: `HTML_STORIES_TOKEN`, and `FOOTSHORTS_HTML_STORIES_TOKEN`,

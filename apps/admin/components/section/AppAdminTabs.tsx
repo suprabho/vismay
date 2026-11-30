@@ -1,12 +1,28 @@
 'use client'
 
 import { AdminTabs as Tabs, type AdminTab } from '@vismay/admin-core'
+import { STORY_PERMISSIONS, type AccessRole } from '@vismay/content-source/accessRoles'
 
 interface Props {
   appSlug: string
+  /**
+   * The signed-in person's role in this app. Publishers and editors only get
+   * the story tabs (the rest is admin-only: lib/access/routePolicy.ts), and
+   * only a role that can create stories gets Compose.
+   */
+  role?: AccessRole
 }
 
-export function AppAdminTabs({ appSlug }: Props) {
+/** The apps whose section has an HTML stories tab. */
+const HTML_STORY_SECTIONS = new Set(['footshorts', 'vizf1', 'viznba', 'travel'])
+
+export function AppAdminTabs({ appSlug, role = 'admin' }: Props) {
+  if (role !== 'admin') {
+    const tabs: AdminTab[] = [{ href: `/${appSlug}`, label: 'Stories', exact: true }]
+    if (STORY_PERMISSIONS[role].create) tabs.push({ href: `/${appSlug}/compose`, label: 'Compose' })
+    if (HTML_STORY_SECTIONS.has(appSlug)) tabs.push({ href: `/${appSlug}/html-stories`, label: 'HTML stories' })
+    return <Tabs tabs={tabs} />
+  }
   const tabs: AdminTab[] = [
     { href: `/${appSlug}`, label: 'Stories', exact: true },
     { href: `/${appSlug}/compose`, label: 'Compose' },

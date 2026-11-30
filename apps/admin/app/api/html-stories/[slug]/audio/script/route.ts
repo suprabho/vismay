@@ -4,6 +4,7 @@ import { getHtmlStoryScript, saveHtmlStoryScript } from '@vismay/html-stories/au
 import { getHtmlStoryForAdmin } from '@vismay/html-stories/htmlStories'
 import { extractNarrationSections, type NarrationScriptEntry } from '@vismay/html-stories/narration'
 import { isAuthed } from '@/lib/adminAuth'
+import { gateHtmlStory } from '@/lib/access/storyAccess'
 
 /**
  * A story's narration script (`?app=`): what the section audio reads instead
@@ -45,10 +46,12 @@ function view(html: string, script: NarrationScriptEntry[]) {
   return { sections, orphans }
 }
 
-async function load(req: Request, slug: string, appParam: unknown) {
+async function load(req: Request, slug: string, appParam: unknown, action: 'view' | 'edit') {
   const app = parseHtmlStoryApp(appParam ?? new URL(req.url).searchParams.get('app'))
   if (!app) return { error: NextResponse.json({ error: 'unknown app' }, { status: 400 }) }
   if (app === 'travel') return { error: NextResponse.json({ error: 'travel stories get no audio' }, { status: 400 }) }
+  const gate = await gateHtmlStory(app, slug, action)
+  if (gate instanceof NextResponse) return { error: gate }
   const story = await getHtmlStoryForAdmin(slug, app)
   if (!story) return { error: NextResponse.json({ error: 'not found' }, { status: 404 }) }
   return { story }
@@ -57,7 +60,7 @@ async function load(req: Request, slug: string, appParam: unknown) {
 export async function GET(req: Request, { params }: Ctx) {
   if (!(await isAuthed())) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const { slug } = await params
-  const { story, error } = await load(req, slug, null)
+  const { story, error } = await load(req, slug, null, 'view')
   if (error) return error
   try {
     return NextResponse.json(view(story.html, await getHtmlStoryScript(slug)))
@@ -70,7 +73,7 @@ export async function PUT(req: Request, { params }: Ctx) {
   if (!(await isAuthed())) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>
   const { slug } = await params
-  const { story, error } = await load(req, slug, b.app)
+  const { story, error } = await load(req, slug, b.app, 'edit')
   if (error) return error
   if (!Array.isArray(b.sections)) return NextResponse.json({ error: 'sections must be an array' }, { status: 400 })
   try {

@@ -10,6 +10,7 @@ import { parseStoryCategory } from '@vismay/html-stories/categories'
 import { HTML_STORY_STATUSES, expiringUrlReason, lintHtml, parseAuraSlug, type HtmlStoryStatus } from '@vismay/html-stories/meta'
 import { queueHtmlStoryShareImage } from '@vismay/html-stories/shareImage'
 import { isAuthed } from '@/lib/adminAuth'
+import { gateHtmlStory } from '@/lib/access/storyAccess'
 
 type Ctx = { params: Promise<{ slug: string }> }
 
@@ -19,6 +20,8 @@ export async function GET(req: Request, { params }: Ctx) {
   const app = parseHtmlStoryApp(new URL(req.url).searchParams.get('app'))
   if (!app) return NextResponse.json({ error: 'unknown app' }, { status: 400 })
   const { slug } = await params
+  const gate = await gateHtmlStory(app, slug, 'view')
+  if (gate instanceof NextResponse) return gate
   const story = await getHtmlStoryForAdmin(slug, app)
   if (!story) return NextResponse.json({ error: 'not found' }, { status: 404 })
   const versions = await listHtmlStoryVersions(slug, 50, app)
@@ -34,12 +37,20 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const app = parseHtmlStoryApp(b.app ?? new URL(req.url).searchParams.get('app'))
   if (!app) return NextResponse.json({ error: 'unknown app' }, { status: 400 })
 
+  const gate = await gateHtmlStory(app, slug, 'edit')
+  if (gate instanceof NextResponse) return gate
+
   const patch: Parameters<typeof updateHtmlStoryMeta>[1] = {}
   if (b.status !== undefined) {
     if (!HTML_STORY_STATUSES.includes(b.status as HtmlStoryStatus)) {
       return NextResponse.json({ error: 'invalid status' }, { status: 400 })
     }
     patch.status = b.status as HtmlStoryStatus
+    // Publishing, unpublishing and archiving are the publish right, not edit.
+    if (patch.status !== gate.story.status) {
+      const publish = await gateHtmlStory(app, slug, 'publish')
+      if (publish instanceof NextResponse) return publish
+    }
   }
   if (typeof b.title === 'string' && b.title.trim()) patch.title = b.title.trim()
   if (b.description !== undefined) patch.description = typeof b.description === 'string' && b.description.trim() ? b.description.trim() : null
@@ -83,6 +94,8 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const app = parseHtmlStoryApp(new URL(req.url).searchParams.get('app'))
   if (!app) return NextResponse.json({ error: 'unknown app' }, { status: 400 })
   const { slug } = await params
+  const gate = await gateHtmlStory(app, slug, 'delete')
+  if (gate instanceof NextResponse) return gate
   try {
     await deleteHtmlStory(slug, app)
   } catch (e) {

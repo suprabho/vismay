@@ -50,10 +50,65 @@ gated render outputs (Scope B).
 ### Scope A — Admin cookie session
 
 - **Where:** `vismay.xyz` and all `*.vismay.xyz` hostnames.
-- **What:** HMAC cookie. Value is `HMAC-SHA256(ADMIN_SESSION_SECRET, ADMIN_PASSWORD)`. See [`auth.ts`](../packages/admin-core/src/auth.ts).
+- **What:** a per-user **Supabase Auth** session (`@supabase/ssr` cookies; [`apps/admin/lib/adminAuth.ts`](../apps/admin/lib/adminAuth.ts)). A session is not access: the project's auth is shared with the consumer apps, so the user must also hold a role (see [Roles](#roles-who-may-do-what-inside-scope-a)). Without Supabase configured (dev, preview, CI) it falls back to the legacy HMAC cookie, `HMAC-SHA256(ADMIN_SESSION_SECRET, ADMIN_PASSWORD)` ([`auth.ts`](../packages/admin-core/src/auth.ts)), which is one identity-less super admin.
 - **Cookie attrs:** `httpOnly`, `sameSite=lax`, `secure` in prod, `path=/`, `maxAge=30d`, **`domain=.vismay.xyz`** (so the cookie is shared by every vismay.xyz subdomain — one login covers them all).
 - **Used for:** every admin surface — editing UIs, the canvas, the reports builder, the social monitor, any mutating API (`/api/...`).
 - **On miss:** page routes redirect to `/login?next=...`. API routes return `401 application/json` so non-GET fetches don't follow a 307 into a page. Already implemented in [`middleware.ts:71-78`](../packages/admin-core/src/middleware.ts:71).
+
+### Roles: who may do what inside Scope A
+
+Access to admin is data, not an email list: `admin_memberships` (migration
+[`109_admin_access.sql`](../supabase/vizmaya-fyi/migrations/109_admin_access.sql))
+holds one row per person per app. People are managed on admin's **Access**
+page (`/access`), or with `pnpm --filter admin run grant-access`.
+
+| Role | Stories in the app | Everything else in the app |
+|---|---|---|
+| **admin** | view, create, edit, publish, delete, all of them | yes: pipelines, editions, asset studio, books, … |
+| **publisher** | create; view, edit and publish **their own** (`created_by`) | no |
+| **editor** | view and edit all of them; no create, publish or delete | no |
+
+- **Per app.** A membership names an app slug (`vizmaya-fyi`, `footshorts`,
+  `vizf1`, …) or `*` for every app. A `*` admin is a **super admin**: they
+  also manage people, the AI models and MCP sign-in (approving one hands the
+  client every site's publish token).
+- **The matrix is one object**, `STORY_PERMISSIONS` in
+  [`accessRoles.ts`](../packages/content-source/src/accessRoles.ts). "Publish"
+  means any change to whether readers see a story: its status, its listing, its
+  place on the home page. An editor's edit to an already-published story is
+  live at once; what they cannot do is change that it is published.
+- **Enforced twice**, from one table,
+  [`routePolicy.ts`](../apps/admin/lib/access/routePolicy.ts): the middleware
+  applies it to every request, and `isAuthed()` applies it again inside each
+  page and handler (the middleware stamps the route on the request as
+  `x-vmy-route`, always overwriting what the client sent). It is default-deny:
+  a path belongs to the app its first segment names, and everything in an app
+  is admin-only unless the table lists it as a story surface. A new tab or API
+  route is closed to publishers and editors until someone opens it there (the
+  policy test fails when a new section tab is unclassified).
+- **Per-story checks** (is it theirs, may they publish) live in the story
+  routes, through [`storyAccess.ts`](../apps/admin/lib/access/storyAccess.ts).
+- **Ownership** is `created_by` on `stories` and `html_stories`, set when a
+  story is created. Stories older than migration 109, and ones posted with a
+  site's shared token, have no owner: admins and editors see them, publishers
+  don't.
+- **Personal API tokens** (`admin_api_tokens`, minted on the Access page) are
+  the per-person stand-in for a site's shared `HTML_STORIES_TOKEN`. Every
+  site's token-gated endpoints (publish, assets, context briefs, randomizer)
+  accept either; a personal token acts as its owner with the role they hold
+  **at the moment of use**, so changing or removing a role cuts their tokens
+  off too ([`tokenAuth.ts`](../packages/html-stories/src/tokenAuth.ts)). Only
+  the SHA-256 is stored. The shared token still works and still means "full
+  rights on this site, nobody in particular": crons and the MCP sign-in use it.
+- **Rolling it out.** Until the first membership exists, admin still honours
+  `ADMIN_ALLOWED_EMAILS` (each address or `@domain` a super admin, as before),
+  so deploying the code and applying the migration lock nobody out. The first
+  grant ends that. `pnpm --filter admin run grant-access --from-allowlist`
+  turns everyone the allowlist admits into a super admin in one step; then
+  narrow people down on the Access page and delete the env var.
+- **Action tokens** (Scope B) grant content edits to one story and nothing
+  else: a save that arrives on one cannot create a story, change its status or
+  listing, or move it.
 
 ### Scope B — Signed URL + action token (admin → consumer)
 
@@ -327,9 +382,13 @@ Other admin endpoints (`/tts`, `/report`) keep their cookie-only gate — they
 only have same-origin admin callers today. When a new editor on a consumer
 TLD needs them, add a scope and an `authedOrAction` call in one PR.
 
-### Phase 2b — OAuth on Scope A (Supabase Auth swap)
+### Phase 2b — OAuth on Scope A (Supabase Auth swap) ✅ shipped
 
-Today's admin cookie is `HMAC(secret, shared password)` — single-tenant. When
+Shipped: admin signs in with Supabase Auth (password or Google), and access is
+per person and per app (see [Roles](#roles-who-may-do-what-inside-scope-a)).
+The original plan, for the record:
+
+The admin cookie was `HMAC(secret, shared password)` — single-tenant. When
 either (a) a second admin user appears, (b) external reviewers need scoped
 access, or (c) we want SSO via Google Workspace, Scope A's internals get
 swapped to Supabase Auth.
