@@ -8,7 +8,8 @@
     "start": "next start -p 3001",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "create-admin-user": "tsx --env-file=.env scripts/createAdminUser.ts"
+    "create-admin-user": "tsx --env-file=.env scripts/createAdminUser.ts",
+    "set-admin-password": "tsx --env-file=.env scripts/setAdminPassword.ts"
   },
   "dependencies": {
     "@chenglou/pretext": "^0.0.4",
