@@ -3,6 +3,8 @@ import { isAuthed } from '@/lib/adminAuth'
 import { loadStoryEditorData } from '@/lib/storyEditorData'
 import { signStoryLinks } from '@/lib/signedConsumerLinks'
 import EditorClient from '@/components/vizmaya/EditorClient'
+import { StoryControlsProvider } from '@/components/access/StoryControls'
+import { vizStoryControls } from '@/lib/access/storyAccess'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,12 +19,14 @@ export default async function EditStoryPage({ params }: Props) {
   if (initial == null) notFound()
   const signedLinks = signStoryLinks(slug)
   return (
-    <EditorClient
-      slug={slug}
-      appSlug={initial.appSlug}
-      sectionHref="/vizmaya"
-      initial={initial}
-      signedLinks={signedLinks}
-    />
+    <StoryControlsProvider value={await vizStoryControls(slug)}>
+      <EditorClient
+        slug={slug}
+        appSlug={initial.appSlug}
+        sectionHref="/vizmaya"
+        initial={initial}
+        signedLinks={signedLinks}
+      />
+    </StoryControlsProvider>
   )
 }

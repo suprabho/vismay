@@ -86,6 +86,26 @@ assert.deepEqual(rule('GET', '/vizf1/monaco-2026/canvas'), { kind: 'story', slug
 assert.deepEqual(rule('GET', '/api/footshorts/books'), { kind: 'app', app: 'footshorts', storyRoles: false })
 assert.deepEqual(rule('POST', '/api/vizmaya/editions/draft/publish'), { kind: 'app', app: 'vizmaya-fyi', storyRoles: false })
 assert.deepEqual(rule('GET', '/api/umami/recipes'), { kind: 'app', app: 'umami', storyRoles: false })
+// …except what the story pickers call, which every role in the app may use.
+for (const [method, url] of [
+  ['GET', '/api/footshorts/data/matches?season=2025&include=espn'],
+  ['GET', '/api/footshorts/data/competitions?include=espn'],
+  ['GET', '/api/footshorts/data/entities?q=arsenal'],
+  ['POST', '/api/footshorts/data/matches/scrape'],
+  ['POST', '/api/footshorts/cup-fixtures/735531/detail'],
+] as const) {
+  assert.deepEqual(rule(method, url), { kind: 'app', app: 'footshorts', storyRoles: true }, `${method} ${url}`)
+}
+assert.deepEqual(rule('GET', '/api/vizf1/telemetry/sessions'), { kind: 'app', app: 'vizf1', storyRoles: true })
+assert.deepEqual(rule('GET', '/api/viznba/games?back=3&ahead=7'), { kind: 'app', app: 'viznba', storyRoles: true })
+assert.deepEqual(rule('GET', '/api/travel/trips'), { kind: 'app', app: 'travel', storyRoles: true })
+// The same paths with another method, and their neighbours, stay admin-only.
+assert.deepEqual(rule('POST', '/api/footshorts/data/matches'), { kind: 'app', app: 'footshorts', storyRoles: false })
+assert.deepEqual(rule('GET', '/api/footshorts/data/news'), { kind: 'app', app: 'footshorts', storyRoles: false })
+assert.deepEqual(rule('GET', '/api/footshorts/cup-fixtures'), { kind: 'app', app: 'footshorts', storyRoles: false })
+assert.deepEqual(rule('GET', '/api/travel/trips/japan-2026'), { kind: 'app', app: 'travel', storyRoles: false })
+assert.deepEqual(rule('POST', '/api/travel/trips'), { kind: 'app', app: 'travel', storyRoles: false })
+assert.deepEqual(rule('GET', '/api/viznba/workers'), { kind: 'app', app: 'viznba', storyRoles: false })
 // Story APIs carry the story.
 assert.deepEqual(rule('GET', '/api/stories'), { kind: 'member' })
 assert.deepEqual(rule('POST', '/api/stories/compose'), { kind: 'member' })
@@ -172,6 +192,12 @@ async function authorization() {
   assert.ok(!(await may(pub, 'PUT', '/api/stories/fs-old')), 'an unowned story is not a publisher’s')
   assert.ok(!(await may(pub, 'GET', '/footshorts/pipeline')))
   assert.ok(!(await may(pub, 'GET', '/api/footshorts/books')))
+  // The brief pickers work for a publisher and an editor, in their own app only.
+  assert.ok(await may(pub, 'GET', '/api/footshorts/data/matches?season=2025'))
+  assert.ok(await may(pub, 'POST', '/api/footshorts/data/matches/scrape'))
+  assert.ok(await may(editor, 'GET', '/api/footshorts/data/competitions'))
+  assert.ok(!(await may(pub, 'GET', '/api/vizf1/telemetry/sessions')))
+  assert.ok(!(await may(pub, 'GET', '/api/travel/trips')))
   assert.ok(!(await may(pub, 'POST', '/api/randomizer/spins')))
   assert.ok(!(await may(pub, 'POST', '/api/story-themes')))
   assert.ok(await may(pub, 'GET', '/api/story-themes'))

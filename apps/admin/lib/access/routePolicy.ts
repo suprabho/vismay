@@ -163,11 +163,32 @@ function classifyApi(method: string, segs: string[], search: URLSearchParams): R
       if (second === 'assistant') return { kind: 'anyAdmin' }
       if (second === 'ai-models') return isRead(method) ? { kind: 'anyAdmin' } : { kind: 'super' }
       return { kind: 'app', app: 'vizmaya-fyi', storyRoles: false }
-    default:
-      // /api/<app>/…: that app's admins.
-      return SAFE_SEGMENT.test(ns) ? { kind: 'app', app: appForSegment(ns), storyRoles: false } : { kind: 'super' }
+    default: {
+      // /api/<app>/…: that app's admins, except what the brief pickers need.
+      if (!SAFE_SEGMENT.test(ns)) return { kind: 'super' }
+      const path = segs.join('/')
+      const picker = BRIEF_PICKER_ROUTES.some((r) => r.method === method && r.path.test(path))
+      return { kind: 'app', app: appForSegment(ns), storyRoles: picker }
+    }
   }
 }
+
+/**
+ * The app APIs the story pickers call (the HTML-story brief generator's Add
+ * matches / races / games / trip, and the compose canvas's match picker), open
+ * to every role in that app: anyone who writes or edits its stories picks the
+ * data a story is about. Reads, plus the two calls that fetch a picked
+ * match's data when it is missing (they ingest match data; they change no
+ * story). Everything else under an app's API stays its admins'.
+ */
+const BRIEF_PICKER_ROUTES: Array<{ method: string; path: RegExp }> = [
+  { method: 'GET', path: /^footshorts\/data\/(?:competitions|matches|entities)$/ },
+  { method: 'POST', path: /^footshorts\/data\/matches\/scrape$/ },
+  { method: 'POST', path: /^footshorts\/cup-fixtures\/[a-zA-Z0-9_-]+\/detail$/ },
+  { method: 'GET', path: /^vizf1\/telemetry\/sessions$/ },
+  { method: 'GET', path: /^viznba\/games$/ },
+  { method: 'GET', path: /^travel\/trips$/ },
+]
 
 function storyRule(slug: string | undefined, method: string): RouteRule {
   if (!slug || !SAFE_SEGMENT.test(slug)) return { kind: 'super' }

@@ -339,6 +339,8 @@ export interface StoryOwnership {
   status: string | null
   /** Viz stories only: whether the story is on its app's home listing. */
   listed: boolean | null
+  /** Viz stories only: its place in the home order (null: unordered). */
+  displayOrder: number | null
 }
 
 /**
@@ -348,7 +350,7 @@ export interface StoryOwnership {
 export async function getStoryOwnership(table: OwnedStoryTable, slug: string): Promise<StoryOwnership | null> {
   if (!hasAccessEnv()) return null
   const sb = createServiceClient()
-  const base = table === 'stories' ? 'app_slug, status, listed' : 'app_slug, status'
+  const base = table === 'stories' ? 'app_slug, status, listed, display_order' : 'app_slug, status'
   const read = (columns: string) => sb.from(table).select(columns).eq('slug', slug).maybeSingle()
   let res = await read(`${base}, created_by`)
   // Before migration 109 there is no owner to read.
@@ -360,6 +362,7 @@ export async function getStoryOwnership(table: OwnedStoryTable, slug: string): P
     app_slug?: string | null
     status?: string | null
     listed?: boolean | null
+    display_order?: number | null
     created_by?: string | null
   }
   return {
@@ -367,6 +370,7 @@ export async function getStoryOwnership(table: OwnedStoryTable, slug: string): P
     createdBy: row.created_by ?? null,
     status: row.status ?? null,
     listed: row.listed ?? null,
+    displayOrder: row.display_order ?? null,
   }
 }
 

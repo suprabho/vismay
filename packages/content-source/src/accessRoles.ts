@@ -122,3 +122,33 @@ export function storyDenial(role: AccessRole | null, action: StoryAction): strin
   if (action === 'publish') return `the ${role} role cannot publish, unpublish or archive stories`
   return `the ${role} role cannot ${action} stories`
 }
+
+/**
+ * What a story screen should offer the person looking at it: the buttons that
+ * would not be refused. The routes enforce the matrix whatever the screen
+ * shows; this only keeps the screen honest about it.
+ */
+export interface StoryControls {
+  /** Start a story in the app: compose, upload, new HTML story. */
+  create: boolean
+  /** Publish, unpublish, archive, and show or hide on the home page. */
+  publish: boolean
+  delete: boolean
+  /** The app's own arrangement: the home order, and moving a story to another app. Admins only. */
+  manage: boolean
+}
+
+export const ALL_STORY_CONTROLS: StoryControls = { create: true, publish: true, delete: true, manage: true }
+
+/**
+ * The controls for one story (`isOwner`: the person created it), or for a
+ * list. A publisher's list holds only their own stories, so pass true there.
+ */
+export function storyControls(role: AccessRole | null, isOwner: boolean): StoryControls {
+  return {
+    create: canStory(role, 'create', true),
+    publish: canStory(role, 'publish', isOwner),
+    delete: canStory(role, 'delete', isOwner),
+    manage: role === 'admin',
+  }
+}

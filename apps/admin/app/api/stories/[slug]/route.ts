@@ -8,7 +8,7 @@ import { canAccessStory } from '@/lib/access/routePolicy'
 import { forbidden, gateVizStory } from '@/lib/access/storyAccess'
 import { getStoryOwnership, setStoryOwner } from '@vismay/content-source/access'
 import { canStory, roleFor, storyDenial } from '@vismay/content-source/accessRoles'
-import { getContentSource } from '@vismay/content-source/contentSource'
+import { getContentSource, type StoryStatus } from '@vismay/content-source/contentSource'
 import { loadStoryConfig } from '@vismay/content-source/storyConfig'
 import { parseJsonConfig, stringifyJsonConfig } from '@vismay/content-source/jsonSections'
 import { getApp } from '@vismay/content-source/apps'
@@ -55,37 +55,39 @@ function validateYaml(raw: string): string | null {
  *
  *   - a save to a slug with no story creates one, which needs the create right
  *     in the app it names;
- *   - changing whether readers see the story (its status or listing, whether
- *     sent as fields or written into the markdown's frontmatter) or where it
- *     sits on the home page needs the publish right;
+ *   - changing whether readers see the story (the `status` and `listed`
+ *     fields) needs the publish right;
+ *   - changing its place in the home order needs the app's admin, like the
+ *     reorder route;
  *   - moving it to another app needs the source app's admin and the create
  *     right in the target.
+ *
+ * Status and listing also live in the markdown's frontmatter, which
+ * `writeMarkdown` copies onto the row, and the frontmatter can lag behind the
+ * row (the list screens change the row only). So a content save by someone
+ * without the publish right is not refused for what its frontmatter says:
+ * `keep` carries the row's current status and listing, and the handler puts
+ * them back after writing.
  *
  * A request with no session came in on an action token from an editor on a
  * consumer site, which grants content edits to that one story and nothing
  * here.
  */
-async function checkSave(
-  slug: string,
-  body: UpdateBody,
-): Promise<{ refuse: NextResponse | null; creating: boolean; actorId: string | null }> {
+interface SaveCheck {
+  refuse: NextResponse | null
+  creating: boolean
+  actorId: string | null
+  keep: { status: StoryStatus; listed: boolean } | null
+}
+
+async function checkSave(slug: string, body: UpdateBody): Promise<SaveCheck> {
   const user = await getAdminUser()
   const story = await getStoryOwnership('stories', slug)
   const creating = story === null
   const actorId = user?.id ?? null
-  const ok = { refuse: null, creating, actorId }
+  const ok: SaveCheck = { refuse: null, creating, actorId, keep: null }
   if (user?.isSuperAdmin) return ok
-  const refuse = (message: string) => ({ refuse: forbidden(message), creating, actorId })
-
-  // Where the story ends up visible: the markdown's frontmatter is the source
-  // of the status / listed columns (writeMarkdown), and explicit fields win.
-  let status = body.status
-  let listed = body.listed
-  if (typeof body.markdown === 'string') {
-    const data = matter(body.markdown).data as Record<string, unknown>
-    status ??= typeof data.status === 'string' ? data.status : 'published'
-    listed ??= data.listed !== false
-  }
+  const refuse = (message: string): SaveCheck => ({ ...ok, refuse: forbidden(message) })
 
   if (!story) {
     if (!user) return refuse('this link can edit an existing story, not create one')
@@ -96,25 +98,34 @@ async function checkSave(
     return ok
   }
 
-  const changesVisibility =
-    (status !== undefined && status !== story.status) ||
-    (listed !== undefined && story.listed !== null && listed !== story.listed) ||
-    body.displayOrder !== undefined
+  const role = user && story.appSlug ? roleFor(user.memberships, story.appSlug) : null
+  const canPublish = !!user && canAccessStory(user, story, 'publish')
+  const setsVisibility =
+    (body.status !== undefined && body.status !== story.status) ||
+    (body.listed !== undefined && story.listed !== null && body.listed !== story.listed)
+  const setsOrder = body.displayOrder !== undefined && (body.displayOrder ?? null) !== story.displayOrder
   const movesApp = body.appSlug !== undefined && body.appSlug !== story.appSlug
   if (!user) {
-    return changesVisibility || movesApp ? refuse('this link can edit the story, not publish or move it') : ok
+    if (setsVisibility || setsOrder || movesApp) return refuse('this link can edit the story, not publish, reorder or move it')
+  } else {
+    if (setsVisibility && !canPublish) return refuse(storyDenial(role, 'publish'))
+    if (setsOrder && role !== 'admin') return refuse('only an admin of the app can change the home order')
+    if (movesApp) {
+      const from = story.appSlug ? role === 'admin' : story.createdBy === user.id
+      const to = canStory(roleFor(user.memberships, body.appSlug!), 'create', true)
+      if (!from || !to) return refuse('moving a story needs admin of the app it is in and the create right in the target')
+    }
   }
-  if (changesVisibility && !canAccessStory(user, story, 'publish')) {
-    const role = story.appSlug ? roleFor(user.memberships, story.appSlug) : null
-    return refuse(
-      `${storyDenial(role, 'publish')}; leave status, listed and the home order as they are ` +
-        `(status: ${story.status}, listed: ${story.listed})`,
-    )
-  }
-  if (movesApp) {
-    const from = story.appSlug ? roleFor(user.memberships, story.appSlug) === 'admin' : story.createdBy === user.id
-    const to = canStory(roleFor(user.memberships, body.appSlug!), 'create', true)
-    if (!from || !to) return refuse('moving a story needs admin of the app it is in and the create right in the target')
+
+  // A markdown save by someone who cannot publish: whatever its frontmatter
+  // says, the story stays as visible as it is.
+  if (!canPublish && typeof body.markdown === 'string' && story.status && story.listed !== null) {
+    const data = matter(body.markdown).data as Record<string, unknown>
+    const status = typeof data.status === 'string' ? data.status : 'published'
+    const listed = data.listed !== false
+    if (status !== story.status || listed !== story.listed) {
+      return { ...ok, keep: { status: story.status as StoryStatus, listed: story.listed } }
+    }
   }
   return ok
 }
@@ -219,6 +230,9 @@ export async function PUT(
         appSlug: body.appSlug,
       })
     }
+    // The markdown write copied the frontmatter's status and listing onto the
+    // row; the caller may not change those, so the row keeps what it had.
+    if (check.keep) await src.updateMetadata(slug, check.keep)
 
     // Structural validation on the config AFTER writing so errors from
     // loadStoryConfig (required sections, map.center, etc.) bubble up as 400s.
@@ -245,6 +259,12 @@ export async function PUT(
     )
   }
 
+  if (check.keep) {
+    return NextResponse.json({
+      ok: true,
+      warning: `Saved. The story stays ${check.keep.status}${check.keep.listed ? '' : ' and unlisted'}: your role edits content, and changing that is the publish right.`,
+    })
+  }
   return NextResponse.json({ ok: true })
 }
 

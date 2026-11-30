@@ -16,6 +16,7 @@ import {
   slugify,
   type HtmlStoryStatus,
 } from '@vismay/html-stories/meta'
+import { useStoryControls } from '@/components/access/StoryControls'
 import { HtmlStoryAudioPanel } from './HtmlStoryAudioPanel'
 import { HtmlStoryShareImagePanel } from './HtmlStoryShareImagePanel'
 
@@ -51,6 +52,8 @@ export default function HtmlStoryEditorClient({
   basePath: string
 }) {
   const router = useRouter()
+  // What this person's role may do with this story; the rest is left off.
+  const controls = useStoryControls()
   const appQs = `app=${encodeURIComponent(app)}`
   const [slug, setSlug] = useState(initialSlug)
   const [slugTouched, setSlugTouched] = useState(false)
@@ -464,7 +467,7 @@ export default function HtmlStoryEditorClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 mt-6">
-            {(create || status !== 'published') && (
+            {controls.publish && (create || status !== 'published') && (
               <button
                 onClick={() => (create ? save('published') : changeStatus('published'))}
                 disabled={saving || lint.errors.length > 0}
@@ -494,16 +497,18 @@ export default function HtmlStoryEditorClient({
                 >
                   Open <ArrowSquareOut size={14} />
                 </a>
-                <button
-                  onClick={() => changeStatus('draft')}
-                  disabled={saving}
-                  className="text-sm text-neutral-400 hover:text-white px-3 py-2 disabled:opacity-50"
-                >
-                  Unpublish
-                </button>
+                {controls.publish && (
+                  <button
+                    onClick={() => changeStatus('draft')}
+                    disabled={saving}
+                    className="text-sm text-neutral-400 hover:text-white px-3 py-2 disabled:opacity-50"
+                  >
+                    Unpublish
+                  </button>
+                )}
               </>
             )}
-            {!create && (
+            {!create && controls.delete && (
               <button
                 onClick={remove}
                 disabled={saving}
@@ -513,6 +518,14 @@ export default function HtmlStoryEditorClient({
               </button>
             )}
           </div>
+          {!create && !controls.publish && (
+            <p className="text-xs text-neutral-500 mt-2">
+              Your role edits this story&rsquo;s content.{' '}
+              {status === 'published'
+                ? 'It is live, so a save goes out at once; unpublishing is done by its publisher or an admin.'
+                : 'Publishing is done by its publisher or an admin.'}
+            </p>
+          )}
 
           {!create && status === 'published' && app !== 'travel' && (
             <>

@@ -88,6 +88,11 @@ page (`/access`), or with `pnpm --filter admin run grant-access`.
   policy test fails when a new section tab is unclassified).
 - **Per-story checks** (is it theirs, may they publish) live in the story
   routes, through [`storyAccess.ts`](../apps/admin/lib/access/storyAccess.ts).
+  The screens follow the same answers: each story page hands its client tree a
+  `StoryControls` and the lists and editors leave out what would be refused.
+- **Open to every role in an app**, beyond the story surfaces: the data
+  pickers a story is briefed from (matches, races, games, trips), listed as
+  `BRIEF_PICKER_ROUTES` in the route policy.
 - **Ownership** is `created_by` on `stories` and `html_stories`, set when a
   story is created. Stories older than migration 109, and ones posted with a
   site's shared token, have no owner: admins and editors see them, publishers

@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation'
 import { isAuthed } from '@/lib/adminAuth'
 import StoriesListClient from '@/components/section/StoriesListClient'
+import { StoryControlsProvider } from '@/components/access/StoryControls'
+import { storyListControls } from '@/lib/access/storyAccess'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,5 +18,9 @@ interface Props {
 export default async function AppStoriesListPage({ params }: Props) {
   const { appSlug } = await params
   if (!(await isAuthed())) redirect(`/login?next=/${appSlug}`)
-  return <StoriesListClient appSlug={appSlug} basePath={`/${appSlug}`} />
+  return (
+    <StoryControlsProvider value={await storyListControls(appSlug)}>
+      <StoriesListClient appSlug={appSlug} basePath={`/${appSlug}`} />
+    </StoryControlsProvider>
+  )
 }

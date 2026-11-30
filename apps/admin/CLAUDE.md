@@ -96,10 +96,28 @@ Who can use admin, and as what. Design and rollout: the Roles section of
   (`--remove`, `--list`, `--from-allowlist`), next to `create-admin-user` and
   `set-admin-password`.
 - **Tests:** `pnpm --filter admin exec tsx lib/access/routePolicy.test.ts`.
+- **Screens show only what the role may do:** each story page works out a
+  `StoryControls` (`create`, `publish`, `delete`, `manage`; `storyControls()` in
+  accessRoles) with `storyListControls` / `htmlStoryControls` /
+  `vizStoryControls` and wraps its client tree in `StoryControlsProvider`
+  ([components/access/StoryControls.tsx](components/access/StoryControls.tsx));
+  the lists, both editors and the canvas's story settings read
+  `useStoryControls()` and leave out the rest (status and the home listing need
+  `publish`; the home order and moving between apps need `manage`, admins
+  only). No provider means everything is offered, which suits admin-only
+  screens. A new publish or delete button on a story screen should check it.
+  The compose and new-HTML-story pages redirect a role that cannot create.
+- **A content save never changes visibility for a role without `publish`:**
+  `PUT /api/stories/[slug]` refuses explicit `status` / `listed` changes from
+  them, and when the markdown's frontmatter disagrees with the row (the list
+  screens change the row only) it saves the content, keeps the row's status
+  and listing, and answers with a `warning`.
+- **Story pickers are open to every role in the app** (`BRIEF_PICKER_ROUTES`
+  in routePolicy.ts): the reads behind Add matches / races / games / trip, and
+  the two POSTs that fetch a picked match's missing data.
 - **Not role-aware yet:** the hosted MCP's OAuth sign-in (acts with the shared
-  tokens, so super admins only), the randomizer and theme-preset writes (any
-  app's admin), and the editor UIs still show publish / delete controls to
-  roles that will get a 403 for them.
+  tokens, so super admins only), and the randomizer and theme-preset writes
+  (any app's admin).
 
 ## Pipeline tab (/vizmaya/pipeline)
 
