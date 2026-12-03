@@ -9,6 +9,7 @@ import {
 } from '@vismay/html-stories/audio'
 import { getHtmlStoryForAdmin } from '@vismay/html-stories/htmlStories'
 import { isAuthed } from '@/lib/adminAuth'
+import { gateHtmlStory } from '@/lib/access/storyAccess'
 
 /**
  * A story's section audio (`?app=`): GET the manifest (and whether it was made
@@ -27,6 +28,8 @@ export async function GET(req: Request, { params }: Ctx) {
   const app = parseHtmlStoryApp(new URL(req.url).searchParams.get('app'))
   if (!app) return NextResponse.json({ error: 'unknown app' }, { status: 400 })
   const { slug } = await params
+  const gate = await gateHtmlStory(app, slug, 'view')
+  if (gate instanceof NextResponse) return gate
   const story = await getHtmlStoryForAdmin(slug, app)
   if (!story) return NextResponse.json({ error: 'not found' }, { status: 404 })
   try {
@@ -47,6 +50,8 @@ export async function POST(req: Request, { params }: Ctx) {
   const app = parseHtmlStoryApp(b.app ?? new URL(req.url).searchParams.get('app'))
   if (!app) return NextResponse.json({ error: 'unknown app' }, { status: 400 })
   const { slug } = await params
+  const gate = await gateHtmlStory(app, slug, 'edit')
+  if (gate instanceof NextResponse) return gate
   const story = await getHtmlStoryForAdmin(slug, app)
   if (!story) return NextResponse.json({ error: 'not found' }, { status: 404 })
   if (story.status !== 'published') return NextResponse.json({ error: 'publish the story first' }, { status: 409 })

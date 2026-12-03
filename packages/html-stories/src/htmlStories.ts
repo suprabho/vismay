@@ -54,6 +54,12 @@ export interface HtmlStorySummary {
    * cards keep using.
    */
   shareImageUrl: string | null
+  /**
+   * The admin user who created the story (migration 109): "their own stories"
+   * for the publisher role. Null on older stories and on ones posted with a
+   * deployment's shared token.
+   */
+  createdBy: string | null
 }
 
 export interface HtmlStory extends HtmlStorySummary {
@@ -91,20 +97,27 @@ export interface HtmlStoryInput {
   aura?: string | null
   /** The story's category; null clears it. Omitted: an existing story keeps its category. */
   category?: StoryCategoryId | null
+  /**
+   * The admin user posting it. Recorded as the story's owner when the save
+   * creates it (an existing story keeps its owner), and on the version row.
+   */
+  actorId?: string | null
 }
 
 const BASE_COLUMNS =
   'slug, app_slug, title, description, og_image_url, status, source, published_at, updated_at, created_at'
 const SUMMARY_COLUMNS = `${BASE_COLUMNS}, aura, format, category, share_image_url`
+/** Admin and publish reads also carry the owner; the public reads have no use for it. */
+const ADMIN_COLUMNS = `${SUMMARY_COLUMNS}, created_by`
 const CATEGORY_MIGRATION_HINT = 'Setting a category needs migration 105_html_stories_category.sql applied'
 const AURA_MIGRATION_HINT = 'Setting an aura needs migration 087_html_stories_aura.sql applied'
 /**
  * Columns later migrations added, newest first: a database that predates one
- * is read and written without it (share_image_url: 107, category: 105,
- * format: 089, aura: 087, theme_meta: 086),
+ * is read and written without it (created_by: 109, share_image_url: 107,
+ * category: 105, format: 089, aura: 087, theme_meta: 086),
  * so the code can ship before the migrations do.
  */
-const LATER_COLUMNS = ['share_image_url', 'category', 'format', 'aura', 'theme_meta'] as const
+const LATER_COLUMNS = ['created_by', 'share_image_url', 'category', 'format', 'aura', 'theme_meta'] as const
 
 export function hasServiceEnv(): boolean {
   return !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY)
@@ -126,6 +139,7 @@ function mapSummary(r: any): HtmlStorySummary {
     format: isHtmlStoryFormat(r.format) ? r.format : DEFAULT_HTML_STORY_FORMAT,
     category: isStoryCategory(r.category) ? r.category : null,
     shareImageUrl: r.share_image_url ?? null,
+    createdBy: r.created_by ?? null,
   }
 }
 
@@ -222,7 +236,7 @@ export async function listHtmlStoriesForAdmin(
         .select(cols)
         .eq('app_slug', app)
         .order('updated_at', { ascending: false }),
-    SUMMARY_COLUMNS,
+    ADMIN_COLUMNS,
   )
   if (error) throw new Error(`listHtmlStoriesForAdmin: ${error.message}`)
   return (data ?? []).map(mapSummary)
@@ -235,7 +249,7 @@ export async function getHtmlStoryForAdmin(
   const { data, error } = await selectCompat(
     (cols) =>
       createServiceClient().from('html_stories').select(cols).eq('slug', slug).eq('app_slug', app).maybeSingle(),
-    `${SUMMARY_COLUMNS}, html`,
+    `${ADMIN_COLUMNS}, html`,
   )
   if (error) throw new Error(`getHtmlStoryForAdmin ${slug}: ${error.message}`)
   return data ? mapStory(data) : null
@@ -296,6 +310,8 @@ export async function saveHtmlStory(
     // Omitted from the upsert when not given, so a re-post keeps the aura.
     ...(input.aura !== undefined ? { aura: input.aura } : {}),
     ...(input.category !== undefined ? { category: input.category } : {}),
+    // Ownership is set once, by whoever creates the story.
+    ...(!existing && input.actorId ? { created_by: input.actorId } : {}),
     published_at: existing?.published_at ?? (status === 'published' ? now : null),
     updated_at: now,
   }
@@ -303,9 +319,9 @@ export async function saveHtmlStory(
   const upsert = (r: Record<string, unknown>, cols: string) =>
     sb.from('html_stories').upsert(r, { onConflict: 'slug' }).select(cols).single()
   let write: Record<string, unknown> = row
-  let cols = SUMMARY_COLUMNS
+  let cols = ADMIN_COLUMNS
   let { data, error } = await upsert(write, cols)
-  // Before migration 107 (share image; read only), 105 (category), 089 (format; its
+  // Before migration 109 (owner), 107 (share image; read only), 105 (category), 089 (format; its
   // backfill picks it up), 087 (aura) or 086 (palette; likewise): drop the newest
   // column and try again.
   for (const column of LATER_COLUMNS) {
@@ -321,9 +337,12 @@ export async function saveHtmlStory(
   if (error) throw new Error(`saveHtmlStory ${input.slug}: ${error.message}`)
 
   if (!existing || existing.html !== input.html) {
-    const { error: vErr } = await sb
+    const version: Record<string, unknown> = { slug: input.slug, title: row.title, html: input.html, source: input.source }
+    let { error: vErr } = await sb
       .from('html_story_versions')
-      .insert({ slug: input.slug, title: row.title, html: input.html, source: input.source })
+      .insert(input.actorId ? { ...version, created_by: input.actorId } : version)
+    // Before migration 109 the version row has no author column.
+    if (input.actorId && isMissingColumn(vErr)) ({ error: vErr } = await sb.from('html_story_versions').insert(version))
     if (vErr) throw new Error(`saveHtmlStory ${input.slug} (version): ${vErr.message}`)
   }
 
@@ -364,7 +383,7 @@ export async function updateHtmlStoryMeta(
   if (patch.category !== undefined) update.category = patch.category
   const run = (cols: string) =>
     sb.from('html_stories').update(update).eq('slug', slug).eq('app_slug', app).select(cols).maybeSingle()
-  let cols = SUMMARY_COLUMNS
+  let cols = ADMIN_COLUMNS
   let { data, error } = await run(cols)
   // Before a later migration: drop the newest column from the read and try again.
   for (const column of LATER_COLUMNS) {

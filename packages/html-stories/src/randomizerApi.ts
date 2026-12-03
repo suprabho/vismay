@@ -97,7 +97,7 @@ import {
 } from '@vismay/randomizer/spins'
 import { researchFileName, researchStub } from '@vismay/randomizer/stub'
 import { isRandomizerId, RANDOMIZER_META, RANDOMIZERS, RESPIN_REASONS, type RandomizerId, type SpinRecord } from '@vismay/randomizer/types'
-import { HTML_STORIES_TOKEN_ENV, isHtmlStoriesTokenRequest } from './publishApi'
+import { authenticateStoryRequest } from './tokenAuth'
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -106,11 +106,10 @@ function json(body: unknown, status = 200): Response {
   })
 }
 
-function gate(req: Request): Response | null {
-  if (!process.env[HTML_STORIES_TOKEN_ENV]) {
-    return json({ error: `the randomizer API is not configured (${HTML_STORIES_TOKEN_ENV} unset)` }, 503)
-  }
-  if (!isHtmlStoriesTokenRequest(req)) return json({ error: 'unauthorized' }, 401)
+/** The site's shared token, or a personal token whose owner has a role on `app`. */
+async function gate(req: Request, app: HtmlStoryApp): Promise<Response | null> {
+  const auth = await authenticateStoryRequest(req, app, 'the randomizer API')
+  if ('error' in auth) return json({ error: auth.error }, auth.status)
   if (!hasRandomizerEnv()) return json({ error: 'the randomizer needs Supabase service credentials' }, 503)
   return null
 }
@@ -157,7 +156,7 @@ export function spinPayload(spin: SpinRecord, origin: string, app: HtmlStoryApp 
 
 /** GET and POST /api/randomizer/spins. `app` is the site answering. */
 export async function handleRandomizerSpinsRequest(req: Request, app: HtmlStoryApp = 'vizmaya-fyi'): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, app)
   if (denied) return denied
   const url = new URL(req.url)
   try {
@@ -194,7 +193,7 @@ export async function handleRandomizerSpinsRequest(req: Request, app: HtmlStoryA
 
 /** GET and PUT /api/randomizer/spins/<id>. `app` is the site answering. */
 export async function handleRandomizerSpinRequest(req: Request, id: string, app: HtmlStoryApp = 'vizmaya-fyi'): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, app)
   if (denied) return denied
   if (!isSpinId(id)) return json({ error: 'not a spin id' }, 400)
   const origin = new URL(req.url).origin
@@ -278,7 +277,7 @@ function parseFailed(v: unknown): HeatFailure[] | null {
 
 /** GET and POST /api/randomizer/heat. */
 export async function handleDeskHeatRequest(req: Request): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, 'vizmaya-fyi')
   if (denied) return denied
   try {
     if (req.method === 'GET') return json({ staleAfterDays: DRAW_RULES.heatStaleDays, subIndustries: await heatTable() })
@@ -303,7 +302,7 @@ export async function handleDeskHeatRequest(req: Request): Promise<Response> {
  * Read-only: it is computed from the footshorts feed, never written.
  */
 export async function handleFootshortsNewsRequest(req: Request): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, 'footshorts')
   if (denied) return denied
   if (req.method !== 'GET') return json({ error: 'method not allowed' }, 405)
   try {
@@ -320,7 +319,7 @@ export async function handleFootshortsNewsRequest(req: Request): Promise<Respons
  * Read-only: computed from the viznba_ tables and ESPN's scoreboard.
  */
 export async function handleViznbaNewsRequest(req: Request): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, 'viznba')
   if (denied) return denied
   if (req.method !== 'GET') return json({ error: 'method not allowed' }, 405)
   try {
@@ -341,7 +340,7 @@ export async function handleViznbaNewsRequest(req: Request): Promise<Response> {
  * their file counts per kind, kinds and lenses. Read-only.
  */
 export async function handleOcwPoolRequest(req: Request): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, 'vizmaya-fyi')
   if (denied) return denied
   if (req.method !== 'GET') return json({ error: 'method not allowed' }, 405)
   const url = new URL(req.url)
@@ -396,7 +395,7 @@ export async function handleOcwPoolRequest(req: Request): Promise<Response> {
  * UNPAYWALL_EMAIL when set.
  */
 export async function handleLandmarkPoolRequest(req: Request): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, 'vizmaya-fyi')
   if (denied) return denied
   if (req.method !== 'GET') return json({ error: 'method not allowed' }, 405)
   const url = new URL(req.url)
@@ -439,7 +438,7 @@ export async function handleLandmarkPoolRequest(req: Request): Promise<Response>
  * fails is recorded in the profile, never an error.
  */
 export async function handleHundredPoolRequest(req: Request): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, 'vizmaya-fyi')
   if (denied) return denied
   if (req.method !== 'GET') return json({ error: 'method not allowed' }, 405)
   const raw = new URL(req.url).searchParams.get('rank')?.trim()
@@ -461,7 +460,7 @@ export async function handleHundredPoolRequest(req: Request): Promise<Response> 
  * are search leads, not verified sources.
  */
 export async function handleLedgerPoolRequest(req: Request): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, 'vizmaya-fyi')
   if (denied) return denied
   if (req.method !== 'GET') return json({ error: 'method not allowed' }, 405)
   const now = Date.now()
@@ -484,7 +483,7 @@ export async function handleLedgerPoolRequest(req: Request): Promise<Response> {
  * error.
  */
 export async function handleEvidencePoolRequest(req: Request): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, 'vizmaya-fyi')
   if (denied) return denied
   if (req.method !== 'GET') return json({ error: 'method not allowed' }, 405)
   const raw = new URL(req.url).searchParams.get('study')?.trim()
@@ -505,7 +504,7 @@ export async function handleEvidencePoolRequest(req: Request): Promise<Response>
  * recorded in the record, never an error.
  */
 export async function handleFrontierPoolRequest(req: Request): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, 'vizmaya-fyi')
   if (denied) return denied
   if (req.method !== 'GET') return json({ error: 'method not allowed' }, 405)
   if (!hasRandomizerEnv()) return json({ error: 'the Frontier Desk needs Supabase service credentials to read dc_papers' }, 503)
@@ -594,7 +593,7 @@ export async function handleFrontierDailySpinRequest(req: Request, origin: strin
  * Read-only; a source that fails is recorded in the record, never an error.
  */
 export async function handleCuriousPoolRequest(req: Request): Promise<Response> {
-  const denied = gate(req)
+  const denied = await gate(req, 'vizmaya-fyi')
   if (denied) return denied
   if (req.method !== 'GET') return json({ error: 'method not allowed' }, 405)
   if (!hasRandomizerEnv()) return json({ error: 'the Curious Desk needs Supabase service credentials to read curious_claim_pool' }, 503)

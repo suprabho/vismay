@@ -18,6 +18,7 @@
 import { NextResponse } from 'next/server'
 import { isAuthed } from '@/lib/adminAuth'
 import { signStoryLinks } from '@/lib/signedConsumerLinks'
+import { gateVizStory } from '@/lib/access/storyAccess'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -33,6 +34,10 @@ export async function POST(req: Request) {
   if (typeof slug !== 'string' || !SAFE_SLUG.test(slug)) {
     return NextResponse.json({ error: 'bad slug' }, { status: 400 })
   }
+  // A signed link opens the story (drafts included) on the public site, so it
+  // is only minted for someone who may view that story here.
+  const gate = await gateVizStory(slug, 'view')
+  if (gate instanceof NextResponse) return gate
   // TODO: accept a `vertical` field when the planner grows multi-vertical
   // support. Today every social-post slug is a vizmaya story.
   return NextResponse.json(signStoryLinks(slug))

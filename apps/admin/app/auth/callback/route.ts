@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServerSupabase } from '@/lib/supabaseServer'
-import { isAllowedEmail } from '@/lib/adminAuth'
+import { resolveAdminUser } from '@/lib/access/user'
 
 export const runtime = 'nodejs'
 
@@ -8,9 +8,10 @@ export const runtime = 'nodejs'
  * OAuth / magic-link return path. The browser client started the flow with
  * `redirectTo=…/auth/callback?next=…`; here we exchange the `?code` for a
  * session (cookies set via `createServerSupabase`, host-only per vertical) and
- * then enforce the admin allow-list — a valid Supabase session is NOT enough on
- * this shared-with-footshorts project (mirrors the password path in
- * `adminAuth.signIn`). Non-admins are signed out and bounced to `/login`.
+ * then require admin access (a membership; see lib/access/user.ts) — a valid
+ * Supabase session is NOT enough on this shared-with-footshorts project
+ * (mirrors the password path in `adminAuth.signIn`). Accounts without access
+ * are signed out and bounced to `/login`.
  *
  * This route is in `bypassPaths` (see middleware.ts) so the session guard
  * doesn't redirect it before it can establish the session.
@@ -32,7 +33,7 @@ export async function GET(req: Request) {
   }
 
   const { data } = await supabase.auth.getUser()
-  if (!isAllowedEmail(data.user?.email)) {
+  if (!data.user || !(await resolveAdminUser(data.user))) {
     await supabase.auth.signOut()
     return NextResponse.redirect(new URL('/login?error=not-admin', url.origin))
   }

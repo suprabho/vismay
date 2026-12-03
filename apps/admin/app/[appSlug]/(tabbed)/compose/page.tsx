@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { isAuthed } from '@/lib/adminAuth'
 import { ComposeCreateEntry } from '@/components/compose/ComposeCreateEntry'
+import { storyListControls } from '@/lib/access/storyAccess'
 import { TravelComposeEntry } from '@/components/compose/TravelComposeEntry'
 
 export const dynamic = 'force-dynamic'
@@ -20,6 +21,8 @@ interface Props {
 export default async function AppComposePage({ params }: Props) {
   const { appSlug } = await params
   if (!(await isAuthed())) redirect(`/login?next=/${appSlug}/compose`)
+  // Composing starts a story: a role that cannot create goes back to the list.
+  if (!(await storyListControls(appSlug)).create) redirect(`/${appSlug}`)
 
   // Travel composes from a trip itinerary, not from sources — its entry picks
   // a trip + day and the route builds the scrapbook deterministically.

@@ -15,6 +15,7 @@
  * provision a new admin instead.
  */
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
+import { loadMemberships } from '@vismay/content-source/access'
 
 const PER_PAGE = 1000
 
@@ -28,16 +29,6 @@ async function findUserByEmail(supabase: SupabaseClient, email: string): Promise
     if (match) return match
     if (data.users.length < PER_PAGE) return null
   }
-}
-
-function isAllowlisted(email: string): boolean {
-  const allow = (process.env.ADMIN_ALLOWED_EMAILS ?? '')
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean)
-  const target = email.trim().toLowerCase()
-  const domain = target.slice(target.indexOf('@'))
-  return allow.some((e) => (e.startsWith('@') ? e === domain : e === target))
 }
 
 async function main() {
@@ -77,11 +68,12 @@ async function main() {
   console.log('password updated:', user.email, '·', user.id)
 
   // The project is shared with footshorts; a valid password alone doesn't grant
-  // admin. Warn if this account will still be turned away at /login.
-  if (!isAllowlisted(email)) {
+  // admin. Say so if this account will still be turned away at /login.
+  const memberships = await loadMemberships(user.id).catch(() => null)
+  if (memberships && Object.keys(memberships).length === 0) {
     console.warn(
-      `\n⚠️  ${email} is NOT in ADMIN_ALLOWED_EMAILS — it can sign in to Supabase but will be denied admin.\n` +
-        `   Add it to ADMIN_ALLOWED_EMAILS in apps/admin/.env (comma-separated; '@domain' allowed).`,
+      `\n⚠️  ${email} has no role yet — unless admin is still on ADMIN_ALLOWED_EMAILS, it will be denied.\n` +
+        `   Give it one: pnpm --filter admin run grant-access ${email} <app|*> <admin|publisher|editor>`,
     )
   }
 }

@@ -14,6 +14,7 @@
     "./travelBrief": "./src/travelBrief.ts",
     "./briefApi": "./src/briefApi.ts",
     "./publishApi": "./src/publishApi.ts",
+    "./tokenAuth": "./src/tokenAuth.ts",
     "./serve": "./src/serve.ts",
     "./branding": "./src/branding.ts",
     "./styles": "./src/styles.ts",

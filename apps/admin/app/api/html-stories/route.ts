@@ -5,6 +5,7 @@ import { parseStoryCategory } from '@vismay/html-stories/categories'
 import { HTML_STORY_STATUSES, expiringUrlReason, isSafeSlug, lintHtml, parseAuraSlug, type HtmlStoryStatus } from '@vismay/html-stories/meta'
 import { queueHtmlStoryShareImage } from '@vismay/html-stories/shareImage'
 import { isAuthed } from '@/lib/adminAuth'
+import { gateHtmlStorySave, gateStoryList } from '@/lib/access/storyAccess'
 
 /**
  * Admin's session-gated HTML stories API, for every hosting app: `?app=`
@@ -17,7 +18,11 @@ export async function GET(req: Request) {
   if (!(await isAuthed())) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const app = parseHtmlStoryApp(new URL(req.url).searchParams.get('app'))
   if (!app) return NextResponse.json({ error: 'unknown app' }, { status: 400 })
-  const stories = await listHtmlStoriesForAdmin(app)
+  // A publisher sees only the stories they created.
+  const gate = await gateStoryList(app)
+  if (gate instanceof NextResponse) return gate
+  const all = await listHtmlStoriesForAdmin(app)
+  const stories = gate.reach === 'own' ? all.filter((s) => !!gate.user.id && s.createdBy === gate.user.id) : all
   return NextResponse.json({ stories })
 }
 
@@ -52,6 +57,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'unknown category' }, { status: 400 })
   }
 
+  // Whose story this is and what the caller's role may do with it: create
+  // it, replace it, and (when the save sets a status) publish it.
+  const gate = await gateHtmlStorySave(app, b.slug, (b.status as string | undefined) ?? undefined)
+  if (gate instanceof NextResponse) return gate
+
   const lint = lintHtml(b.html, { app, slug: b.slug })
   if (lint.errors.length) return NextResponse.json({ error: lint.errors.join(' '), ...lint }, { status: 400 })
   const ogExpiry = typeof b.ogImageUrl === 'string' && b.ogImageUrl.trim() ? expiringUrlReason(b.ogImageUrl.trim()) : null
@@ -70,6 +80,7 @@ export async function POST(req: Request) {
       aura,
       category,
       source: str(b.source) === 'admin:restore' ? 'admin:restore' : 'admin',
+      actorId: gate.actorId,
     })
     // Section audio is not made here: the editor's Section audio panel starts it.
     // The link-preview card is: it is rendered from the page as published.

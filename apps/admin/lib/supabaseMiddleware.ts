@@ -1,51 +1,70 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createMiddlewareSupabase } from '@/lib/supabaseServer'
+import { authorizeRoute, classifyRoute } from '@/lib/access/routePolicy'
+import { policyDeps, resolveAdminUser } from '@/lib/access/user'
 
 export interface SessionGuardOptions {
   /** Page path to redirect unauthenticated requests to. */
   loginPath: string
-  /** Paths that bypass the session check entirely (e.g. `/`, `/login`). */
-  bypassPaths?: string[]
+  /** Where a signed-in member lands when a page is outside their role. */
+  homePath?: string
   /**
-   * Prefixes answered with `401 application/json` instead of a redirect — a
-   * 307 redirect would make a non-GET API fetch replay into a page route.
-   * Matches the legacy `createAdminMiddleware` contract. Default `['/api/']`.
+   * Prefixes answered with `401` / `403 application/json` instead of a
+   * redirect — a 307 redirect would make a non-GET API fetch replay into a page
+   * route. Matches the legacy `createAdminMiddleware` contract. Default `['/api/']`.
    */
   apiPathPrefixes?: string[]
 }
 
 /**
- * Supabase-session equivalent of `@vismay/admin-core`'s `createAdminMiddleware`.
- * Verifies the per-user session via `getUser()` and, on success, returns a
- * response carrying any refreshed session cookies. Unauthenticated requests get
- * a 401 (API) or a redirect to `loginPath?next=…` (pages) — same shape as the
- * legacy HMAC middleware so the rest of the pipeline is unchanged.
+ * Supabase-session equivalent of `@vismay/admin-core`'s `createAdminMiddleware`,
+ * and the first of the two places the route policy (lib/access/routePolicy.ts)
+ * is applied (the second is `isAuthed()` inside each handler):
+ *
+ *   - no session                → 401 (API) / redirect to `loginPath?next=…`
+ *   - a session with no access  → the same, with `error=not-admin` on the page
+ *     redirect (this project's auth is shared with the consumer apps, so a
+ *     valid session is not membership)
+ *   - a member outside their role → 403 (API) / redirect to `homePath?denied=…`
+ *
+ * On success the response carries any refreshed session cookies.
  */
 export async function supabaseSessionGuard(
   req: NextRequest,
-  { loginPath, bypassPaths = [], apiPathPrefixes = ['/api/'] }: SessionGuardOptions,
+  { loginPath, homePath = '/', apiPathPrefixes = ['/api/'] }: SessionGuardOptions,
 ): Promise<NextResponse> {
-  const { pathname } = req.nextUrl
+  const { pathname, searchParams } = req.nextUrl
 
   // The response must exist before the client so refreshed cookies land on it.
   const res = NextResponse.next({ request: req })
-  if (bypassPaths.includes(pathname)) return res
+  const rule = classifyRoute(req.method, pathname, searchParams)
+  if (rule.kind === 'open') return res
+
+  const isApi = apiPathPrefixes.some((p) => pathname === p || pathname.startsWith(p))
+  const json = (status: number, error: string, reason: string) =>
+    new NextResponse(JSON.stringify({ error, reason }), { status, headers: { 'content-type': 'application/json' } })
 
   const supabase = createMiddlewareSupabase(req, res)
   const { data, error } = await supabase.auth.getUser()
-  if (!error && data.user) return res
+  const signedIn = !error && !!data.user
+  const user = signedIn ? await resolveAdminUser(data.user!) : null
 
-  const isApi = apiPathPrefixes.some((p) => pathname === p || pathname.startsWith(p))
-  if (isApi) {
-    return new NextResponse(
-      JSON.stringify({ error: 'unauthorized', reason: 'invalid session' }),
-      { status: 401, headers: { 'content-type': 'application/json' } },
-    )
+  if (!user) {
+    if (isApi) return json(401, 'unauthorized', signedIn ? 'this account has no admin access' : 'invalid session')
+    const url = req.nextUrl.clone()
+    url.pathname = loginPath
+    url.search = ''
+    url.searchParams.set('next', pathname)
+    if (signedIn) url.searchParams.set('error', 'not-admin')
+    return NextResponse.redirect(url)
   }
 
+  if (await authorizeRoute(user, rule, policyDeps)) return res
+
+  if (isApi) return json(403, 'forbidden', 'your role does not cover this')
   const url = req.nextUrl.clone()
-  url.pathname = loginPath
+  url.pathname = homePath
   url.search = ''
-  url.searchParams.set('next', pathname)
+  url.searchParams.set('denied', pathname)
   return NextResponse.redirect(url)
 }

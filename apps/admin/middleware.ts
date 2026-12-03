@@ -12,6 +12,7 @@ import {
   originVariants,
 } from '@/lib/publicSite'
 import { ACTION_TOKEN_HEADER } from '@vismay/admin-core/actionToken'
+import { ROUTE_HEADER, encodeRoute } from '@/lib/access/routePolicy'
 
 export const runtime = 'nodejs'
 
@@ -52,13 +53,19 @@ function corsHeadersFor(origin: string): Record<string, string> {
 
 // `/auth/callback` must bypass the session guard: it runs while the user is not
 // yet authenticated (it's the route that establishes the session by exchanging
-// the OAuth / magic-link code), so guarding it would redirect it to /login.
+// the OAuth / magic-link code), so guarding it would redirect it to /login. In
+// Supabase mode the route policy says the same (its `open` rule).
 const SESSION_OPTIONS = { loginPath: '/login', bypassPaths: ['/', '/login', '/auth/callback'] }
 
 // Legacy shared-password gate, used only when Supabase isn't configured.
 const adminMiddleware = createAdminMiddleware({ auth, ...SESSION_OPTIONS })
 
 export async function middleware(req: NextRequest): Promise<NextResponse> {
+  // Tell the handlers which route this is: `isAuthed()` re-applies the route
+  // policy and has no Request to read it from. Set here, before any response
+  // is built, so it always replaces whatever the client sent.
+  req.headers.set(ROUTE_HEADER, encodeRoute(req.method, req.nextUrl.pathname, req.nextUrl.search))
+
   const origin = req.headers.get('origin')
   const allowedOrigin =
     origin && ALLOWED_CONSUMER_ORIGINS.has(origin) ? origin : null
@@ -80,14 +87,16 @@ export async function middleware(req: NextRequest): Promise<NextResponse> {
   // via CORS), and the header must be present — so the trust check is just
   // moved one layer down to where the scope/subject context exists.
   if (allowedOrigin && isApi && hasActionToken) {
-    const res = NextResponse.next()
+    const res = NextResponse.next({ request: req })
     const headers = corsHeadersFor(allowedOrigin)
     for (const [k, v] of Object.entries(headers)) res.headers.set(k, v)
     return res
   }
 
+  // Supabase mode: session, membership and the route policy for the caller's
+  // role. Legacy mode: the shared password, which is all-or-nothing.
   const res = isSupabaseConfigured()
-    ? await supabaseSessionGuard(req, SESSION_OPTIONS)
+    ? await supabaseSessionGuard(req, { loginPath: SESSION_OPTIONS.loginPath })
     : adminMiddleware(req)
 
   // Attach CORS headers to the regular response so the browser lets the

@@ -13,7 +13,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  *   - {@link createSupabaseAuthClient} — consumer apps. Every method runs
  *     through the browser Supabase client.
  *   - {@link createAdminAuthClient} — admin. Password posts to `/api/login`
- *     (server-side allow-list gate + host-only cookie); OAuth / magic-link go
+ *     (server-side membership gate + host-only cookie); OAuth / magic-link go
  *     through the browser client and land on `/auth/callback`.
  *
  * OAuth and magic-link are redirect flows: they need a cookie-based browser
@@ -78,9 +78,10 @@ export function createSupabaseAuthClient(supabase: SupabaseClient): AuthClient {
 
 /**
  * Admin adapter. Password is sent to the admin `/api/login` route so the
- * server enforces the `ADMIN_ALLOWED_EMAILS` allow-list and sets the host-only
- * session cookie. OAuth / magic-link reuse the consumer browser-client methods;
- * the admin `/auth/callback` route re-checks the allow-list after the exchange.
+ * server checks the account has admin access (a role in `admin_memberships`)
+ * and sets the host-only session cookie. OAuth / magic-link reuse the consumer
+ * browser-client methods; the admin `/auth/callback` route makes the same
+ * check after the exchange.
  */
 export function createAdminAuthClient(opts: {
   supabase: SupabaseClient

@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
-import { isAuthed, isConfigured } from '@/lib/adminAuth'
+import { getAdminUser, isAuthed, isConfigured } from '@/lib/adminAuth'
+import { roleFor } from '@vismay/content-source/accessRoles'
 import { getApp } from '@vismay/content-source/apps'
 import { APP_BY_SLUG } from '@vismay/verticals/data'
 import { AppAdminTabs } from '@/components/section/AppAdminTabs'
@@ -32,6 +33,8 @@ export default async function AppSectionLayout({
   const configured = isConfigured()
   const authed = await isAuthed()
   const showTabs = authed && configured
+  const user = showTabs ? await getAdminUser() : null
+  const role = (user && roleFor(user.memberships, appSlug)) ?? undefined
 
   // Per-app brand mark from the static registry (currentColor SVG string).
   // Generic: any app that sets `branding.logoSvg` gets one — vizf1 today.
@@ -51,7 +54,7 @@ export default async function AppSectionLayout({
             )}
             {app.name}
           </span>
-          <AppAdminTabs appSlug={appSlug} />
+          <AppAdminTabs appSlug={appSlug} role={role} />
         </div>
       )}
       {children}

@@ -33,7 +33,7 @@ import type { ImageAspectRatio } from '@vismay/ai-gateway/image'
 import { createServiceClient } from '@vismay/content-source/supabase'
 import type { HtmlStoryApp } from './apps'
 import { isSafeSlug } from './meta'
-import { HTML_STORIES_TOKEN_ENV, isHtmlStoriesTokenRequest } from './publishApi'
+import { authenticateStoryRequest, storySaveDenial } from './tokenAuth'
 
 export const HTML_STORY_ASSETS_BUCKET = 'story-assets'
 const PREFIX = 'html-stories'
@@ -312,11 +312,22 @@ function slugFrom(req: Request): string {
   return slug
 }
 
-function gate(req: Request): Response | null {
-  if (!process.env[HTML_STORIES_TOKEN_ENV]) {
-    return json({ error: `story assets are not configured (${HTML_STORIES_TOKEN_ENV} unset)` }, 503)
+/**
+ * The slug the request is for, once its caller may write that story's assets:
+ * a deployment token always may; a personal token under the rule for saving
+ * the story (./tokenAuth), so a publisher can host images for a story they are
+ * about to create and cannot fill another author's folder.
+ */
+async function gate(req: Request, app: HtmlStoryApp): Promise<{ slug: string } | Response> {
+  const auth = await authenticateStoryRequest(req, app, 'story assets')
+  if ('error' in auth) return json({ error: auth.error }, auth.status)
+  try {
+    const slug = slugFrom(req)
+    const denied = await storySaveDenial(auth.caller, app, slug)
+    return denied ? json({ error: denied, slug }, 403) : { slug }
+  } catch (e) {
+    return failure(e)
   }
-  return isHtmlStoriesTokenRequest(req) ? null : json({ error: 'unauthorized' }, 401)
 }
 
 function failure(e: unknown): Response {
@@ -325,11 +336,11 @@ function failure(e: unknown): Response {
 }
 
 /** POST /api/html-stories/assets?slug=<slug> for one app. */
-export async function handleHtmlStoryAssetPost(req: Request, _app: HtmlStoryApp): Promise<Response> {
-  const denied = gate(req)
-  if (denied) return denied
+export async function handleHtmlStoryAssetPost(req: Request, app: HtmlStoryApp): Promise<Response> {
+  const gated = await gate(req, app)
+  if (gated instanceof Response) return gated
   try {
-    const slug = slugFrom(req)
+    const { slug } = gated
     const q = new URL(req.url).searchParams
     const type = req.headers.get('content-type') ?? ''
 
@@ -370,11 +381,11 @@ export async function handleHtmlStoryAssetPost(req: Request, _app: HtmlStoryApp)
 }
 
 /** GET /api/html-stories/assets?slug=<slug> for one app. */
-export async function handleHtmlStoryAssetList(req: Request, _app: HtmlStoryApp): Promise<Response> {
-  const denied = gate(req)
-  if (denied) return denied
+export async function handleHtmlStoryAssetList(req: Request, app: HtmlStoryApp): Promise<Response> {
+  const gated = await gate(req, app)
+  if (gated instanceof Response) return gated
   try {
-    const slug = slugFrom(req)
+    const { slug } = gated
     const bucket = createServiceClient().storage.from(HTML_STORY_ASSETS_BUCKET)
     const { data, error } = await bucket.list(`${PREFIX}/${slug}`, {
       limit: 200,

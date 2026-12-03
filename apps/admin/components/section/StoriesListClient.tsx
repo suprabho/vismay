@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import MoveStoryControl from '@/components/vizmaya/MoveStoryControl'
 import { useStoryUpload, UploadResultBanner } from '@/components/section/storyUpload'
+import { useStoryControls } from '@/components/access/StoryControls'
 
 type Story = {
   slug: string
@@ -45,6 +46,8 @@ export default function StoriesListClient({ appSlug = null, basePath }: Props) {
   // reorder at "1" first.
   const [orderDrafts, setOrderDrafts] = useState<Record<string, string>>({})
   const latestRequestId = useRef(0)
+  // What this person's role may do here; the rest is left off the screen.
+  const controls = useStoryControls()
   const { uploadBusy, uploadResult, setUploadResult, openPicker, fileInput } = useStoryUpload(
     appSlug,
     () => refreshStories()
@@ -158,15 +161,17 @@ export default function StoriesListClient({ appSlug = null, basePath }: Props) {
             placeholder="Search title, slug, or body…"
             className="w-64 text-sm bg-neutral-900 border border-white/10 rounded-lg px-3 py-1.5 text-neutral-100 placeholder:text-neutral-600 focus:outline-none focus:border-white/30"
           />
-          <button
-            type="button"
-            disabled={uploadBusy}
-            onClick={openPicker}
-            className="text-sm text-neutral-300 hover:text-white shrink-0 disabled:opacity-40 px-3 py-1.5 border border-white/10 rounded-lg hover:bg-white/5"
-            title="Upload .md + optional .config.yaml / .share.yaml / chart .json files for one story"
-          >
-            {uploadBusy ? 'uploading…' : '↑ upload story'}
-          </button>
+          {controls.create && (
+            <button
+              type="button"
+              disabled={uploadBusy}
+              onClick={openPicker}
+              className="text-sm text-neutral-300 hover:text-white shrink-0 disabled:opacity-40 px-3 py-1.5 border border-white/10 rounded-lg hover:bg-white/5"
+              title="Upload .md + optional .config.yaml / .share.yaml / chart .json files for one story"
+            >
+              {uploadBusy ? 'uploading…' : '↑ upload story'}
+            </button>
+          )}
         </div>
         {fileInput}
       </div>
@@ -181,8 +186,8 @@ export default function StoriesListClient({ appSlug = null, basePath }: Props) {
         <div className="flex-1">Title</div>
         <div className="flex items-center gap-3 shrink-0">
           <div className="w-[104px] text-right">Status</div>
-          <div className="w-4 text-center" title="Listed on home">L</div>
-          <div className="w-16 text-right">Order</div>
+          {controls.publish && <div className="w-4 text-center" title="Listed on home">L</div>}
+          {controls.manage && <div className="w-16 text-right">Order</div>}
         </div>
       </div>
       {stories.length === 0 && debouncedQuery !== '' ? (
@@ -202,23 +207,34 @@ export default function StoriesListClient({ appSlug = null, basePath }: Props) {
                 <div className="text-xs text-neutral-500 truncate mt-0.5">{s.slug}</div>
               </Link>
               <div className="flex items-center gap-3 shrink-0">
-                <MoveStoryControl
-                  slug={s.slug}
-                  currentAppSlug={s.appSlug}
-                  onMoved={() => refreshStories()}
-                />
-                <div className="flex items-center gap-1">
-                  <select
-                    value={s.status}
-                    onChange={(e) => updateMeta(s.slug, { status: e.target.value })}
-                    disabled={updating === s.slug}
-                    className="text-xs bg-neutral-900 border border-white/10 rounded px-2 py-1 text-neutral-300 cursor-pointer disabled:opacity-50"
-                  >
-                    <option value="draft">Draft</option>
-                    <option value="published">Published</option>
-                    <option value="archived">Archived</option>
-                  </select>
-                </div>
+                {controls.manage && (
+                  <MoveStoryControl
+                    slug={s.slug}
+                    currentAppSlug={s.appSlug}
+                    onMoved={() => refreshStories()}
+                  />
+                )}
+                {controls.publish ? (
+                  <div className="flex items-center gap-1">
+                    <select
+                      value={s.status}
+                      onChange={(e) => updateMeta(s.slug, { status: e.target.value })}
+                      disabled={updating === s.slug}
+                      className="text-xs bg-neutral-900 border border-white/10 rounded px-2 py-1 text-neutral-300 cursor-pointer disabled:opacity-50"
+                    >
+                      <option value="draft">Draft</option>
+                      <option value="published">Published</option>
+                      <option value="archived">Archived</option>
+                    </select>
+                  </div>
+                ) : (
+                  // Read-only for a role that cannot publish.
+                  <div className="min-w-[104px] text-right text-xs text-neutral-400 capitalize whitespace-nowrap">
+                    {s.status}
+                    {s.status === 'published' && !s.listed ? ' · unlisted' : ''}
+                  </div>
+                )}
+                {controls.publish && (
                 <input
                   type="checkbox"
                   checked={s.listed}
@@ -227,6 +243,8 @@ export default function StoriesListClient({ appSlug = null, basePath }: Props) {
                   className="w-4 h-4 cursor-pointer disabled:opacity-50"
                   title="Show on home page"
                 />
+                )}
+                {controls.manage && (
                 <input
                   type="number"
                   min={0}
@@ -251,6 +269,7 @@ export default function StoriesListClient({ appSlug = null, basePath }: Props) {
                   className="w-16 text-sm bg-neutral-900 border border-white/20 rounded px-2 py-1 text-white cursor-pointer disabled:opacity-50 placeholder:text-neutral-600"
                   title="Display order (0-indexed, lower first). Other stories shift to make room."
                 />
+                )}
               </div>
             </div>
           </li>

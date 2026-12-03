@@ -13,6 +13,8 @@ import { listStorySources } from '@vismay/content-source/storySources'
 import { getTripItinerary } from '@vismay/content-source/travelTrips'
 import { renderSurfaceUrl } from '@/lib/publicSite'
 import CanvasClient from '@/components/canvas/CanvasClient'
+import { StoryControlsProvider } from '@/components/access/StoryControls'
+import { vizStoryControls } from '@/lib/access/storyAccess'
 import {
   canvasFrameId,
   outputSpecsForUnit,
@@ -147,18 +149,21 @@ export default async function CanvasPage({ slug, canvasPath }: CanvasPageProps) 
     listStorySources(slug).catch(() => []),
   ])
 
+  // The story settings panel offers only what this person's role may change.
   return (
-    <CanvasClient
-      slug={slug}
-      units={units}
-      sources={sources}
-      theme={story.frontmatter.theme ?? null}
-      signedSrcById={signedSrcById}
-      moduleTypes={moduleTypes}
-      format={story.frontmatter.format === 'deck' ? 'deck' : 'map'}
-      composeState={composeState}
-      composeSources={composeSources}
-      appSlug={typeof story.frontmatter.vertical === 'string' ? story.frontmatter.vertical : null}
-    />
+    <StoryControlsProvider value={await vizStoryControls(slug)}>
+      <CanvasClient
+        slug={slug}
+        units={units}
+        sources={sources}
+        theme={story.frontmatter.theme ?? null}
+        signedSrcById={signedSrcById}
+        moduleTypes={moduleTypes}
+        format={story.frontmatter.format === 'deck' ? 'deck' : 'map'}
+        composeState={composeState}
+        composeSources={composeSources}
+        appSlug={typeof story.frontmatter.vertical === 'string' ? story.frontmatter.vertical : null}
+      />
+    </StoryControlsProvider>
   )
 }

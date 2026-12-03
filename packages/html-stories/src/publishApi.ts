@@ -6,6 +6,12 @@
  * `Authorization: Bearer $HTML_STORIES_TOKEN`; the admin tab writes through its
  * own session-gated route instead.
  *
+ * The bearer is either the deployment's shared token (full rights, no
+ * identity) or a personal token from admin's Access page, which acts as its
+ * owner (./tokenAuth): a publisher's token creates stories and edits or
+ * publishes only their own, an editor's edits existing stories and cannot
+ * create or publish. A refused save answers 403 with the reason.
+ *
  * Two body shapes:
  *   - `Content-Type: text/html` — the document itself; options in the query
  *     string (`slug`, `publish=1` or `status`, `title`, `description`, `aura`,
@@ -43,7 +49,6 @@
  * Server only.
  */
 
-import { timingSafeEqual } from 'node:crypto'
 import { STORY_CATEGORY_IDS, parseStoryCategory, type StoryCategoryId } from './categories'
 import { getSpin, isSpinId, linkSpinStory, spinAllowsPublish } from '@vismay/randomizer/spins'
 import { RANDOMIZER_META, type SpinRecord } from '@vismay/randomizer/types'
@@ -61,24 +66,15 @@ import {
   type HtmlStoryStatus,
 } from './meta'
 
-/** Each deployment's own token; set it on that app's Vercel project. */
-export const HTML_STORIES_TOKEN_ENV = 'HTML_STORIES_TOKEN'
+import { actorOf, authenticateStoryRequest, storySaveDenial } from './tokenAuth'
+
+export { HTML_STORIES_TOKEN_ENV } from './tokenAuth'
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json; charset=utf-8' },
   })
-}
-
-/** Constant-time check of the bearer token against the deployment's. False when the token is unset. */
-export function isHtmlStoriesTokenRequest(req: Request): boolean {
-  const expected = process.env[HTML_STORIES_TOKEN_ENV]
-  if (!expected) return false
-  const got = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ?? ''
-  const a = Buffer.from(got)
-  const b = Buffer.from(expected)
-  return a.length === b.length && timingSafeEqual(a, b)
 }
 
 interface PublishRequest {
@@ -143,10 +139,9 @@ async function readBody(req: Request): Promise<PublishRequest | { error: string 
 
 /** POST /api/html-stories for one app. */
 export async function handleHtmlStoryPublish(req: Request, app: HtmlStoryApp): Promise<Response> {
-  if (!process.env[HTML_STORIES_TOKEN_ENV]) {
-    return json({ error: `publishing is not configured (${HTML_STORIES_TOKEN_ENV} unset)` }, 503)
-  }
-  if (!isHtmlStoriesTokenRequest(req)) return json({ error: 'unauthorized' }, 401)
+  const auth = await authenticateStoryRequest(req, app, 'publishing')
+  if ('error' in auth) return json({ error: auth.error }, auth.status)
+  const { caller } = auth
 
   const parsed = await readBody(req)
   if ('error' in parsed) return json({ error: parsed.error }, 400)
@@ -190,11 +185,21 @@ export async function handleHtmlStoryPublish(req: Request, app: HtmlStoryApp): P
     }
   }
 
+  // A personal token saves as its owner: their role decides whether this
+  // slug is theirs to write and whether they may set that status.
+  try {
+    const denied = await storySaveDenial(caller, app, slug, status)
+    if (denied) return json({ error: denied, slug }, 403)
+  } catch (e) {
+    return json({ error: `access check failed: ${e instanceof Error ? e.message : String(e)}` }, 502)
+  }
+
   try {
     const { story, created } = await saveHtmlStory({
       slug,
       app,
       html: parsed.html,
+      actorId: actorOf(caller),
       status,
       title: parsed.title,
       description: parsed.description,

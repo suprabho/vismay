@@ -39,9 +39,9 @@ handoff is Scope B in [docs/auth.md](../../docs/auth.md)
 (`@vismay/admin-core/mcpConsent`).
 
 - **Page:** [app/mcp/authorize/[request]/page.tsx](<app/mcp/authorize/[request]/page.tsx>):
-  checks `isAuthed()` (the middleware only checks for a session; the allowlist
-  is checked here) and sends signed-out visitors to `/login` with the path as
-  `next`; shows the app's self-declared name, what it will be able to do, and
+  checks `isAuthed()` (super admins only, by the route policy: approving hands
+  the client every site's publish token) and sends signed-out visitors to
+  `/login` with the path as `next`; shows the app's self-declared name, what it will be able to do, and
   the redirect's origin (the part a lookalike can't fake); Allow / Cancel. An
   expired or forged request shows "start again". Framing is refused and no
   referrer goes to other sites (`headers()` in next.config.ts:
@@ -53,6 +53,71 @@ handoff is Scope B in [docs/auth.md](../../docs/auth.md)
   that request, both 303 to the vizmaya.fyi callback the request names.
 - **Env:** `ADMIN_SESSION_SECRET` must match vizmaya-fyi's (it already does,
   for signed URLs). Nothing is stored.
+
+## Access control (/access)
+
+Who can use admin, and as what. Design and rollout: the Roles section of
+[docs/auth.md](../../docs/auth.md).
+
+- **Model:** `admin_memberships` (migration
+  [109_admin_access.sql](../../supabase/vizmaya-fyi/migrations/109_admin_access.sql)):
+  a role per person per app (`admin`, `publisher`, `editor`), `*` for every
+  app; a `*` admin is a super admin. The matrix is `STORY_PERMISSIONS` in
+  `@vismay/content-source/accessRoles`; storage and token lookups are
+  `@vismay/content-source/access`.
+- **`isAuthed()` answers for the route being served**, not just "signed in":
+  [lib/access/routePolicy.ts](lib/access/routePolicy.ts) classifies the path
+  (`open`, `member`, `anyAdmin`, `super`, an app's admins, or one story) and the
+  middleware and `isAuthed()` both apply it. Default deny: a new page or API
+  route under an app is admin-only until the table says otherwise, so guarding
+  a route with `isAuthed()` is still all an admin-only route needs. Everything
+  documented below as "`isAuthed()`-gated" is admin-only this way.
+- **Adding a section tab:** add its segment to `APP_SECTION_SEGMENTS` (the test
+  fails until you do; otherwise the policy reads it as a story slug), and to
+  `STORY_SECTION_SEGMENTS` only if publishers and editors should reach it.
+- **Story routes check the story too** ([lib/access/storyAccess.ts](lib/access/storyAccess.ts)):
+  `gateHtmlStory(app, slug, action)`, `gateHtmlStorySave`, `gateStoryList`,
+  `gateVizStory`. Use `getAdminUser()` when a handler needs the person and
+  their memberships. `created_by` is set on create (`actorId` on
+  `saveHtmlStory`, `setStoryOwner` for viz stories).
+- **Page:** [app/access/page.tsx](app/access/page.tsx) →
+  [components/access/AccessClient.tsx](components/access/AccessClient.tsx):
+  your roles, your personal API tokens (shown once at creation), and for
+  admins the people list (an app's admin manages that app's people; a super
+  admin everyone's and the all-apps grants).
+- **API:** `GET /api/access/me`; `GET|POST|DELETE /api/access/members`
+  (`{ email, app, role, password? }` / `{ userId, app }`; creates the Supabase
+  account when the email has none; never removes the last super admin);
+  `GET|POST /api/access/tokens`, `DELETE /api/access/tokens/[id]` (own tokens
+  only). Writes are same-origin.
+- **Tokens** are checked by every site's token-gated endpoints in
+  `@vismay/html-stories/tokenAuth`, alongside the shared `HTML_STORIES_TOKEN`.
+- **Scripts:** `pnpm --filter admin run grant-access <email> <app|*> <role>`
+  (`--remove`, `--list`, `--from-allowlist`), next to `create-admin-user` and
+  `set-admin-password`.
+- **Tests:** `pnpm --filter admin exec tsx lib/access/routePolicy.test.ts`.
+- **Screens show only what the role may do:** each story page works out a
+  `StoryControls` (`create`, `publish`, `delete`, `manage`; `storyControls()` in
+  accessRoles) with `storyListControls` / `htmlStoryControls` /
+  `vizStoryControls` and wraps its client tree in `StoryControlsProvider`
+  ([components/access/StoryControls.tsx](components/access/StoryControls.tsx));
+  the lists, both editors and the canvas's story settings read
+  `useStoryControls()` and leave out the rest (status and the home listing need
+  `publish`; the home order and moving between apps need `manage`, admins
+  only). No provider means everything is offered, which suits admin-only
+  screens. A new publish or delete button on a story screen should check it.
+  The compose and new-HTML-story pages redirect a role that cannot create.
+- **A content save never changes visibility for a role without `publish`:**
+  `PUT /api/stories/[slug]` refuses explicit `status` / `listed` changes from
+  them, and when the markdown's frontmatter disagrees with the row (the list
+  screens change the row only) it saves the content, keeps the row's status
+  and listing, and answers with a `warning`.
+- **Story pickers are open to every role in the app** (`BRIEF_PICKER_ROUTES`
+  in routePolicy.ts): the reads behind Add matches / races / games / trip, and
+  the two POSTs that fetch a picked match's missing data.
+- **Not role-aware yet:** the hosted MCP's OAuth sign-in (acts with the shared
+  tokens, so super admins only), and the randomizer and theme-preset writes
+  (any app's admin).
 
 ## Pipeline tab (/vizmaya/pipeline)
 

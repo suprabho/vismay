@@ -13,6 +13,7 @@ import AssetsPanel from './AssetsPanel'
 import { ComposeFlow } from '@/components/canvas/compose/ComposeFlowPanel'
 import { appStoryUrl, vizmayaUrl } from '@/lib/publicSite'
 import StorySettingsFields from '@/components/vizmaya/StorySettingsFields'
+import { useStoryControls } from '@/components/access/StoryControls'
 import TravelPasswordSettings from '@/components/vizmaya/TravelPasswordSettings'
 import type { SignedStoryLinks } from '@/lib/signedConsumerLinks'
 import { parseFrontmatter, serializeFrontmatter } from '@vismay/content-source/frontmatter'
@@ -106,6 +107,7 @@ export default function EditorClient({
     if (q === 'markdown' || q === 'config') return 'edit'
     return isTab(q) ? q : 'theme'
   })()
+  const controls = useStoryControls()
   const [tab, setTab] = useState<Tab>(initialTab)
   const [markdown, setMarkdown] = useState(initial.markdown)
   const [config, setConfig] = useState(initial.config_yaml)
@@ -170,9 +172,14 @@ export default function EditorClient({
       const payload: Record<string, unknown> = {}
       if (markdown !== initial.markdown) payload.markdown = markdown
       if (config !== initial.config_yaml) payload.config_yaml = config.length === 0 ? null : config
-      if (parsed.data.status) payload.status = parsed.data.status
-      if (parsed.data.listed !== undefined) payload.listed = parsed.data.listed
-      if (parsed.data.displayOrder !== undefined) payload.displayOrder = parsed.data.displayOrder
+      // Status, listing and home order ride along only for a role that may
+      // set them; for anyone else the save is content and the story stays as
+      // visible as it is.
+      if (controls.publish) {
+        if (parsed.data.status) payload.status = parsed.data.status
+        if (parsed.data.listed !== undefined) payload.listed = parsed.data.listed
+      }
+      if (controls.manage && parsed.data.displayOrder !== undefined) payload.displayOrder = parsed.data.displayOrder
       const res = await fetch(`/api/stories/${slug}`, {
         method: 'PUT',
         headers: { 'content-type': 'application/json' },

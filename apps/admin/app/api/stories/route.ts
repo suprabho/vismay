@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import matter from 'gray-matter'
-import { isAuthed } from '@/lib/adminAuth'
+import { getAdminUser, isAuthed } from '@/lib/adminAuth'
+import { canAccessStory } from '@/lib/access/routePolicy'
+import { listStoryOwners } from '@vismay/content-source/access'
 import { getContentSource } from '@vismay/content-source/contentSource'
 
 export async function GET(request: NextRequest) {
@@ -9,7 +11,18 @@ export async function GET(request: NextRequest) {
   const appFilter = (request.nextUrl.searchParams.get('app') ?? '').trim()
   const src = getContentSource()
   const stories = await src.listStories()
-  const filteredByApp = appFilter ? stories.filter((s) => s.appSlug === appFilter) : stories
+  const inApp = appFilter ? stories.filter((s) => s.appSlug === appFilter) : stories
+  // Only what the caller's role may see: an app's admins and editors see all
+  // of its stories, a publisher only the ones they created.
+  const user = await getAdminUser()
+  if (!user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  let filteredByApp = inApp
+  if (!user.isSuperAdmin) {
+    const owners = await listStoryOwners('stories')
+    filteredByApp = inApp.filter((s) =>
+      canAccessStory(user, { appSlug: s.appSlug, createdBy: owners.get(s.slug) ?? null }, 'view'),
+    )
+  }
   // We already read each story's markdown, so parse the full frontmatter once and
   // surface the rich card fields the admin home grid needs (subtitle, date,
   // topic, theme, thumbnail, aura). The list/footshorts views ignore the extras.
