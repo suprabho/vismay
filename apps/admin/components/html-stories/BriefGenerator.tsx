@@ -16,8 +16,8 @@ import {
   type StylePool,
 } from '@vismay/html-stories/styles'
 import type { HtmlStoryTone } from '@vismay/html-stories/tone'
-import { MatchPicker } from '@/components/canvas/compose/MatchPicker'
-import type { MatchCompetition, MatchOption, MatchTeam } from '@/components/canvas/compose/useComposeFlow'
+import { MatchPicker } from './MatchPicker'
+import type { MatchCompetition, MatchOption, MatchTeam } from './pickerTypes'
 import { FormatPicker } from './FormatPicker'
 import { ToneToggle } from './ToneToggle'
 import { GameContextPicker, type GameContextPick } from './GameContextPicker'

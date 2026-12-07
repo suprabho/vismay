@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Compass, X } from '@phosphor-icons/react'
-import { Chip, btnGhostCls, btnPrimaryCls, inputCls } from '@/components/canvas/compose/ui'
+import { Chip, btnGhostCls, btnPrimaryCls, inputCls } from './pickerUi'
 
 /** What a travel brief's trip context covers, as the picker returns it. */
 export interface TripContextPick {

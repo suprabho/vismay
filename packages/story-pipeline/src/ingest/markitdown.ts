@@ -6,9 +6,9 @@
  * open converter for Office formats (Word/PowerPoint/Excel) — which the
  * deterministic `extract.ts` path can't read at all — and produces cleaner
  * Markdown (tables especially) than our hand-rolled HTML/PDF paths. It is
- * Python-only, so it runs solely where the CLI is installed: the compose
- * extraction WORKER (`apps/admin/scripts/extract-compose-source.ts` and its
- * workflow), never inside the synchronous Next route.
+ * Python-only, so it runs solely where the CLI is installed (the retired admin
+ * compose flow ran it in a GitHub workflow), never inside a synchronous Next
+ * route.
  *
  * For PDFs markitdown reads the *text layer* (pdfminer) — same class of tool as
  * pdf-parse — so a scanned or heavily graphical PDF yields little or no text.

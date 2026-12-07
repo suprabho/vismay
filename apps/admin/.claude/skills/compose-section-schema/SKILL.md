@@ -3,7 +3,7 @@ name: compose-section-schema
 description: >-
   Use when generating, editing, or validating a Vizmaya story section's visual
   config — the section `body` (or a `config.yaml` foreground/background/map entry)
-  in compose mode and the canvas. Covers the generatable foreground layer types
+  in the canvas. Covers the generatable foreground layer types
   and their fields, the deck layouts and which layers each region accepts, the
   map camera shape, the theme color tokens, and the anchor + validation rules
   that make a section valid by construction. Reach for this whenever you see
@@ -11,7 +11,7 @@ description: >-
   `bigStat`/`keyValue`/`quote` layers, or "generate/regenerate a section".
 ---
 
-# Vizmaya section schema (compose mode)
+# Vizmaya section schema
 
 A Vizmaya story is a **markdown file + a `config.yaml`**, linked per section by a
 **text anchor**. This skill is the authoritative, on-demand reference for a
@@ -102,11 +102,8 @@ attaches the full-bleed hero image as a flat foreground:
       - { type: image, src: assets://<slug>/compose-<section>-<i>.png, alt: …, priority: true }
 ```
 
-The image `src` points at the asset key the compose "Generate images" step
-uploads to — both sides compute the filename with `composeImageFilename`, so
-the ref resolves once images are generated (never a fabricated URL). The deck
-outline must always plan one 16:9 `imagePrompt` whose `section` matches the
-cover's heading. Never author the title, dek, or a stat as foreground layers
+The image `src` points at a real asset key (`composeImageFilename` in
+`@vismay/story-pipeline` names generated covers), never a fabricated URL. Never author the title, dek, or a stat as foreground layers
 on a cover.
 
 ## Deck layouts and their regions

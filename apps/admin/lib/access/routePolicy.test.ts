@@ -73,7 +73,7 @@ assert.deepEqual(rule('POST', '/api/mcp/authorize'), { kind: 'super' })
 // Sections: the stories list and the story tabs are open to story roles, the rest is admin-only.
 assert.deepEqual(rule('GET', '/vizmaya'), { kind: 'app', app: 'vizmaya-fyi', storyRoles: true })
 assert.deepEqual(rule('GET', '/vizmaya/html-stories/some-story'), { kind: 'app', app: 'vizmaya-fyi', storyRoles: true })
-assert.deepEqual(rule('GET', '/footshorts/compose'), { kind: 'app', app: 'footshorts', storyRoles: true })
+assert.deepEqual(rule('GET', '/footshorts/html-stories'), { kind: 'app', app: 'footshorts', storyRoles: true })
 assert.deepEqual(rule('GET', '/vizmaya/pipeline'), { kind: 'app', app: 'vizmaya-fyi', storyRoles: false })
 assert.deepEqual(rule('GET', '/vizmaya/ai-models'), { kind: 'app', app: 'vizmaya-fyi', storyRoles: false })
 assert.deepEqual(rule('GET', '/footshorts/books/2003-04'), { kind: 'app', app: 'footshorts', storyRoles: false })
@@ -108,7 +108,6 @@ assert.deepEqual(rule('POST', '/api/travel/trips'), { kind: 'app', app: 'travel'
 assert.deepEqual(rule('GET', '/api/viznba/workers'), { kind: 'app', app: 'viznba', storyRoles: false })
 // Story APIs carry the story.
 assert.deepEqual(rule('GET', '/api/stories'), { kind: 'member' })
-assert.deepEqual(rule('POST', '/api/stories/compose'), { kind: 'member' })
 assert.deepEqual(rule('GET', '/api/stories/india-solar'), { kind: 'story', slug: 'india-solar', action: 'view' })
 assert.deepEqual(rule('PUT', '/api/stories/india-solar'), { kind: 'story', slug: 'india-solar', action: 'edit' })
 assert.deepEqual(rule('POST', '/api/stories/india-solar/canvas/generate'), { kind: 'story', slug: 'india-solar', action: 'edit' })

@@ -14,7 +14,6 @@
 import fs from 'fs'
 import path from 'path'
 import { createServiceClient } from './supabase'
-import { listStorySources, removeSourceFile } from './storySources'
 
 export type StoryStatus = 'draft' | 'published' | 'archived'
 
@@ -694,13 +693,15 @@ const dbSource: ContentSource = {
   },
   async deleteStory(slug) {
     const sb = createServiceClient()
-    // Best-effort: clear the retained source originals from the bucket (the
-    // story_sources rows themselves cascade-delete with the stories row).
+    // Best-effort: clear any source files a story kept from the retired compose
+    // flow out of the `story-sources` bucket (the story_sources rows themselves
+    // cascade-delete with the stories row).
     try {
-      const rows = await listStorySources(slug)
-      for (const r of rows) {
-        if (r.storagePath) await removeSourceFile(r.storagePath).catch(() => {})
-      }
+      const { data } = await sb.from('story_sources').select('storage_path').eq('story_slug', slug)
+      const paths = (data ?? [])
+        .map((r: { storage_path: string | null }) => r.storage_path)
+        .filter((p): p is string => !!p)
+      if (paths.length) await sb.storage.from('story-sources').remove(paths)
     } catch {
       // bucket/table unreachable — proceed with the row delete anyway
     }

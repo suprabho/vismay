@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FlagCheckered, X } from '@phosphor-icons/react'
 import { MAX_RACE_CONTEXT_DRIVERS, MAX_RACE_CONTEXT_SESSIONS } from '@vismay/f1-viz/race-context'
-import type { TelemetrySession } from '@/components/canvas/compose/useComposeFlow'
-import { Chip, btnGhostCls, btnPrimaryCls, inputCls } from '@/components/canvas/compose/ui'
+import type { TelemetrySession } from './pickerTypes'
+import { Chip, btnGhostCls, btnPrimaryCls, inputCls } from './pickerUi'
 
 /** What a vizf1 brief's race context covers, as the picker returns it. */
 export interface RaceContextPick {

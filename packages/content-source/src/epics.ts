@@ -947,18 +947,6 @@ export async function getLatestDcNewsRecap(): Promise<DcNewsRecap | null> {
   return recaps[0] ?? null
 }
 
-/** One recap snapshot by its surrogate id, or null if it's gone. */
-export async function getDcNewsRecap(id: number): Promise<DcNewsRecap | null> {
-  const sb = createServiceClient()
-  const { data, error } = await sb
-    .from('dc_news_recaps')
-    .select(DC_RECAP_COLUMNS)
-    .eq('id', id)
-    .maybeSingle()
-  if (error) throw new Error(`getDcNewsRecap: ${error.message}`)
-  return data ? mapDcNewsRecapRow(data) : null
-}
-
 export interface DcNewsAdminItem extends DcNewsItem {
   /** False when the Gemma classifier rejected the article. */
   relevant: boolean
@@ -1784,25 +1772,6 @@ export async function setFoodHistoryEventStatus(
     .single()
   if (error) throw new Error(`setFoodHistoryEventStatus: ${error.message}`)
   return mapFoodHistoryEvent(data as unknown as Record<string, unknown>)
-}
-
-/** One subject's timeline, oldest first; excludes rejected. Drafts are
- *  included only when asked for (composer grounding does; public won't). */
-export async function listFoodHistoryForSubject(
-  subjectKind: string,
-  subjectSlug: string,
-  opts?: { includeDrafts?: boolean }
-): Promise<FoodHistoryEvent[]> {
-  const sb = createServiceClient()
-  let q = sb
-    .from('food_history_events')
-    .select(FOOD_HISTORY_EVENT_COLUMNS)
-    .eq('subject_kind', subjectKind)
-    .eq('subject_slug', subjectSlug)
-  q = opts?.includeDrafts ? q.neq('status', 'rejected') : q.eq('status', 'reviewed')
-  const { data, error } = await q.order('year_start', { ascending: true, nullsFirst: false })
-  if (error) throw new Error(`listFoodHistoryForSubject: ${error.message}`)
-  return ((data ?? []) as unknown as Record<string, unknown>[]).map(mapFoodHistoryEvent)
 }
 
 /* ──────────────────────────────────────────────────────────────────────────

@@ -8,16 +8,13 @@
  * The chart's data lives in the `chart_data` store, keyed by (slug, chartId) —
  * NOT in config.yaml. So this panel reads/writes via the chart route
  * (`GET/PUT /api/stories/<slug>/charts/<id>`), independent of the config-slot
- * save path. The ✨ Generate/Regenerate button calls the source-grounded
- * `generateChart` pass (`POST …/charts/<id>/generate`) and previews the result
- * in the editor; the author saves explicitly.
+ * save path; the author saves explicitly.
  *
  * The persisted shape is the renderer's chart-data contract:
  *   { steps: [{ title?, option: EChartsOption }] }
  */
 
 import { useEffect, useState } from 'react'
-import { CHART_TYPES, RELATIONSHIP_CHART_TYPES } from '@vismay/story-pipeline/chartVocab'
 import CodeEditor, { type CodeEditorMarker } from '@/components/vizmaya/CodeEditor'
 import { useIsMobile } from './useIsMobile'
 
@@ -47,19 +44,7 @@ export default function ChartEditPanel({
   const [baseline, setBaseline] = useState('')
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-  // True once the chart has data on disk — switches Generate → Regenerate and
-  // sends the note as a refine `feedback` rather than a fresh `requirement`.
-  const [hasData, setHasData] = useState(false)
   const [markers, setMarkers] = useState<CodeEditorMarker[]>([])
-  const [generating, setGenerating] = useState(false)
-  const [genError, setGenError] = useState<string | null>(null)
-  // A note for the data pass: what to plot (first run) or a refine instruction
-  // (regenerate). Optional for compose drafts — the planned requirement is used.
-  const [note, setNote] = useState('')
-  // Chart template override. '' = let the plan decide (compose outline's
-  // chartType, or Bar Chart for ad-hoc charts). Needed to reach the templates
-  // the outline rarely plans on its own — e.g. the relationship charts.
-  const [chartType, setChartType] = useState('')
 
   const dirty = value !== baseline
   const hasErrors = markers.some((m) => m.severity === 'error')
@@ -82,11 +67,9 @@ export default function ChartEditPanel({
           const text = json.data != null ? JSON.stringify(json.data, null, 2) : EMPTY_TEMPLATE
           setValue(text)
           setBaseline(text)
-          setHasData(json.data != null)
         } else if (res.status === 404) {
           setValue(EMPTY_TEMPLATE)
           setBaseline(EMPTY_TEMPLATE)
-          setHasData(false)
         } else {
           const err = await res.json().catch(() => null)
           setLoadError(err?.error ?? `Load failed (${res.status})`)
@@ -101,44 +84,6 @@ export default function ChartEditPanel({
       cancelled = true
     }
   }, [slug, chartId])
-
-  async function generate() {
-    if (generating) return
-    setGenerating(true)
-    setGenError(null)
-    try {
-      const trimmed = note.trim()
-      const body: Record<string, string> = hasData
-        ? trimmed
-          ? { feedback: trimmed }
-          : {}
-        : trimmed
-          ? { requirement: trimmed }
-          : {}
-      if (chartType) body.chartType = chartType
-      const res = await fetch(
-        `/api/stories/${encodeURIComponent(slug)}/charts/${encodeURIComponent(chartId)}/generate`,
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(body),
-        }
-      )
-      const json = await res.json().catch(() => null)
-      if (!res.ok) {
-        setGenError(json?.error ?? `Generation failed (${res.status})`)
-        return
-      }
-      if (json?.data != null) {
-        setValue(JSON.stringify(json.data, null, 2))
-        setNote('')
-      }
-    } catch (e) {
-      setGenError(e instanceof Error ? e.message : 'Generation failed')
-    } finally {
-      setGenerating(false)
-    }
-  }
 
   const onKey = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 's') {
@@ -233,81 +178,6 @@ export default function ChartEditPanel({
           ✕
         </button>
       </header>
-
-      {/* Generate / Regenerate — source-grounded chart data. */}
-      <div style={{ padding: '10px 16px', borderBottom: '1px solid #1f1f1f', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <select
-          value={chartType}
-          onChange={(e) => setChartType(e.target.value)}
-          style={{
-            background: '#161616',
-            border: '1px solid #2a2a2a',
-            borderRadius: 5,
-            padding: '6px 8px',
-            fontSize: 12,
-            color: chartType ? '#ddd' : '#888',
-            outline: 'none',
-            fontFamily: 'inherit',
-          }}
-        >
-          <option value="">Template: from plan (auto)</option>
-          <optgroup label="Tabular">
-            {CHART_TYPES.filter(
-              (t) => !(RELATIONSHIP_CHART_TYPES as readonly string[]).includes(t),
-            ).map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label="Relationships (rows are source → target edges)">
-            {RELATIONSHIP_CHART_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </optgroup>
-        </select>
-        <input
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder={
-            hasData
-              ? 'Refine note (optional) — e.g. "use 2020–2024 only"'
-              : 'What to plot (optional for compose drafts)…'
-          }
-          style={{
-            background: '#161616',
-            border: '1px solid #2a2a2a',
-            borderRadius: 5,
-            padding: '6px 10px',
-            fontSize: 12,
-            color: '#ddd',
-            outline: 'none',
-            fontFamily: 'inherit',
-          }}
-        />
-        <button
-          onClick={generate}
-          disabled={generating}
-          style={{
-            alignSelf: 'flex-start',
-            background: '#1a1a1a',
-            color: generating ? '#666' : '#cfe',
-            border: '1px solid #2a3a4a',
-            borderRadius: 5,
-            padding: '6px 12px',
-            fontSize: 12,
-            cursor: generating ? 'default' : 'pointer',
-            fontFamily: 'inherit',
-          }}
-        >
-          {generating ? 'Generating…' : hasData ? '✨ Regenerate data' : '✨ Generate data'}
-        </button>
-        {genError && (
-          <div style={{ fontSize: 11, color: '#f88' }}>{genError}</div>
-        )}
-      </div>
 
       {(error || loadError) && (
         <div style={{ padding: '8px 16px', fontSize: 11, color: '#f88', borderBottom: '1px solid #1f1f1f' }}>

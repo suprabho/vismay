@@ -5,7 +5,7 @@ import { Basketball, X } from '@phosphor-icons/react'
 import { MAX_GAME_CONTEXT } from '@vismay/html-stories/viznbaBrief'
 import { VIZNBA } from '@vismay/randomizer/datasets'
 import type { ViznbaGameRef } from '@vismay/randomizer/types'
-import { Chip, btnGhostCls, btnPrimaryCls, inputCls } from '@/components/canvas/compose/ui'
+import { Chip, btnGhostCls, btnPrimaryCls, inputCls } from './pickerUi'
 
 /** What a viznba brief's game context covers, as the picker returns it. */
 export interface GameContextPick {

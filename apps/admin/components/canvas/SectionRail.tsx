@@ -2,7 +2,7 @@
 
 /**
  * Bottom slide rail for the canvas — the story's section order, made
- * visible and editable after compose has materialized.
+ * visible and editable.
  *
  * One chip per section (in config `sections[]` order — which IS the slide
  * order): click to jump the canvas to that section, ◀ / ▶ on the active
@@ -11,8 +11,8 @@
  * section right after the active one.
  *
  * Deliberately button-stepped rather than drag-and-drop: no dnd library is
- * installed and every other reorder surface in the repo (compose outline,
- * YAML cards) is arrow-based, so the interaction language stays consistent.
+ * installed and the other reorder surfaces in the repo (YAML cards) are
+ * arrow-based, so the interaction language stays consistent.
  *
  * Visual language matches the rest of the canvas: dark floating panel,
  * 11px system type, no animations.
