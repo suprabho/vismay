@@ -51,7 +51,6 @@
     "./viznbaData": "./src/viznbaData.ts",
     "./footshortsShareCards": "./src/footshortsShareCards.ts",
     "./footshortsPowerRankings": "./src/footshortsPowerRankings.ts",
-    "./powerRankingsDispatch": "./src/powerRankingsDispatch.ts",
     "./vizmayaShareCards": "./src/vizmayaShareCards.ts",
     "./videoProjects": "./src/videoProjects.ts",
     "./footshortsBlocks": "./src/footshortsBlocks.ts",

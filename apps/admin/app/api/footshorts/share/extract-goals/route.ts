@@ -11,7 +11,7 @@
  *
  * 200 { ok: true, mode: 'dispatched' | 'unconfigured' }
  *
- * Admin-auth gated. Mirrors power-rankings/trigger/route.ts's convention.
+ * Admin-auth gated.
  */
 import { NextResponse } from 'next/server'
 import { isAuthed } from '@/lib/adminAuth'

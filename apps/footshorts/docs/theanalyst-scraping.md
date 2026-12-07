@@ -12,12 +12,16 @@ Companion doc to [`football-data-api.md`](./football-data-api.md), which
 covers the keyed stats API. Everything here is scraping, so it also carries a
 verification checklist that MUST pass before the crons are trusted.
 
-## The three scrape targets
+## The scrape targets
+
+(The Opta Power Rankings scraper — `theanalystPowerRankings.ts` and its
+`footshorts-theanalyst-power-rankings.yml` workflow — was removed on
+2026-12-07. The `power_rankings` table and the admin review tab remain for
+existing snapshots.)
 
 | Target | Adapter | Entry point | Destination | Cadence |
 |---|---|---|---|---|
 | General news — per-competition article listings (`sources.ts` `SCRAPE_SOURCES`: Premier League, Champions League) | `worker/src/theanalyst/news.ts` | `ingest.ts` (`SCRAPE_SOURCES` loop) | `articles` (same pipeline as RSS: dedupe → Gemini summary → entity tags) | hourly, inside `footshorts-ingest.yml` |
-| Opta Power Rankings widget | `worker/src/theanalyst/powerRankings.ts` | `theanalystPowerRankings.ts` | `power_rankings`, as a **draft** for admin review — never auto-published | daily Mon-Fri, `footshorts-theanalyst-power-rankings.yml` (+ admin "Run scrape" button) |
 | Match centre stats + timeline (cron discovery, or one pasted link via `--url` — see below) | `worker/src/theanalyst/matchCentre.ts` + `matchDiscovery.ts` | `theanalystMatchFacts.ts` | `opta_match_facts` (per-side upsert) + theanalyst ids persisted on `fixtures` + `fixture_events` (timeline, **strict gap-fill**: only fixtures with zero existing events get rows — mirrors `events.ts`'s "no events yet" gate so the API-Football/Sportradar writers and this one never double-write; first writer wins) | 3-hourly (30 min after the scores refresh), `footshorts-theanalyst-match-facts.yml` |
 
 ### URL shapes
@@ -31,12 +35,6 @@ verification checklist that MUST pass before the crons are trusted.
   the page carries is a **404** (WordPress category feed disabled) — no RSS,
   the listing scrape stays. `/articles/author/…` and `/articles/tag/…` are
   excluded by `news.ts`'s slug regex.
-- Power Rankings explainer article (title/publishedAt/narrative only — NOT
-  where the ranked list lives): `https://theanalyst.com/articles/who-are-the-best-football-team-in-the-world-opta-power-rankings`
-- Power Rankings widget (the actual ranked list; a continuously-updated
-  cross-origin `<iframe>` embedded in the article above — read its `src`
-  rather than hardcoding, it's just the fallback):
-  `https://dataviz.theanalyst.com/opta-power-rankings/`
 - Match centre widget (what `matchCentre.ts` fetches directly — NOT the
   `theanalyst.com/opta-football-match-centre` wrapper page, which only sets
   its iframe's `src` client-side and so never has the widget's DOM in
@@ -63,7 +61,7 @@ list found" errors below). `worker/src/theanalyst/fetch.ts` exports both:
   `matchDiscovery.ts`, which has to click through a date-picker calendar (see
   below) — there's no single URL that lists a competition's match history.
 
-Entry scripts (`theanalystPowerRankings.ts`, `theanalystMatchFacts.ts`) call
+Entry scripts (`theanalystMatchFacts.ts`) call
 `closeBrowser()` before `process.exit` — don't add a new entry point without
 doing the same, or the process hangs.
 
