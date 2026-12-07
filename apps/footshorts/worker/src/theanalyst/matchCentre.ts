@@ -9,8 +9,7 @@
  * access) version:
  *
  * 1. The URL was the `theanalyst.com/opta-football-match-centre` wrapper
- *    page — same cross-origin-iframe problem as Power Rankings' article
- *    (see powerRankings.ts): the wrapper's own script only sets its iframe's
+ *    page — a cross-origin-iframe problem: the wrapper's own script only sets its iframe's
  *    `src` client-side, so `page.content()` on it never has the widget's
  *    DOM. `matchCentreUrl` now points straight at the widget it proxies to,
  *    `dataviz.theanalyst.com/opta-football-match-centre/`.
@@ -249,7 +248,7 @@ function emptySide(): SideStats {
 function parseStatNumber(raw: string): number | null {
   const stripped = raw.replace(/[^\d.+-]/g, '');
   // Number('') is 0, not NaN — guard so a genuinely empty cell doesn't parse
-  // as a real 0 value (see the same fix in powerRankings.ts's toNumber).
+  // as a real 0 value.
   if (!/\d/.test(stripped)) return null;
   const n = Number(stripped);
   return Number.isFinite(n) ? n : null;

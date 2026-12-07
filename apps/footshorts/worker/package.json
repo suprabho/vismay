@@ -34,8 +34,6 @@
     "fixtures:seasons": "tsx --env-file=.env src/fixtureSeasons.ts",
     "recap": "tsx --env-file=.env src/recap.ts",
     "recap:ci": "tsx src/recap.ts",
-    "power-rankings": "tsx --env-file=.env src/theanalystPowerRankings.ts",
-    "power-rankings:ci": "tsx src/theanalystPowerRankings.ts",
     "match-facts": "tsx --env-file=.env src/theanalystMatchFacts.ts",
     "match-facts:ci": "tsx src/theanalystMatchFacts.ts",
     "espn-facts": "tsx --env-file=.env src/espnMatchFacts.ts",

@@ -3,8 +3,9 @@ import { createServiceClient } from './supabase'
 /**
  * Footshorts Opta Power Rankings (the admin "Power rankings" tab).
  *
- * Rows are created ONLY by the worker's weekly theanalyst.com scrape
- * (apps/footshorts/worker/src/theanalystPowerRankings.ts) as status='draft'.
+ * Rows were created by the worker's theanalyst.com scrape as status='draft'.
+ * That scraper has been removed, so no new rows arrive; existing ones stay
+ * reviewable here.
  * The admin reviews a draft — fixing unresolved team entities or the narrative
  * if needed — then explicitly publishes it, which is what makes the row
  * visible to consumer surfaces (RLS gates public select on

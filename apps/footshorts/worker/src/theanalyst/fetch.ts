@@ -1,6 +1,6 @@
 /**
- * Polite HTML fetch shared by every theanalyst.com scraper (news, power
- * rankings, match centre, match discovery).
+ * Polite HTML fetch shared by every theanalyst.com scraper (news, match
+ * centre, match discovery).
  *
  * theanalyst.com is the one approved scraping exception to the RSS-only news
  * policy (see docs/theanalyst-scraping.md), so this module is deliberately
@@ -12,10 +12,9 @@
  *   - `fetchHtml` — plain fetch. Works for the article listing/pages
  *     (theanalyst/news.ts): they're server-rendered.
  *   - `fetchRenderedHtml` — headless Chromium (Playwright), returns the
- *     rendered DOM as a string once. The Power Rankings ranked list and the
- *     match-centre stats widget are client-rendered, so plain fetch returns
- *     a shell with none of the data cheerio needs; used by
- *     theanalyst/powerRankings.ts and theanalyst/matchCentre.ts.
+ *     rendered DOM as a string once. The match-centre stats widget is
+ *     client-rendered, so plain fetch returns a shell with none of the data
+ *     cheerio needs; used by theanalyst/matchCentre.ts.
  *   - `newRenderedPage` — headless Chromium, hands back a live `Page` for
  *     multi-step interaction (clicks, waits) instead of one final HTML
  *     snapshot. theanalyst/matchDiscovery.ts needs this: the fixtures
@@ -153,7 +152,7 @@ export async function fetchHtml(url: string): Promise<string> {
 }
 
 // One Chromium instance per process, reused across every headless fetch in a
-// run (power rankings + discovery + N match-centre scrapes). Entry scripts
+// run (discovery + N match-centre scrapes). Entry scripts
 // must call closeBrowser() before exiting or the process hangs open.
 let browserPromise: Promise<Browser> | null = null;
 

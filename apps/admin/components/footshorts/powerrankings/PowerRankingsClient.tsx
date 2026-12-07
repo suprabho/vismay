@@ -3,9 +3,9 @@
 /**
  * Power rankings review UI: snapshot timeline on the left (newest first,
  * draft/published badge), detail on the right — the ranked table, the LLM
- * narrative (editable), and publish / unpublish / delete actions. A header
- * "Run scrape" button fires footshorts-theanalyst-power-rankings.yml via
- * /api/footshorts/power-rankings/trigger (TriggerRecapButton pattern).
+ * narrative (editable), and publish / unpublish / delete actions. The
+ * scraper that used to create drafts has been removed; existing snapshots
+ * remain reviewable here.
  *
  * Corrections: the narrative and week label edit inline; the rankings list
  * edits as raw JSON behind a toggle for anything the table view can't do.
@@ -147,51 +147,6 @@ function StatusLine({ status }: { status: Status }) {
       }`}
     >
       {status.msg}
-    </div>
-  )
-}
-
-function TriggerScrapeButton() {
-  const [running, setRunning] = useState(false)
-  const [status, setStatus] = useState<Status>({ type: 'idle' })
-
-  const run = useCallback(async () => {
-    setRunning(true)
-    setStatus({ type: 'idle' })
-    try {
-      const res = await fetch('/api/footshorts/power-rankings/trigger', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      })
-      const body = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`)
-      setStatus(
-        body.mode === 'unconfigured'
-          ? {
-              type: 'info',
-              msg: 'Dispatch not configured — run `pnpm power-rankings` in the footshorts worker locally.',
-            }
-          : { type: 'ok', msg: 'Scrape dispatched — a new draft appears here once the run finishes.' },
-      )
-    } catch (err) {
-      setStatus({ type: 'err', msg: err instanceof Error ? err.message : 'Dispatch failed' })
-    } finally {
-      setRunning(false)
-    }
-  }, [])
-
-  return (
-    <div className="flex items-center gap-2">
-      <StatusLine status={status} />
-      <button
-        type="button"
-        onClick={run}
-        disabled={running}
-        className="shrink-0 rounded-md border border-white/10 px-2.5 py-1 text-xs text-neutral-300 transition-colors hover:border-white/20 hover:text-white disabled:opacity-40"
-      >
-        {running ? 'Dispatching…' : 'Run scrape'}
-      </button>
     </div>
   )
 }
@@ -403,14 +358,11 @@ export function PowerRankingsClient({ initial }: { initial: PowerRankingSummary[
             Weekly Opta Power Rankings from theanalyst.com · {list.length} snapshot{list.length === 1 ? '' : 's'}
           </p>
         </div>
-        <TriggerScrapeButton />
       </div>
 
       {list.length === 0 ? (
         <div className="px-4 py-10 text-sm text-neutral-500 text-center">
-          No snapshots yet. Run the scrape (button above), or{' '}
-          <code className="font-mono text-neutral-400">pnpm power-rankings</code> in the footshorts
-          worker — it runs automatically once a week and lands here as a draft for review.
+          No snapshots yet.
         </div>
       ) : (
         <div className="flex-1 min-h-0 grid grid-cols-[260px_1fr]">
