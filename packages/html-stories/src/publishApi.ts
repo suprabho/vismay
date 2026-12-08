@@ -46,6 +46,14 @@
  * Without a slug, one is derived from the document's <title>. The response
  * carries lint `warnings` so the agent can fix and re-post to the same slug.
  *
+ * `url` is the public page, which serves published stories only. A save that
+ * leaves the story unpublished also returns `previewUrl` (./previewLink): the
+ * same page behind an expiring token, viewable by anyone holding the link,
+ * which is the one to hand a person who should look at the draft.
+ * `previewTtl` (seconds, JSON or query) sets how long it lasts; default 7 days.
+ * GET /api/html-stories/preview?slug= mints a fresh one for an existing story
+ * ({@link handleHtmlStoryPreviewLink}).
+ *
  * Server only.
  */
 
@@ -53,8 +61,9 @@ import { STORY_CATEGORY_IDS, parseStoryCategory, type StoryCategoryId } from './
 import { getSpin, isSpinId, linkSpinStory, spinAllowsPublish } from '@vismay/randomizer/spins'
 import { RANDOMIZER_META, type SpinRecord } from '@vismay/randomizer/types'
 import type { HtmlStoryApp } from './apps'
-import { HtmlStorySlugTakenError, saveHtmlStory } from './htmlStories'
+import { HtmlStorySlugTakenError, getHtmlStoryForAdmin, saveHtmlStory } from './htmlStories'
 import { queueHtmlStoryShareImage, type QueueShareImageResult } from './shareImage'
+import { signHtmlStoryPreview, type PreviewLink } from './previewLink'
 import {
   HTML_STORY_STATUSES,
   expiringUrlReason,
@@ -88,6 +97,7 @@ interface PublishRequest {
   category?: StoryCategoryId
   source?: string
   spinId?: string
+  previewTtl?: number
 }
 
 async function readBody(req: Request): Promise<PublishRequest | { error: string }> {
@@ -134,7 +144,17 @@ async function readBody(req: Request): Promise<PublishRequest | { error: string 
     ogImageUrl: pick('ogImageUrl'),
     source: pick('source'),
     spinId: pick('spinId') ?? pick('spin'),
+    previewTtl: parseTtl(body.previewTtl ?? q.get('previewTtl')),
   }
+}
+
+function parseTtl(v: unknown): number | undefined {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN
+  return Number.isFinite(n) && n > 0 ? n : undefined
+}
+
+function previewFields(link: PreviewLink | null): { previewUrl?: string; previewExpiresAt?: string } {
+  return link ? { previewUrl: link.url, previewExpiresAt: link.expiresAt } : {}
 }
 
 /** POST /api/html-stories for one app. */
@@ -221,6 +241,19 @@ export async function handleHtmlStoryPublish(req: Request, app: HtmlStoryApp): P
       shareImage = queued.mode
       if (queued.mode === 'failed') warnings.push(`Saved, but ${queued.reason}.`)
     }
+    // The public url 404s until the story is published: give the caller a
+    // link a person can open now.
+    let preview: PreviewLink | null = null
+    if (story.status === 'draft') {
+      preview = signHtmlStoryPreview(new URL(req.url).origin, app, story.slug, { ttlSeconds: parsed.previewTtl })
+      warnings.push(
+        preview
+          ? 'Saved as a draft: url only works once the story is published. Share previewUrl to show it before then.'
+          : 'Saved as a draft: url only works once the story is published (no preview link: this deployment has no signing key).',
+      )
+    } else if (story.status === 'archived') {
+      warnings.push('This story is archived: url does not serve it.')
+    }
     let spinOut: { id: string; status: string } | undefined
     if (spin) {
       try {
@@ -239,6 +272,7 @@ export async function handleHtmlStoryPublish(req: Request, app: HtmlStoryApp): P
         title: story.title,
         category: story.category,
         url,
+        ...previewFields(preview),
         warnings,
         ...(shareImage ? { shareImage } : {}),
         ...(spinOut ? { spin: spinOut } : {}),
@@ -249,4 +283,46 @@ export async function handleHtmlStoryPublish(req: Request, app: HtmlStoryApp): P
     if (e instanceof HtmlStorySlugTakenError) return json({ error: e.message, slug }, 409)
     return json({ error: e instanceof Error ? e.message : 'write failed' }, 500)
   }
+}
+
+/**
+ * GET /api/html-stories/preview?slug=<slug>[&ttl=<seconds>] for one app: a
+ * fresh draft preview link for an existing story, without re-posting it.
+ * Same bearer tokens as publishing; a personal token gets links only for
+ * stories its owner may edit.
+ */
+export async function handleHtmlStoryPreviewLink(req: Request, app: HtmlStoryApp): Promise<Response> {
+  const auth = await authenticateStoryRequest(req, app, 'preview links')
+  if ('error' in auth) return json({ error: auth.error }, auth.status)
+  const q = new URL(req.url).searchParams
+  const slug = q.get('slug')?.trim() ?? ''
+  if (!isSafeSlug(slug)) return json({ error: 'slug must be lowercase letters, digits and single hyphens (max 80 chars)' }, 400)
+
+  let story
+  try {
+    story = await getHtmlStoryForAdmin(slug, app)
+  } catch (e) {
+    return json({ error: e instanceof Error ? e.message : 'read failed' }, 500)
+  }
+  if (!story) return json({ error: `no ${app} story ${slug}`, slug }, 404)
+  if (story.status === 'archived') return json({ error: `${slug} is archived`, slug }, 409)
+
+  // Seeing a draft is an editing right: a publisher sees only their own.
+  try {
+    const denied = await storySaveDenial(auth.caller, app, slug)
+    if (denied) return json({ error: denied, slug }, 403)
+  } catch (e) {
+    return json({ error: `access check failed: ${e instanceof Error ? e.message : String(e)}` }, 502)
+  }
+
+  const origin = new URL(req.url).origin
+  const link = signHtmlStoryPreview(origin, app, slug, { ttlSeconds: parseTtl(q.get('ttl')) })
+  if (!link) return json({ error: 'preview links are not configured on this deployment (no signing key)' }, 503)
+  return json({
+    ok: true,
+    slug,
+    status: story.status,
+    url: `${origin}/s/${slug}`,
+    ...previewFields(link),
+  })
 }
