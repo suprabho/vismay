@@ -30,9 +30,9 @@ export function guessContentType(filename: string): string {
       return 'image/svg+xml'
     case 'mp4':
       return 'video/mp4'
-    // Documents — compose source uploads. Keep in sync with the story-sources
-    // bucket allowlist (migration 062) so a browser sending a generic
-    // content-type still passes storage validation.
+    // Documents. Added for the retired compose source uploads (the story-sources
+    // bucket allowlist, migration 062); kept so a document uploaded as an asset
+    // still gets a real content type.
     case 'pdf':
       return 'application/pdf'
     case 'xlsx':

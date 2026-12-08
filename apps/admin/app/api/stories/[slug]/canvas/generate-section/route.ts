@@ -15,7 +15,7 @@ import { getFeatureModel } from '@/lib/aiModelSettings'
  *
  * This is a thin adapter over the `@vismay/story-pipeline` engine — the single
  * canonical section generator (prompts + the viz-engine `sectionBodySchema`
- * live there, used by both the compose pipeline and this route). The route only
+ * live there). The route only
  * adds the admin concerns: auth, per-feature model pick, and the audit row.
  *
  * The section is produced in two passes so the author can refine narrative and

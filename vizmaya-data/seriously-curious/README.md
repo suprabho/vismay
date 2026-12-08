@@ -35,11 +35,8 @@ of storage is **one row per article**, tied to the `seriously-curious`
 - **Importer** `apps/vizmaya-fyi/scripts/seriously-curious/import.ts`
   (`pnpm seriously-curious:import`) reads `articles.json` and upserts into
   `book_articles`, idempotent on `(epic_slug, slug)`.
-- **Composer** picks it up through the search-based **`book-facts`** library
-  provider (`apps/admin/lib/libraryProviders.ts`) — reachable by both the
-  "From library" picker **and** the AI research/enrich agent. Attaching an
-  article snapshots its text as a `story_sources` row that grounds every
-  downstream compose pass.
+- **Composer** (retired): the admin compose flow read it through a
+  `book-facts` library provider; that flow and its providers were removed.
 
 - **Curious Desk** — `pnpm curious:seed-book` (apps/vizmaya-fyi, needs
   migration `104_curious_book_source.sql`) turns each standalone sentence in

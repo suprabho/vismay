@@ -5,12 +5,11 @@
  * `buildSlotSchemaPrompt` tells the model *what shape* a slot accepts. This
  * tells it *what story it is inside*: the title/format/palette, the section's
  * heading + prose + sibling layers, the real chart ids it may reference, and
- * the grounded facts/data behind them. Both canvas AI routes (generate +
+ * the chart data behind them. Both canvas AI routes (generate +
  * transform) prepend the returned block to the USER prompt, leaving the
  * (editable) system prompt as pure role + schema.
  *
- * SERVER ONLY. It pulls from the content-source + Supabase-backed compose state,
- * so it must never be imported into a client component — only the two route
+ * SERVER ONLY. It pulls from the content source, so it must never be imported into a client component — only the two route
  * handlers call it. Every load is best-effort: a context build can never break a
  * generation, so any failure degrades to a smaller block (or null).
  */
@@ -19,7 +18,6 @@ import { getStoryContent } from '@vismay/content-source/content'
 import { loadStoryConfig } from '@vismay/content-source/storyConfig'
 import { resolveUnits } from '@vismay/content-source/resolveUnits'
 import { getContentSource } from '@vismay/content-source/contentSource'
-import { readComposeState } from '@vismay/content-source/composeState'
 
 export interface SlotContextInput {
   slug: string
@@ -32,14 +30,12 @@ export interface SlotContextInput {
   kind?: string
   layerType?: string
   /** The chart being edited, when the slot is a specific chart's data. Spotlights
-   *  that chart's requirement + current data so the edit stays grounded. */
+   *  that chart's current data so the edit stays grounded. */
   chartId?: string
 }
 
 /** Hard caps so the context block can never blow the prompt window. */
 const MAX_PROSE_CHARS = 1200
-const MAX_FACTS = 8
-const MAX_FACT_CHARS = 200
 const MAX_CHART_DATA_CHARS = 600
 const MAX_TOTAL_CHARS = 4000
 
@@ -55,12 +51,11 @@ export async function buildSlotContext(
   const hasCoords =
     Number.isInteger(input.parentIndex) && (input.parentIndex as number) >= 0
 
-  // All three loads are independent + best-effort. getStoryContent must allow
-  // drafts — compose stories are status:'draft' and would otherwise throw.
-  const [story, config, compose] = await Promise.all([
+  // Both loads are independent + best-effort. getStoryContent must allow
+  // drafts, or a draft story would throw.
+  const [story, config] = await Promise.all([
     getStoryContent(slug, { allowDraft: true }).catch(() => null),
     loadStoryConfig(slug).catch(() => null),
-    readComposeState(slug).catch(() => null),
   ])
 
   if (!story && !config) return null
@@ -72,7 +67,7 @@ export async function buildSlotContext(
   const storyLines: string[] = []
   const title = str(fm.title)
   const subtitle = str(fm.subtitle)
-  const format = str(fm.format) ?? str(compose?.format) ?? 'deck'
+  const format = str(fm.format) ?? 'deck'
   if (title) {
     storyLines.push(
       `STORY: ${title}${subtitle ? ` — ${subtitle}` : ''}  (format: ${format})`,
@@ -87,19 +82,16 @@ export async function buildSlotContext(
 
   // Real chart ids the story already defines (so edits never invent one).
   const chartIds = collectChartIds(config)
-  const chartReqs = chartRequirements(compose)
   if (chartIds.length) {
     storyLines.push(
-      `Real chart ids: ${chartIds
-        .map((id) => (chartReqs[id] ? `${id} (${chartReqs[id]})` : id))
-        .join(', ')}`,
+      `Real chart ids: ${chartIds.join(', ')}`,
     )
   }
   if (storyLines.length) blocks.push(storyLines.join('\n'))
 
   /* ── Focus chart (when a specific chart's data is being edited) ──── */
   if (input.chartId) {
-    const focus = await describeCharts(slug, [input.chartId], chartReqs)
+    const focus = await describeCharts(slug, [input.chartId])
     if (focus) blocks.push(focus.replace(/^CHART DATA\n/, 'CHART BEING EDITED\n'))
   }
 
@@ -131,14 +123,10 @@ export async function buildSlotContext(
       const sectionChartIds = chartIds.length
         ? collectChartIds({ sections: [pc] } as never)
         : []
-      const chartBlock = await describeCharts(slug, sectionChartIds, chartReqs)
+      const chartBlock = await describeCharts(slug, sectionChartIds)
       if (chartBlock) blocks.push(chartBlock)
     }
   }
-
-  /* ── Grounded facts (research brief) ────────────────────────────── */
-  const factsBlock = briefFacts(compose)
-  if (factsBlock) blocks.push(factsBlock)
 
   if (!blocks.length) return null
 
@@ -175,26 +163,6 @@ function sectionArc(config: unknown, currentIndex: number): string | null {
       return i === currentIndex ? `[${h}]` : h
     })
     .join(' · ')
-}
-
-/** Chart id → a short requirement/title hint, from the compose outline. */
-function chartRequirements(
-  compose: { storyOutline?: unknown } | null,
-): Record<string, string> {
-  const out: Record<string, string> = {}
-  const outline = compose?.storyOutline as { charts?: unknown } | undefined
-  const charts = Array.isArray(outline?.charts) ? outline!.charts : []
-  for (const c of charts) {
-    if (!c || typeof c !== 'object') continue
-    const id = str((c as Record<string, unknown>).id)
-    if (!id) continue
-    const hint =
-      str((c as Record<string, unknown>).requirement) ??
-      str((c as Record<string, unknown>).title) ??
-      str((c as Record<string, unknown>).chartType)
-    if (hint) out[id] = clip(hint, 120)
-  }
-  return out
 }
 
 /* ─── Section-frame helpers ───────────────────────────────────────── */
@@ -265,7 +233,6 @@ function allLayers(section: Record<string, unknown>): Record<string, unknown>[] 
 async function describeCharts(
   slug: string,
   ids: string[],
-  reqs: Record<string, string>,
 ): Promise<string | null> {
   const unique = [...new Set(ids)].slice(0, 3)
   if (!unique.length) return null
@@ -273,36 +240,9 @@ async function describeCharts(
   const lines: string[] = []
   for (const id of unique) {
     const data = await cs.readChart(slug, id).catch(() => null)
-    const req = reqs[id]
-    if (data) {
-      lines.push(`- ${id}${req ? ` (${req})` : ''}: ${clip(compact(data), MAX_CHART_DATA_CHARS)}`)
-    } else if (req) {
-      lines.push(`- ${id}: ${req} (no data generated yet)`)
-    }
+    if (data) lines.push(`- ${id}: ${clip(compact(data), MAX_CHART_DATA_CHARS)}`)
   }
   return lines.length ? `CHART DATA\n${lines.join('\n')}` : null
-}
-
-/* ─── Brief helpers ───────────────────────────────────────────────── */
-
-function briefFacts(compose: { brief?: unknown } | null): string | null {
-  const brief = compose?.brief
-  if (!brief || typeof brief !== 'object') return null
-  const b = brief as Record<string, unknown>
-  const lines: string[] = []
-  const summary = str(b.summary)
-  if (summary) lines.push(`Summary: ${clip(summary, 300)}`)
-  const facts = Array.isArray(b.keyFacts) ? b.keyFacts : []
-  const factLines = facts
-    .filter((f): f is string => typeof f === 'string')
-    .slice(0, MAX_FACTS)
-    .map((f) => `- ${clip(f, MAX_FACT_CHARS)}`)
-  if (factLines.length) lines.push(`Key facts:\n${factLines.join('\n')}`)
-  const entities = Array.isArray(b.entities)
-    ? b.entities.filter((e): e is string => typeof e === 'string')
-    : []
-  if (entities.length) lines.push(`Entities: ${entities.slice(0, 12).join(', ')}`)
-  return lines.length ? `GROUNDED FACTS (from research)\n${lines.join('\n')}` : null
 }
 
 /* ─── Shared helpers ──────────────────────────────────────────────── */

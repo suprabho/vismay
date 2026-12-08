@@ -512,8 +512,7 @@ moved to footshorts). Corpus source of record + rights note:
   ai-draft rows). Review at the umami **History** tab (`/umami/history`,
   approve/reject; readers `getFoodHistoryCoverage`/
   `listFoodHistoryEventsForAdmin`/`setFoodHistoryEventStatus` in
-  content-source epics.ts). Composer grounding via the `food-history`
-  provider (whole-subject cited timelines, drafts flagged). No anon RLS —
+  content-source epics.ts). No anon RLS —
   public surfaces later via an additive reviewed-only policy (sketched in the
   migration). Full rationale + rights: vizmaya-data/searching-for-umami/INGEST_NOTES.md.
 - **Deploy:** apply migration 069, `pnpm searching-for-umami:import`, create
@@ -524,11 +523,7 @@ moved to footshorts). Corpus source of record + rights note:
 - **Publish checklist (later):** ~~real scrape → re-import~~ (done 2026-07-27)
   → review/rewrite descriptions for rights (blurbs are truncated TasteAtlas
   editorial text) → flip epic to `published` in a follow-up migration.
-  Composer grounding is live: `food-dishes` (list+search over the dish canon)
-  and `food-recipes` (search-only over the 52k corpus, so the AI research
-  agent reaches it; matches title / cuisine label / exact ingredient term)
-  providers in `apps/admin/lib/libraryProviders.ts`, both scoped to the
-  `umami` app. Remaining optional follow-up: a `verticals/umami-viz` package +
+  Remaining optional follow-up: a `verticals/umami-viz` package +
   VerticalEntry when umami wants custom food viz modules (that also means
   gen:sources + the transpile/dep wiring in the four shared surfaces).
 

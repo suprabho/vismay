@@ -6,9 +6,8 @@ import { createServiceClient } from './supabase'
  * Story themes — the saved-theme library behind the admin theme editor's
  * "Presets" strip. A row is a full story `Theme` (colours + fonts) under a
  * name, either shared by every app (`app_slug` null) or owned by one app. Each
- * app may flag one row `is_default`: that theme seeds every new story of the
- * app (`POST /api/stories/compose`) instead of the neutral editorial
- * `DEFAULT_THEME`.
+ * app may flag one row `is_default`. The flag seeded new stories created from
+ * the admin Compose tab; that tab is gone, so nothing reads it for now.
  *
  * Applying a preset to a story is a COPY into the story's frontmatter (the
  * renderer reads `frontmatter.theme` only) — rows are never linked from
@@ -116,23 +115,6 @@ export async function getStoryTheme(id: string): Promise<StoryTheme | null> {
     .maybeSingle()
   if (error) throw new Error(`getStoryTheme ${id}: ${error.message}`)
   return data ? rowToStoryTheme(data as Record<string, unknown>) : null
-}
-
-/**
- * The theme an app seeds new stories from, or `null` when the app has no
- * default row (callers fall back to `DEFAULT_THEME`).
- */
-export async function getDefaultStoryTheme(appSlug: string | null | undefined): Promise<Theme | null> {
-  if (!isValidAppSlug(appSlug)) return null
-  const sb = createServiceClient()
-  const { data, error } = await sb
-    .from('story_themes')
-    .select(SELECT_COLUMNS)
-    .eq('app_slug', appSlug)
-    .eq('is_default', true)
-    .maybeSingle()
-  if (error) throw new Error(`getDefaultStoryTheme ${appSlug}: ${error.message}`)
-  return data ? rowToStoryTheme(data as Record<string, unknown>).theme : null
 }
 
 export async function createStoryTheme(input: NewStoryTheme): Promise<StoryTheme> {

@@ -186,8 +186,8 @@ The dish & ingredient timeline dataset: AI-extracted, per-claim-cited,
 - **Review:** admin umami **History** tab — approve/reject per event; only
   `reviewed` events ever feed public surfaces (no anon RLS yet; the flip is
   an additive reviewed-only policy sketched in migration 071's comment).
-- **Composer:** the `food-history` library provider serves whole-subject
-  timelines (drafts flagged `[unreviewed]`) as grounding.
+- **Composer** (retired): the admin compose flow read whole-subject timelines
+  through a `food-history` library provider; that flow was removed.
 - **Rights (Wikipedia, CC BY-SA):** stored claims are PARAPHRASED facts —
   never article text; every row carries `source_url` + `wiki_oldid` for
   attribution and a revision permalink. Share-alike only binds verbatim

@@ -84,7 +84,6 @@ export const APP_SECTION_SEGMENTS = new Set([
   'asset-studio',
   'authors',
   'books',
-  'compose',
   'cup-fixtures',
   'curious',
   'dc-pipeline',
@@ -107,7 +106,7 @@ export const APP_SECTION_SEGMENTS = new Set([
 ])
 
 /** The section tabs a publisher or editor may open: the story surfaces. */
-export const STORY_SECTION_SEGMENTS = new Set(['compose', 'html-stories'])
+export const STORY_SECTION_SEGMENTS = new Set(['html-stories'])
 
 /** Top-level sections with no stories at all: admins of that app only, index included. */
 const ADMIN_ONLY_SECTIONS = new Set(['nashta'])
@@ -133,8 +132,8 @@ function classifyApi(method: string, segs: string[], search: URLSearchParams): R
     case 'mcp':
       return { kind: 'super' }
     case 'stories':
-      // The list (filtered per caller) and the create / reorder routes check for themselves.
-      if (!second || second === 'compose' || second === 'reorder') return { kind: 'member' }
+      // The list (filtered per caller) and the reorder route check for themselves.
+      if (!second || second === 'reorder') return { kind: 'member' }
       return storyRule(second, method)
     // Story-scoped reads that live outside /api/stories.
     case 'chart-data':

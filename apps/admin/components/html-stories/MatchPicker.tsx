@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { MatchCompetition, MatchOption, MatchTeam } from './useComposeFlow'
-import { Chip, btnGhostCls, btnPrimaryCls, inputCls } from './ui'
+import type { MatchCompetition, MatchOption, MatchTeam } from './pickerTypes'
+import { Chip, btnGhostCls, btnPrimaryCls, inputCls } from './pickerUi'
 
 /** Most matches one compose brief covers — mirrors MAX_BRIEF_MATCHES server-side
  *  (the story pipeline's per-source prompt budget). The HTML-stories brief has no

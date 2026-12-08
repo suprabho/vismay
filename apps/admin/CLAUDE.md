@@ -106,7 +106,7 @@ Who can use admin, and as what. Design and rollout: the Roles section of
   `publish`; the home order and moving between apps need `manage`, admins
   only). No provider means everything is offered, which suits admin-only
   screens. A new publish or delete button on a story screen should check it.
-  The compose and new-HTML-story pages redirect a role that cannot create.
+  The new-HTML-story pages redirect a role that cannot create.
 - **A content save never changes visibility for a role without `publish`:**
   `PUT /api/stories/[slug]` refuses explicit `status` / `listed` changes from
   them, and when the markdown's frontmatter disagrees with the row (the list
@@ -234,8 +234,8 @@ editor's Theme tab and the canvas `ThemeEditOverlay`) renders a "Presets" strip
 `@vismay/content-source/storyThemes`). Editors can apply a preset (a COPY into
 the story frontmatter — they still Save), save the current theme as a preset
 scoped to one app or shared by all, delete non-built-in presets, and mark one
-preset per app as the default that `POST /api/stories/compose` seeds new
-stories from (falling back to the engine's `DEFAULT_THEME`).
+preset per app as the default. The default seeded stories created from the
+Compose tab; that tab is retired, so nothing reads the flag for now.
 
 - **API:** `GET/POST /api/story-themes?appSlug=` and `PUT/DELETE
   /api/story-themes/[id]`, `isAuthed()`-gated. `GET` answers **503** when the DB
@@ -307,7 +307,7 @@ table, scoped by `app_slug`; one set of admin code for every hosting app:
   the style in use or the house look in `@vismay/html-stories/houseStyles`;
   the result is a `custom` style, validated by `parseEntityStyle` in the brief
   route, that lives in the copied brief only — it has no `?style=` token) and, for
-  footshorts, **Add matches** — the compose `MatchPicker` (badges + on-demand
+  footshorts, **Add matches** — the `MatchPicker` ([MatchPicker.tsx](components/html-stories/MatchPicker.tsx): badges + on-demand
   Opta scrape and a team search, reused with its own labels and a 40-match cap; **Fetch insights** in its Picked strip scrapes every ticked match still missing Opta insights in ONE worker run — `POST /api/footshorts/data/matches/scrape` with `{ matches: [...] }` dispatches the match-facts workflow with comma-list `fixture_id`/`competition`, since one dispatch per match would cancel each other in its concurrency group; in the team scope *Last 5 results* and *Next 3* tick a club's fixtures in one go) — whose picks make the brief carry
   the match context (`buildMatchContext` in
   `@vismay/content-source/footshortsMatchBrief`). The picker also lists the
@@ -791,7 +791,7 @@ the Library of Congress, Europeana and Gallica, split into atomic claims with a
 verbatim evidence quote (at most 300 characters), graded A to E from explicit
 features (`score_features`), their sources grouped by independence lineage.
 Approve is the only transition into `curious_claim_pool`, which the Curious
-Desk draws from and the composer's "Curious claims" library reads.
+Desk draws from.
 
 - **Page:** [app/vizmaya/(tabbed)/curious/](<app/vizmaya/(tabbed)/curious/>)
   → [components/curious/CuriousClaimsClient.tsx](components/curious/CuriousClaimsClient.tsx)
@@ -827,10 +827,6 @@ Desk draws from and the composer's "Curious claims" library reads.
   (`method: 'llm-check'`; the row's "Show the check" panel reads it). Needs
   migration `103_curious_llm_desk.sql`. CLI: `pnpm curious:generate` in
   apps/vizmaya-fyi.
-- **Composer:** approved claims are a "Curious claims" library in Compose from
-  library (`curiousClaimsProvider` in [lib/libraryProviders.ts](lib/libraryProviders.ts)):
-  the claim, its grade and notes, the evidence quote with its document and
-  archive link, and the lineage counts, as a text source.
 - **Nightly (paused):** the Vercel cron that dispatched `curious-collect.yml`
   (GDELT 02:20, Library of Congress 02:40 UTC) and `curious-detect.yml`
   (detect → grade → verify, 03:50 UTC) through `/api/curious/cron/[job]` was

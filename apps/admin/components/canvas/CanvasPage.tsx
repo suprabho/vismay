@@ -8,8 +8,6 @@ import {
 } from '@vismay/content-source/storyConfig'
 import { resolveUnits } from '@vismay/content-source/resolveUnits'
 import { getContentSource } from '@vismay/content-source/contentSource'
-import { readComposeState } from '@vismay/content-source/composeState'
-import { listStorySources } from '@vismay/content-source/storySources'
 import { getTripItinerary } from '@vismay/content-source/travelTrips'
 import { renderSurfaceUrl } from '@/lib/publicSite'
 import CanvasClient from '@/components/canvas/CanvasClient'
@@ -139,16 +137,6 @@ export default async function CanvasPage({ slug, canvasPath }: CanvasPageProps) 
   // string arrays. Failures fall back to core types.
   const moduleTypes = await getModuleTypesForVertical(vertical)
 
-  // Compose scaffold (migration 056) — present only while a draft is being
-  // composed. Best-effort: a missing column / fs-only dev just yields null and
-  // the overlay doesn't render, leaving normal canvas editing untouched. The
-  // panel lives here (the shared canvas page) so compose works on every
-  // vertical's canvas route, not just the vizmaya one.
-  const [composeState, composeSources] = await Promise.all([
-    readComposeState(slug).catch(() => null),
-    listStorySources(slug).catch(() => []),
-  ])
-
   // The story settings panel offers only what this person's role may change.
   return (
     <StoryControlsProvider value={await vizStoryControls(slug)}>
@@ -160,8 +148,6 @@ export default async function CanvasPage({ slug, canvasPath }: CanvasPageProps) 
         signedSrcById={signedSrcById}
         moduleTypes={moduleTypes}
         format={story.frontmatter.format === 'deck' ? 'deck' : 'map'}
-        composeState={composeState}
-        composeSources={composeSources}
         appSlug={typeof story.frontmatter.vertical === 'string' ? story.frontmatter.vertical : null}
       />
     </StoryControlsProvider>

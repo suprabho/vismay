@@ -1,5 +1,4 @@
 import { createServiceClient } from '@vismay/content-source/supabase'
-import { TEXT_MODEL_CHOICES } from '@vismay/story-pipeline'
 import { canonicalModelAlias } from '@/components/canvas/aiSlots'
 
 /**
@@ -36,13 +35,6 @@ export interface AiFeature {
   choices?: readonly string[]
 }
 
-/**
- * The schema-safe text models the compose flow supports. Kept in sync with
- * `packages/story-pipeline/src/models.ts` so the compose pickers can't offer a
- * model that `resolveModel`'s `isAllowedTextModel` guard would silently discard.
- */
-const COMPOSE_ALIASES: readonly string[] = TEXT_MODEL_CHOICES.map((c) => c.alias)
-
 export const AI_FEATURES: AiFeature[] = [
   {
     key: 'assistant',
@@ -64,13 +56,6 @@ export const AI_FEATURES: AiFeature[] = [
     modality: 'text',
     default: 'text.sonnet',
     description: 'Generate a whole new section from a brief.',
-  },
-  {
-    key: 'generateChart',
-    label: 'Chart data generate',
-    modality: 'text',
-    default: 'text.sonnet',
-    description: 'Generate a chart’s categories + numeric series, grounded in the story’s sources.',
   },
   {
     key: 'transform',
@@ -106,31 +91,6 @@ export const AI_FEATURES: AiFeature[] = [
     modality: 'image',
     default: 'image.default',
     description: 'AI image layers (default; the layer picker can override).',
-  },
-  {
-    key: 'composeAngles',
-    label: 'Compose · angle generation',
-    modality: 'text',
-    default: 'text.sonnet',
-    description: 'Compose flow — proposes story angles from the sources.',
-    choices: COMPOSE_ALIASES,
-  },
-  {
-    key: 'composeOutline',
-    label: 'Compose · outline',
-    modality: 'text',
-    default: 'text.sonnet',
-    description: 'Compose flow — turns the chosen angle into a section outline.',
-    choices: COMPOSE_ALIASES,
-  },
-  {
-    key: 'composeSection',
-    label: 'Compose · draft (sections)',
-    modality: 'text',
-    default: 'text.sonnet',
-    description:
-      'Compose flow — writes each section’s prose + visual config. Schema-heavy; prefer Claude/GPT.',
-    choices: COMPOSE_ALIASES,
   },
 ]
 
