@@ -1170,6 +1170,12 @@ Pick the first one you can do:
   body (\`Content-Type: text/html\`) and \`Authorization: Bearer $HTML_STORIES_TOKEN\`.
   Add \`&publish=1\` to make it public right away; otherwise it saves as a draft.
   The response lists \`warnings\`. Fix them and post again to the same slug.
+
+A draft's \`url\` is a 404 until someone publishes it. The response to a draft save
+also carries \`previewUrl\` (valid until \`previewExpiresAt\`): when you hand the
+story to a person before it is public, give them \`previewUrl\`, never \`url\`.
+It always shows the latest post. Need a fresh one? \`get_html_story_preview_link\`,
+or \`GET ${site}/api/html-stories/preview?slug=<slug>\` with the same token.
 - **Otherwise (a valid ending, not a failure)**: hand back the complete HTML file
   and any image files you made, with this checklist for whoever posts it:
   - [ ] Paste the HTML into the admin's HTML stories tab for ${siteName}${spin ? ` and tie it to spin \`${spin.id}\`` : ''}.

@@ -1,6 +1,12 @@
 /**
- * Tools: `get_html_story_brief`, `publish_html_story`, and the story's media:
- * `save_story_image` and `generate_story_image`.
+ * Tools: `get_html_story_brief`, `publish_html_story`,
+ * `get_html_story_preview_link`, and the story's media: `save_story_image` and
+ * `generate_story_image`.
+ *
+ * A draft's public URL (<site>/s/<slug>) is a 404 until the story is
+ * published. A draft save also returns `previewUrl`, the same page behind an
+ * expiring token (packages/html-stories/src/previewLink.ts); that is the link
+ * an agent hands a person. `get_html_story_preview_link` mints a fresh one.
  *
  * The agent-authored HTML story pipeline (packages/html-stories): the agent
  * reads the brief, writes one self-contained HTML page, and publishes it to
@@ -77,6 +83,14 @@ const appSchema = z
     'Which site hosts the story: vizmaya.fyi (default), footshorts.com, vizf1.com, viznba, or travel (the trips site; ' +
       'each story private to one trip).',
   )
+
+const previewDaysSchema = z
+  .number()
+  .int()
+  .min(1)
+  .max(30)
+  .default(7)
+  .describe('How many days the draft preview link (previewUrl) stays valid. Default 7, at most 30.')
 
 export function registerHtmlStoryTools(server: McpServer, config: VismayMcpConfig): void {
   registerHtmlStoryBriefTool(server, config)
@@ -328,7 +342,10 @@ export function registerHtmlStoryPublishTools(server: McpServer, config: VismayM
         '. Without publish=true it saves as a draft (re-posting an already published ' +
         'slug keeps it live). Posting to an existing slug replaces it; earlier versions stay ' +
         'restorable in admin. Returns the URL and lint warnings: fix them and post again to the ' +
-        'same slug. Pass spinId when the page answers a randomizer spin, so the spin log records ' +
+        'same slug. IMPORTANT: `url` only works once the story is published. A draft save also ' +
+        'returns `previewUrl` (expires at `previewExpiresAt`, 7 days by default): when you share the ' +
+        'story with a person while it is a draft, give them previewUrl, never url. It keeps showing ' +
+        'the latest re-post. Pass spinId when the page answers a randomizer spin, so the spin log records ' +
         'what shipped (an Atlas or Epics spin whose hero insight is not approved yet saves as a draft). A spin ' +
         'publishes to its own app: vizmaya-fyi for desk, atlas and epics, footshorts for the Football Desk, viznba for ' +
         'the NBA Desk.',
@@ -362,9 +379,10 @@ export function registerHtmlStoryPublishTools(server: McpServer, config: VismayM
               'omitted, a re-post keeps the current one.',
           ),
         spinId: z.string().uuid().optional().describe('The randomizer spin this page answers (vizmaya-fyi, footshorts or viznba, matching the spin).'),
+        previewDays: previewDaysSchema,
       }),
     },
-    async ({ app, slug, html, filePath, publish, title, description, aura, category, spinId }) => {
+    async ({ app, slug, html, filePath, publish, title, description, aura, category, spinId, previewDays }) => {
       const { token } = requireHtmlStoriesToken(config, app)
       if (!html && !filePath) throw new Error(config.hosted ? 'Pass html.' : 'Pass either html or filePath.')
       const doc = html ?? (await readLocalText(config, filePath!))
@@ -381,6 +399,7 @@ export function registerHtmlStoryPublishTools(server: McpServer, config: VismayM
           aura,
           category,
           spinId,
+          previewTtl: previewDays * 86400,
           source: 'mcp',
         }),
       }, SITE_URL_ENV[app])
@@ -391,6 +410,39 @@ export function registerHtmlStoryPublishTools(server: McpServer, config: VismayM
       }
     },
   )
+  server.registerTool(
+    'get_html_story_preview_link',
+    {
+      title: 'Get a preview link for an HTML story',
+      description:
+        'A fresh shareable preview link for a story that already exists, typically a draft: <site>/s/<slug>?draft=<token>. ' +
+        'Anyone with the link sees the story as it now stands (later re-posts included) until it expires, with a ' +
+        '"Draft preview" badge; it is not indexed or listed. Use it to show a person a draft, or when an earlier ' +
+        'previewUrl has expired. A published story\'s plain url works for everyone and needs no preview link.',
+      inputSchema: {
+        app: appSchema,
+        slug: z
+          .string()
+          .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'lowercase words joined by single hyphens')
+          .max(80)
+          .describe('The story\'s slug.'),
+        previewDays: previewDaysSchema,
+      },
+    },
+    async ({ app, slug, previewDays }) => {
+      const { token } = requireHtmlStoriesToken(config, app)
+      const url = new URL(`${htmlStoriesUrlFor(config, app)}/api/html-stories/preview`)
+      url.searchParams.set('slug', slug)
+      url.searchParams.set('ttl', String(previewDays * 86400))
+      const res = await siteFetch(url, { headers: { authorization: `Bearer ${token}` } }, SITE_URL_ENV[app])
+      const body = await res.text()
+      return {
+        isError: !res.ok,
+        content: [{ type: 'text', text: res.ok ? body : `Could not make a preview link (HTTP ${res.status}): ${body}` }],
+      }
+    },
+  )
+
   const slugSchema = z
     .string()
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'lowercase words joined by single hyphens')

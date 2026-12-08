@@ -41,12 +41,14 @@ export async function isTripAuthed(slug: string): Promise<boolean> {
 
 /**
  * Where the login page may send a visitor back to after the password: one
- * of this trip's own pages or an HTML story (`/s/<slug>`, whose route checks
- * its trip again). Anything else, including other origins, is dropped.
+ * of this trip's own pages or an HTML story (`/s/<slug>`, optionally with a
+ * draft preview token, whose route checks its trip again). Anything else,
+ * including other origins, is dropped.
  */
 export function safeReturnPath(next: string | null | undefined, slug: string): string | null {
   if (!next) return null
-  if (/^\/s\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(next)) return next
+  // A draft preview link keeps its token (packages/html-stories/src/previewLink).
+  if (/^\/s\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\?draft=\d{9,11}\.[A-Za-z0-9_-]{43})?$/.test(next)) return next
   if (next === `/t/${slug}` || next === `/t/${slug}/story`) return next
   return null
 }

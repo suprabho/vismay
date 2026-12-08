@@ -123,7 +123,7 @@ assert.deepEqual(await toolNames(), ['get_html_story_brief'])
 // With a token: the publishing, media and randomizer tools; never the local-only ones, never filePath.
 {
   const names = await toolNames(bearer('caller-token'))
-  for (const n of ['publish_html_story', 'save_story_image', 'generate_story_image', 'spin_randomizer', 'save_spin_research', 'get_randomizer_spin', 'get_ocw_pool']) {
+  for (const n of ['publish_html_story', 'get_html_story_preview_link', 'save_story_image', 'generate_story_image', 'spin_randomizer', 'save_spin_research', 'get_randomizer_spin', 'get_ocw_pool']) {
     assert.ok(names.includes(n), `${n} offered with a token`)
   }
   for (const n of ['render_module_image', 'render_story_video', 'list_heygen_templates', 'generate_heygen_video']) {

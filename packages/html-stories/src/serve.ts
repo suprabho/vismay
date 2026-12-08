@@ -12,6 +12,11 @@
  * A published story with section audio (./audio) also gets the "Listen"
  * player at the end of its body.
  *
+ * `?draft=<token>` (./previewLink) is a draft preview link: the story's current
+ * HTML whatever its status (archived aside), served private and uncached
+ * with a "Draft preview" badge, so an agent can hand a person a link that
+ * works before the story is published.
+ *
  * Shared by vizmaya-fyi, footshorts, vizf1 and viznba, whose route handlers are
  * one line each, and travel, which checks the trip's password first.
  * Server only.
@@ -21,8 +26,9 @@ import { HTML_STORY_APP_META, type HtmlStoryApp } from './apps'
 import { getHtmlStoryAudio, playableHtmlStoryAudio, type HtmlStoryAudioSection } from './audio'
 import { audioPlayerHtml, audioPlayerLook } from './audioPlayer'
 import { brandHtmlStory } from './branding'
-import { getPublishedHtmlStory, type HtmlStory } from './htmlStories'
+import { getHtmlStoryForAdmin, getPublishedHtmlStory, hasServiceEnv, type HtmlStory } from './htmlStories'
 import { HTML_STORY_SANDBOX_CSP, extractHtmlMeta, extractThemeMeta, isSafeSlug } from './meta'
+import { previewTokenOf, verifyHtmlStoryPreview, withDraftBadge } from './previewLink'
 import { injectHtmlStorySeo } from './seo'
 
 const NOT_FOUND_LOOK: Record<HtmlStoryApp, { bg: string; fg: string; link: string; font: string }> = {
@@ -151,6 +157,16 @@ export function htmlStoryResponse(
  */
 export async function serveHtmlStory(req: Request, slug: string, app: HtmlStoryApp): Promise<Response> {
   if (!isSafeSlug(slug)) return htmlStoryNotFound(app)
+  const draftToken = previewTokenOf(req)
+  if (draftToken) {
+    const preview = await getHtmlStoryPreview(req, slug, app)
+    if (preview) return htmlStoryResponse(req, preview, app, { private: true })
+    // A dead or foreign token falls through to the public page, but the
+    // answer must never be cached under a URL that carries a token.
+    const story = await getPublishedHtmlStory(slug, app)
+    if (!story) return htmlStoryNotFound(app, { private: true })
+    return htmlStoryResponse(req, story, app, { private: true })
+  }
   // The audio manifest is read beside the story; a page is served without
   // the player rather than failing when it can't be read.
   const [story, audio] = await Promise.all([
@@ -159,4 +175,20 @@ export async function serveHtmlStory(req: Request, slug: string, app: HtmlStoryA
   ])
   if (!story) return htmlStoryNotFound(app)
   return htmlStoryResponse(req, story, app, { audio: playableHtmlStoryAudio(audio, story.html) })
+}
+
+/**
+ * The story behind a draft preview link on `/s/<slug>` (`?draft=<token>`,
+ * ./previewLink), badged, or null when the request carries no live token for
+ * this slug or the story is unknown, another app's or archived.
+ */
+export async function getHtmlStoryPreview(
+  req: Request,
+  slug: string,
+  app: HtmlStoryApp,
+): Promise<Pick<HtmlStory, 'html' | 'aura' | 'updatedAt' | 'status'> | null> {
+  if (!verifyHtmlStoryPreview(previewTokenOf(req), app, slug) || !hasServiceEnv()) return null
+  const story = await getHtmlStoryForAdmin(slug, app).catch(() => null)
+  if (!story || story.status === 'archived') return null
+  return { ...story, html: withDraftBadge(story.html, story.status) }
 }
