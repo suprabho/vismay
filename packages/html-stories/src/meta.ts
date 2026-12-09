@@ -238,6 +238,60 @@ function lintFormat(html: string, tags: Record<string, string>[], warnings: stri
   }
   if (format === 'recap') lintRecap(html, warnings)
   if (format === 'collage') lintCollage(html, warnings)
+  if (format === 'quiz') lintQuiz(html, warnings)
+}
+
+/**
+ * A quiz needs questions that can be marked (an option marked data-correct,
+ * or an estimate with its data-answer), an explanation for each, and a result
+ * screen whose bands cover every score.
+ */
+function lintQuiz(html: string, warnings: string[]): void {
+  const markup = html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<!--[\s\S]*?-->/g, '')
+  // Each question runs from its opening tag to the next screen's (or the end of the quiz).
+  const screens = markup.split(/(?=<section\b[^>]*\bdata-unit\b)/i)
+  const questions = screens.filter((s) => /^<section\b[^>]*\bclass="[^"]*\bquestion\b/i.test(s))
+  if (!questions.length) {
+    warnings.push('No <section class="question" data-unit> elements inside <div class="quiz">: the quiz has nothing to ask.')
+    return
+  }
+  const nth = (list: number[]) => list.map((i) => i + 1).join(', ')
+  const which = (test: (q: string) => boolean) => questions.map((q, i) => (test(q) ? i : -1)).filter((i) => i >= 0)
+  const estimate = (q: string) => /\bclass="[^"]*\bestimate\b[^"]*"[^>]*\bdata-answer="[^"]+"|\bdata-answer="[^"]+"[^>]*\bclass="[^"]*\bestimate\b/i.test(q)
+  const unkeyed = which((q) => !estimate(q) && !/<li\b[^>]*\bdata-correct\b/i.test(q))
+  if (unkeyed.length) {
+    warnings.push(
+      `Question ${nth(unkeyed)} can't be marked: mark the right option <li data-correct> inside <ol class="options">, or give an estimate its data-answer.`,
+    )
+  }
+  const allRight = which((q) => {
+    const options = q.match(/<li\b[^>]*>/gi) ?? []
+    return !estimate(q) && options.length > 1 && options.every((li) => /\bdata-correct\b/i.test(li))
+  })
+  if (allRight.length) {
+    warnings.push(`Question ${nth(allRight)} marks every option data-correct: any answer scores, so it tests nothing.`)
+  }
+  const unexplained = which((q) => !/\bclass="[^"]*\bexplain\b/i.test(q))
+  if (unexplained.length) {
+    warnings.push(`Question ${nth(unexplained)} has no <div class="explain">: the explanation shown after the answer is where the story is told.`)
+  }
+  const spoken = which((q) => /<[^>]*\bclass="[^"]*\bexplain\b[^>]*>/i.test(q) && !/<[^>]*\bclass="[^"]*\bexplain\b[^"]*"[^>]*\bdata-no-narrate\b|<[^>]*\bdata-no-narrate\b[^>]*\bclass="[^"]*\bexplain\b/i.test(q))
+  if (spoken.length) {
+    warnings.push(`Question ${nth(spoken)}: add data-no-narrate to its .explain, or the Listen player reads the answer out before the reader has chosen.`)
+  }
+  if (!/\bclass="[^"]*\bq-result\b/i.test(markup)) {
+    warnings.push('No <section class="q-result" data-unit>: write the result screen (a .q-score for the runtime to fill and a .band per score range).')
+  } else {
+    const mins = [...markup.matchAll(/<[^>]*\bclass="[^"]*\bband\b[^"]*"[^>]*>/gi)].map((m) => /\bdata-min="([^"]*)"/i.exec(m[0])?.[1])
+    if (!mins.length) {
+      warnings.push('The result has no .band elements: add 3 or 4 <div class="band" data-min="…"> verdicts, so the score says how well the reader knows the topic.')
+    } else if (!mins.some((m) => m !== undefined && Number(m) === 0)) {
+      warnings.push('No .band with data-min="0": a low score would show no verdict at all.')
+    }
+  }
+  if (!/\bdata-start\b/i.test(markup)) {
+    warnings.push('No <button data-start> on the start screen (.q-intro): the reader has nothing to press to begin.')
+  }
 }
 
 /** A collage is made of pieces: torn paper on the board, and a stamp on each claim. */

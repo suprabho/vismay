@@ -106,8 +106,8 @@ assert.equal(suggestedFormatFor('epics'), 'book')
 assert.equal(suggestedFormatFor('footshorts'), 'deck')
 
 // recap frames vizf1's race replay: vizf1 only.
-assert.deepEqual(formatsForApp('vizf1'), ['scroll', 'book', 'board', 'deck', 'collage', 'recap'])
-assert.deepEqual(formatsForApp('vizmaya-fyi'), ['scroll', 'book', 'board', 'deck', 'collage'])
+assert.deepEqual(formatsForApp('vizf1'), ['scroll', 'book', 'board', 'deck', 'collage', 'quiz', 'recap'])
+assert.deepEqual(formatsForApp('vizmaya-fyi'), ['scroll', 'book', 'board', 'deck', 'collage', 'quiz'])
 assert.equal(isFormatForApp('footshorts', 'recap'), false)
 
 // A retired format: no site offers it, a page declaring it still lists as it

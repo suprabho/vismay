@@ -1,11 +1,12 @@
-# Story formats: book, board, deck, collage, recap
+# Story formats: book, board, deck, collage, quiz, recap
 
 Agent-authored HTML stories (`packages/html-stories`) are scrolling pages by
-default. This folder holds the runtimes for five formats, which each site
-hosts so an agent only writes the content, its design and its charts. Three
-are not vertical scrollytelling; the collage and the recap scroll: across a
-board of torn paper choreographed in stop-motion, and beside a 3D race replay
-that their runtimes drive. (A sixth, the diorama, is retired; see below.)
+default. This folder holds the runtimes for six formats, which each site
+hosts so an agent only writes the content, its design and its charts. Four
+are not vertical scrollytelling (the quiz is played a question at a time);
+the collage and the recap scroll: across a board of torn paper choreographed
+in stop-motion, and beside a 3D race replay that their runtimes drive. (A
+seventh, the diorama, is retired; see below.)
 
 | Format | What the reader does | Runtime |
 |---|---|---|
@@ -13,10 +14,11 @@ that their runtimes drive. (A sixth, the diorama, is retired; see below.)
 | **Board** | Follows a guided tour while the camera flies between pinned items, or pans and zooms freely. Felt board or whiteboard. | `board@1.css` + `board@1.js` |
 | **Deck** | Steps through slides, or switches to a stack of cards and swipes them away. | `deck@1.css` + `deck@1.js` |
 | **Collage** | Scrolls a kraft board of torn-paper pieces that land, stretch and stamp down in held poses as they come into view; a thread rail marks the scenes. | `collage@1.css` + `collage@1.js` |
+| **Quiz** | Plays one question at a time: each answer is marked and explained, and a result screen gives the score, the verdict it earned and a by-topic breakdown. | `quiz@1.css` + `quiz@1.js` |
 | **Recap** (vizf1) | Scrolls chapters while the 3D race replay beside them jumps to each moment, camera and car. | `recap@1.css` + `recap@1.js` |
 
 `examples/` tells the same story (`vizmaya-data/odyssey-voyage`) as a book, a
-board, a deck and a cut-out collage, so the only difference between
+board, a deck, a cut-out collage and a quiz, so the only difference between
 them is the format, and the 2024 Austrian Grand Prix as a recap. They are served at
 `<site>/formats/examples/<file>.html` (`FORMAT_EXAMPLES` in `src/formats.ts`)
 and the brief links to them.
@@ -344,6 +346,75 @@ in the stylesheet.
 parallax runs only while the cover is on screen; a `.fly` piece inside a
 horizontally scrolling `.tablewrap` would fight the scroll, so the end-matter
 sheets don't fly.
+
+## Quiz (`quiz.css`, `quiz.js`)
+
+**Authoring:** `<main class="stage">` holds `<div class="quiz">`, whose
+`[data-unit]` children are the screens in order: a `.q-intro` (with a
+`<button data-start>`), the `.question`s, and a `.q-result` last. Any other
+`data-unit` is a plain screen between questions. `data-title` on `.quiz` is
+the title in the share text; `data-shuffle` (there or on one `.options`)
+shuffles options on each play.
+
+A question is a prompt, then one of:
+
+- `<ol class="options">` of `<li>`, the right one `data-correct`. Several
+  right ones (or `data-multi` on the question) make it "choose every answer
+  that applies", with a Check button.
+- `<div class="estimate" data-answer data-min data-max>`: a slider.
+  `data-by` (increment), `data-from` (where the handle starts),
+  `data-tolerance` (default 5% of the range), `data-prefix`, `data-suffix`.
+  Its content is the answer in words, for the one-column view. (Not
+  `data-step` or `data-start`: the first is the scroll format's marker, the
+  second the start button's.)
+
+and a `.explain`, hidden until the question is answered. `data-topic` groups
+questions for the result's breakdown; `data-points` weights one (default 1).
+
+**Scoring:** one right answer is all or nothing; choose-all scores
+(right picks − wrong picks) ÷ right answers, never below zero; an estimate
+scores full within the tolerance and half within twice it. The score is
+points earned over points possible, and the percentage picks the result's
+`.band[data-min]` (the highest `data-min` it reaches; the others are hidden).
+
+**The runtime** (`html.quiz-on`) shows one screen at a time in a stage the
+height of the window (a taller screen scrolls; nothing is scaled, so there is
+no overflow check). It wraps each option's content in a `<button class="q-opt">`
+with a `.q-key` letter, marks the answer (`.is-answered` and `.is-right` /
+`.is-partial` / `.is-wrong` on the question; `.is-right`, `.is-wrong`,
+`.is-picked`, `.is-missed` on options, with a tick or cross in the key),
+writes a `.q-verdict`, opens the explanation and calls `Story.enter()` on it,
+so its charts and count-ups play on the reveal (their `data-count` is set
+aside until then). A HUD has a pip per question, the running score and a
+streak; Next is locked until the question is answered. Keys: A–J or 1–9
+answer, Enter checks or goes on, ←/→ move between screens already reached.
+
+On the result it fills `.q-score` (the score counting up, the percentage, a
+meter), shows the band, and adds `.q-topics` (when questions carry two or
+more topics), `.q-review` (each question, a button back to it) and
+`.q-actions` (Play again, Share your score: `navigator.share`, else the
+clipboard, else a prompt), into the page's own empty elements of those
+classes when it has them. "Review every answer" appears once the quiz is
+played and switches to the one-column view; before that there is no switch,
+since the column shows every answer.
+
+**One column** (no JS, or the review): every screen stacked, right options
+marked, explanations open, the start button hidden.
+
+**Events:** `quiz:answer` on the question (`detail`: `index`, `earned`,
+`points`, `correct`) and `quiz:complete` on `.quiz` (`score`, `max`,
+`percent`, `band`, `topics`, `answers`), also posted to a parent window as
+`{ type: 'vizmaya:quiz-complete', … }`. `Story.quiz` exposes `go(i)`,
+`retry()` and `summary()`. Nothing is stored: the sandbox has no storage, so
+a reload starts again, and no score reaches the server.
+
+**Narration:** the lint asks for `data-no-narrate` on every `.explain` (and
+the brief for one on the result), so the Listen player reads questions, not
+answers.
+
+**Tokens:** `--quiz-right`, `--quiz-wrong`, `--quiz-partial`, `--quiz-card`,
+`--quiz-width`. The defaults for everything a page restyles are at zero
+specificity.
 
 ## Recap (`recap.css`, `recap.js`) — vizf1 only
 

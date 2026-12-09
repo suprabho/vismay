@@ -138,6 +138,27 @@ assert.ok(lintHtml(trip, { app: 'travel', slug: 'paris-day-1' }).errors[0]?.incl
 // Other apps don't care about the tag.
 assert.deepEqual(lintHtml(good, { app: 'footshorts', slug: 'x' }).errors, [])
 
+// The quiz lint: a question needs a key and an explanation (kept from the narrator), the result its bands.
+{
+  const quiz = (body: string) => `<meta name="vizmaya:format" content="quiz"><script src="https://vizmaya.fyi/formats/quiz@1.js"></script><div class="quiz">${body}</div>`
+  const intro = '<section class="q-intro" data-unit><button data-start>Start</button></section>'
+  const good = '<section class="question" data-unit><h2>Q</h2><ol class="options"><li>a</li><li data-correct>b</li></ol><div class="explain" data-no-narrate><p>Why.</p></div></section>'
+  const result = '<section class="q-result" data-unit data-no-narrate><div class="q-score"></div><div class="band" data-min="0">Low</div><div class="band" data-min="60">High</div></section>'
+  const of = (body: string) => lintHtml(quiz(body)).warnings.filter((w) => /Question|\.band|q-result|data-start|nothing to ask/.test(w))
+  assert.deepEqual(of(intro + good + result), [])
+  const bad =
+    '<section class="question" data-unit><ol class="options"><li>a</li><li>b</li></ol><div class="explain" data-no-narrate></div></section>' +
+    '<section class="question" data-unit><ol class="options"><li data-correct>a</li><li data-correct>b</li></ol></section>' +
+    '<section class="question" data-unit><div class="estimate" data-answer="5" data-min="0" data-max="9"></div><div class="explain"></div></section>'
+  const w = of(good + bad + '<section class="q-result" data-unit><div class="band" data-min="50">x</div></section>')
+  assert.ok(w.some((x) => x.startsWith("Question 2 can't be marked")))
+  assert.ok(w.some((x) => x.startsWith('Question 3 marks every option')))
+  assert.ok(w.some((x) => x.startsWith('Question 3 has no <div class="explain">')))
+  assert.ok(w.some((x) => x.startsWith('Question 4: add data-no-narrate')))
+  assert.ok(w.some((x) => x.includes('No .band with data-min="0"')) && w.some((x) => x.includes('No <button data-start>')))
+  assert.ok(of(intro).some((x) => x.includes('nothing to ask')))
+}
+
 console.log('meta: ok')
 
 // Expiring links: signed, time-limited URLs break the page days later.

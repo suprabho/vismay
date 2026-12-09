@@ -6,7 +6,7 @@
  *
  * The sections are, in document order, the page's outermost
  *   1. `[data-unit]` elements (every paged format: pages, slides, board
- *      steps, collage scenes, recap chapters), else
+ *      steps, collage scenes, quiz screens, recap chapters), else
  *   2. `[data-step]` elements (a scroll story's chapters), else
  *   3. `<section>` elements.
  * A section inside another section of the same kind is part of it. The

@@ -1,6 +1,6 @@
 /**
  * The brief's sections for the runtime-driven story formats (./formats): book,
- * board, deck, collage and recap. In a brief for one of them, the scroll format's "Motion and
+ * board, deck, collage, quiz and recap. In a brief for one of them, the scroll format's "Motion and
  * scroll animation" section and its Mapbox sticky-map pattern are replaced by
  * the format's section here: what the reader does, what the hosted runtime
  * does, the page skeleton with the runtime's URLs, the authoring rules and
@@ -27,6 +27,7 @@ const TITLES: Record<PagedHtmlStoryFormat, string> = {
   board: 'a pinned board',
   deck: 'a deck',
   collage: 'a cut-out collage',
+  quiz: 'a quiz',
   recap: 'a race recap',
 }
 
@@ -555,6 +556,164 @@ ${skeleton(
   The thread rail takes the left 10px, so nothing touches the left edge.`
 }
 
+function quizSection(app: HtmlStoryApp): string {
+  return `The story is a quiz the reader plays. It opens on a start screen, then
+shows one question at a time. The reader answers; the answer is marked at
+once, and an explanation opens under it: that explanation is where the story
+is told, a fact, a chart or a source at a time. A last screen gives the score,
+says what it means, and breaks it down by topic. The reader should finish
+knowing how well they understand the subject, and understanding it better
+than when they started.
+
+A hosted runtime does the game: one screen at a time, the option buttons and
+their marking (a tick or a cross as well as a colour), choose-all questions
+and sliders for estimates, the running score, a progress pip per question, a
+streak count, the Next button (locked until the question is answered), keys
+(A–D or 1–9 to answer, Enter and → to go on), the result screen (the score
+counting up, the one verdict the score earned, a by-topic breakdown, the list
+of answers to revisit), "Play again", "Share your score", and "Review every
+answer" (every screen as one column, which is also what readers without
+JavaScript get: right options marked and explanations open). You write the
+questions, their explanations, the verdicts, their design and their charts.
+
+${skeleton(
+  'quiz',
+  app,
+  `<main class="stage" aria-label="<headline>, a quiz">
+  <div class="quiz" data-title="<short title, used when the score is shared>">
+    <section class="q-intro" data-unit>
+      <p class="kicker">Quiz · <subject></p>
+      <h1>…the headline, as a challenge…</h1>
+      <p class="dek">…what it covers, in a sentence…</p>
+      <p>10 questions · about 3 minutes</p>
+      <button type="button" data-start>Start the quiz</button>
+    </section>
+
+    <section class="question" data-unit data-topic="The voyage">
+      <p class="kicker">The voyage</p>
+      <h2>How long would an ancient galley have needed for the trip?</h2>
+      <ol class="options">
+        <li>Under a day</li>
+        <li data-correct>Six to fourteen days</li>
+        <li>Three to four months</li>
+        <li>Two years</li>
+      </ol>
+      <div class="explain" data-no-narrate>
+        <p>…why, and what the wrong answers really are…</p>
+        <div class="chart" data-chart="trip" style="height:220px" data-alt="…"></div>
+        <p class="src">Source: …</p>
+      </div>
+    </section>
+
+    <section class="question" data-unit data-topic="The voyage">
+      <h2>In a straight line, how far is it from Troy to Ithaca?</h2>
+      <div class="estimate" data-answer="565" data-min="100" data-max="2000" data-by="5"
+           data-tolerance="75" data-suffix="nautical miles">
+        <p>About 565 nautical miles.</p>
+      </div>
+      <div class="explain" data-no-narrate>…</div>
+    </section>
+    …
+
+    <section class="q-result" data-unit data-no-narrate>
+      <h2>…</h2>
+      <div class="q-score"></div>
+      <div class="band" data-min="0" data-label="Lotus-eater"><h3>Lotus-eater</h3><p>…</p></div>
+      <div class="band" data-min="40" data-label="Deckhand"><h3>Deckhand</h3><p>…</p></div>
+      <div class="band" data-min="70" data-label="Navigator"><h3>Navigator</h3><p>…</p></div>
+      <div class="band" data-min="90" data-label="Odysseus himself"><h3>Odysseus himself</h3><p>…</p></div>
+      <div class="after"><h3>Sources and method</h3><ol>…</ol></div>
+    </section>
+  </div>
+</main>`,
+)}
+
+- **Screens** are the \`data-unit\` children of \`.quiz\`, in order: one
+  \`.q-intro\`, the \`.question\`s, one \`.q-result\` last. Any other
+  \`data-unit\` between questions is a plain screen (a short passage that sets
+  up the next few questions). A screen is as wide as \`--quiz-width\` (720px)
+  and scrolls if it is taller than the window, so nothing has to fit a frame;
+  still, keep a question and its options on one phone screen.
+- **8 to 12 questions**, each one thing worth knowing. Test understanding,
+  not trivia: ask what a number means, which of two things is bigger, what
+  happened next, what the evidence supports. Start with one most readers get,
+  put the hardest in the last third, and end on the one with the best answer.
+  Group them with \`data-topic\` (2 to 4 topics, each with at least two
+  questions): the result breaks the score down by topic, which is what tells
+  the reader where their knowledge is thin.
+- **Choice questions.** \`<ol class="options">\` with 3 or 4 \`<li>\`, the
+  right one marked \`data-correct\`. Every wrong option must be plausible, and
+  best of all true of something else (the explanation then says what). Keep
+  options the same length and shape, never "all of the above", and vary where
+  the right one sits. Mark several \`data-correct\` (or put \`data-multi\` on
+  the question) for "choose every answer that applies": the reader ticks
+  options and checks, and scores (right picks − wrong picks) ÷ right answers.
+  \`data-shuffle\` on \`.quiz\` or on one \`.options\` list shuffles the options
+  on each play; leave it off when the order means something (numbers
+  ascending, a timeline). An option holds a line of text, or an image with
+  its \`alt\`.
+- **Estimates.** For "how many", "how far", "what share", let the reader
+  guess on a slider: \`<div class="estimate" data-answer data-min data-max>\`,
+  with \`data-by\` (the slider's increment), \`data-tolerance\` (full marks
+  within this distance of the answer, half marks within twice it; default 5%
+  of the range), \`data-prefix\` and \`data-suffix\` (\`$\`, \`%\`,
+  \`nautical miles\`) and \`data-from\` (where the handle begins; default the
+  middle). Don't centre the range on the answer. Inside the element write the
+  answer as a sentence: it is what the one-column view shows. One to three
+  estimates in a quiz; they are the questions readers remember.
+- **The explanation is the story.** Every question has a \`.explain\`: two to
+  four sentences that give the answer, why it is so, and why the tempting
+  wrong option is wrong, then a source line. It reads the same whether the
+  reader was right or wrong, so don't write "Correct!" (the runtime says
+  that). Give the three or four best ones a chart or a big number: they play
+  when the answer is revealed.
+- **Accuracy is the game.** Each question has exactly one defensible answer
+  (or one defensible set). If experts dispute it, ask what the dispute is, not
+  who is right. Check every \`data-correct\` and \`data-answer\` against your
+  source twice: a wrong key is worse than a wrong sentence, because the page
+  tells the reader they were wrong.
+- **Points.** A question is worth 1; \`data-points="2"\` weights one. The score
+  is points earned over points possible.
+- **The result.** \`.q-score\` is filled by the runtime (the score, the
+  percentage, a meter). Write 3 or 4 \`.band\`s, each with \`data-min\` (the
+  lowest percentage it covers; one must be \`0\`) and \`data-label\` (two or
+  three words, used in the share text): a name for the level and two
+  sentences that say honestly what the reader knows and what to look at
+  again. Only the band the score reaches is shown. Be kind at the bottom and
+  specific at the top. After the bands put what holds for every reader: the
+  takeaway, the sources and method. The runtime adds the by-topic breakdown,
+  the answer list and the buttons after the bands; to place them yourself,
+  put empty \`<div class="q-topics">\`, \`<div class="q-review">\` and
+  \`<div class="q-actions">\` where you want them.
+- **The start screen** is the story's first screen and its share image: the
+  headline as a challenge, what the quiz covers, how many questions and how
+  long, and one \`<button data-start>\`. No question or answer on it.
+- **Don't give the answers away.** Nothing before a question may contain its
+  answer (the intro, an earlier explanation, the \`<meta name="description">\`).
+  Put \`data-no-narrate\` on every \`.explain\` and on the result, so the
+  Listen player reads the questions and not their answers.
+- **Design.** Style \`.question\`, \`.q-opt\` (an option's button: the runtime
+  wraps each \`<li>\`'s content in one, with a \`.q-key\` letter), \`.explain\`,
+  \`.q-verdict\` ("Correct", "Not quite…"), \`.band\` and \`.q-score-num\` your
+  way; the format's defaults are plain and at zero specificity, so your rules
+  win. After an answer the question gets \`.is-answered\` and \`.is-right\`,
+  \`.is-partial\` or \`.is-wrong\`, and each option \`.is-right\`, \`.is-wrong\`,
+  \`.is-picked\` or \`.is-missed\`. Tokens for your \`:root\`: \`--quiz-right\`,
+  \`--quiz-wrong\`, \`--quiz-partial\`, \`--quiz-card\` (an option's
+  background), \`--quiz-width\`. Right and wrong must not rely on red and
+  green alone; the runtime's tick and cross stay.
+- **Nothing is stored.** The site's sandbox has no storage, so a reload
+  starts again and there is no leaderboard; don't promise one. To react to
+  the game, listen for \`quiz:answer\` on a question (\`event.detail\`:
+  \`index\`, \`earned\`, \`points\`, \`correct\`) and \`quiz:complete\` on
+  \`.quiz\` (\`score\`, \`max\`, \`percent\`, \`band\`, \`topics\`, \`answers\`).
+- **The one-column view.** Without the runtime every screen stacks, right
+  options are marked and explanations are open, so the page reads as an
+  illustrated Q&A. Add \`html:not(.quiz-on) [data-start] { display: none }\`
+  to your own CSS, so the start button is gone even if the format's
+  stylesheet can't load.`
+}
+
 function enterSection(format: PagedHtmlStoryFormat, app: HtmlStoryApp): string {
   const unit = HTML_STORY_FORMAT_META[format].unit
   const travelBoard = isTravelBoard(format, app)
@@ -576,7 +735,11 @@ function enterSection(format: PagedHtmlStoryFormat, app: HtmlStoryApp): string {
   own pixels (a map projects place \`key\`), for strings to pin to.`
       : ''
   const trigger =
-    format === 'recap'
+    format === 'quiz'
+      ? `Nothing here is scroll-triggered. A chart in a question's prompt builds and
+plays once, when the question is shown; a chart inside its \`.explain\` waits
+for the answer and plays when the explanation opens`
+      : format === 'recap'
       ? `Charts aren't tied to scroll position. A chart builds and plays once, when its
 chapter becomes the one being read`
       : format === 'collage'
@@ -642,10 +805,10 @@ Story.charts.attrition = function (el, opts) {
 - Read colours from CSS custom properties on an ancestor (\`var(--c-ink)\`,
   \`var(--c-hi)\`) rather than hex in the chart code, so one chart reads on
   paper, on a card and on a dark slide.
-- A big number counts up the first time its ${unit} is ${verb}:
+- A big number counts up the first time its ${unit} is ${verb}${format === 'quiz' ? ' (inside\n  an explanation: when the answer is revealed)' : ''}:
   \`<span data-count="565">565</span>\`. The final value stays in the markup.
 - For anything else on arrival (a highlight, a video), listen for
-  \`story:enter\` on the ${unit}.
+  \`story:enter\` on the ${unit}${format === 'quiz' ? ' (or on its `.explain`, for the reveal)' : ''}.
 ${maps}${board}
 
 The runtime's controls take your \`vizmaya:theme\` colours. To restyle them,
@@ -761,7 +924,9 @@ export function storyFormatSection(
           ? recapSection(app)
           : format === 'collage'
             ? collageSection(app)
-            : deckSection(app)
+            : format === 'quiz'
+              ? quizSection(app)
+              : deckSection(app)
   return `## ${formatHeading(format)}
 
 ${body}
@@ -803,6 +968,16 @@ export function formatChecks(format: PagedHtmlStoryFormat, app?: HtmlStoryApp): 
       'a piece that lands over its neighbour or hides text at either size (scroll the whole page slowly at both; every piece must settle inside its column)',
       'a scene without a stamp, or an estimate drawn as a solid bar (hatch a claimed range, soften an estimate with .fuzzy)',
       'the page with scripts off, or with reduced motion on: every piece must already sit in its finished place, and the thread rail must not cover anything',
+    ]
+  }
+  if (format === 'quiz') {
+    return [
+      'a wrong answer key: play the whole quiz answering from your sources, and check every data-correct and data-answer marks what the explanation says',
+      'a question whose answer is given away earlier (the intro, a previous explanation, the meta description), or with two defensible answers',
+      'wrong options nobody would pick, or a right one that stands out by its length or its place in the list',
+      'an explanation that only repeats the right option: it must say why, and carry its source',
+      'bands that don\'t start at data-min="0", and a result you haven\'t seen at a low, a middle and a full score (play it three times)',
+      'the page with scripts off: every screen stacked, the right options marked, the explanations open, no start button',
     ]
   }
   return [

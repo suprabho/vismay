@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz: how well do you know the way home from Troy?</title>
+<meta name="description" content="Troy to Ithaca is 565 nautical miles, and Odysseus takes ten years over it. Ten questions on the voyage, the poem, the men it cost and the map nobody agrees on, with a score at the end.">
+<meta property="og:title" content="Quiz: how well do you know the way home from Troy?">
+<meta property="og:description" content="Ten questions on Odysseus's voyage: the distance, the lost years, the men it cost and the map nobody agrees on.">
+<!-- TODO before publishing: a real 1200×630 share image. -->
+<meta property="og:image" content="https://vizmaya.fyi/og/odyssey-voyage.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="vizmaya:theme" content="background:#0a0910; surface:#100d18; text:#e8ddc9; muted:#9a8f86; line:#2a2636; accent:#c9a24b; accent2:#7c2438; teal:#3f8b7a">
+<meta name="vizmaya:format" content="quiz">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
+<!-- The quiz format: one screen at a time, marking, the score, the one-column view. -->
+<link rel="stylesheet" href="https://vizmaya.fyi/formats/quiz@1.css">
+<style>
+/* ── Tokens ──────────────────────────────────────────────────────────────
+   House type (Fraunces, Inter, JetBrains Mono) in the story's wine-dark
+   palette. The quiz itself (screens, marking, the score, the progress
+   pips, the controls, the one-column view) is quiz@1.css and quiz@1.js;
+   everything here is this story's design. */
+:root {
+  --ink: #0a0910; --surface: #100d18; --surface-2: #161221; --bone: #e8ddc9; --muted: #9a8f86; --line: #2a2636;
+  --gold: #c9a24b; --wine: #7c2438; --wine-lit: #b4475e; --indigo: #7182d0; --teal: #4fa592;
+  --serif: 'Fraunces', Georgia, serif; --sans: 'Inter', -apple-system, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* the format's tokens */
+  --quiz-card: var(--surface-2); --quiz-right: #4fa592; --quiz-wrong: #d0714b; --quiz-partial: var(--gold);
+  --vz-accent: var(--gold);
+  /* the charts' */
+  --c-ink: var(--bone); --c-muted: var(--muted); --c-grid: rgba(232, 221, 201, .14); --c-hi: var(--gold);
+  --c-wine: var(--wine-lit); --c-sea: var(--indigo); --c-loss: #d0714b; --font-chart: var(--sans);
+}
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--ink); color: var(--bone) }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased }
+.stage { background: radial-gradient(ellipse 90% 70% at 50% 0%, #1b1426, var(--ink) 70%) }
+a { color: inherit }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+/* also in quiz@1.css; here too so a page that can't reach it still reads */
+.chart:empty::before { content: attr(data-alt); display: block; font-style: italic; font-size: 15px; line-height: 1.45; color: var(--muted) }
+html:not(.quiz-on) [data-start] { display: none }
+
+h1, h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.015em; margin: 0 }
+h1 { font-size: clamp(38px, 7vw, 60px); line-height: 1.02; max-width: 14ch }
+h2 { font-size: clamp(24px, 4.4vw, 32px); line-height: 1.14 }
+p { font-size: 17px; line-height: 1.55; margin: 0 0 .7em; color: #d8cebf }
+.kicker { font: 12.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px }
+.dek { font-size: 19px; color: #d8cebf; margin-top: 18px; max-width: 38ch }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 22px 0 26px; padding: 0; list-style: none; font: 13.5px/1.4 var(--mono); color: var(--muted) }
+.meta i { margin-right: 6px; color: var(--gold) }
+.start {
+  appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+  padding: 15px 26px; border-radius: 28px; background: var(--gold); color: var(--ink); font: 600 17px/1 var(--sans);
+}
+.start:hover { background: #dab45c }
+.by { font: 13px/1.4 var(--mono); color: var(--muted); margin: 26px 0 0 }
+.src { font: 12.5px/1.5 var(--mono); color: var(--muted); margin: 10px 0 0 }
+.q-opt { font-size: 17px }
+.q-key { font-family: var(--mono) }
+.explain p:last-child { margin-bottom: 0 }
+.explain .chart { margin: 12px 0 4px }
+.legend { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--muted) }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px }
+.q-est-value { font-family: var(--serif); color: var(--gold) }
+.q-score-num b { font-family: var(--serif); font-weight: 400 }
+.band h3 { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.1; margin: 0 0 8px; color: var(--gold) }
+.q-result .after { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line) }
+.q-result .after h3 { font: 600 14px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px }
+.sources { margin: 0; padding-left: 20px; font-size: 14.5px; line-height: 1.5; color: #d8cebf }
+.sources li { margin-bottom: 6px }
+/* one column: say which score each band is for */
+html:not(.quiz-done) .band::before { content: attr(data-min) "% and up"; display: block; font: 12.5px/1.4 var(--mono); color: var(--muted); margin-bottom: 4px }
+</style>
+</head>
+<body>
+
+<main class="stage" aria-label="How well do you know the way home from Troy? A quiz">
+  <div class="quiz" data-title="The way home from Troy">
+
+    <section class="q-intro" data-unit aria-label="Start">
+      <p class="kicker">Quiz · The Odyssey</p>
+      <h1>How well do you know the way home from Troy?</h1>
+      <p class="dek">Odysseus’s voyage, measured against the real Mediterranean: the distance, the lost years, the men it cost and the map nobody agrees on.</p>
+      <ul class="meta">
+        <li><i class="ph ph-list-numbers" aria-hidden="true"></i>10 questions</li>
+        <li><i class="ph ph-timer" aria-hidden="true"></i>About 3 minutes</li>
+        <li><i class="ph ph-seal-check" aria-hidden="true"></i>Every answer explained</li>
+      </ul>
+      <button type="button" class="start" data-start>Start the quiz <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+      <p class="by">By Vizmaya, 6 October 2026</p>
+    </section>
+
+    <section class="question" data-unit data-topic="The voyage" aria-label="Question 1">
+      <p class="kicker">The voyage</p>
+      <h2>In a straight line, how far is it from Troy to Ithaca?</h2>
+      <div class="estimate" data-answer="565" data-min="100" data-max="2000" data-by="5" data-from="1000" data-tolerance="75" data-suffix="nautical miles">
+        <p>About 565 nautical miles.</p>
+      </div>
+      <div class="explain" data-no-narrate>
+        <p>It is <span data-count="565">565</span> nautical miles. The poem takes ten years to cover a distance a cruise ship manages in under a day.</p>
+        <p class="src">Great-circle distance, Hisarlik to Ithaki.</p>
+      </div>
+    </section>
+
+    <section class="question" data-unit data-topic="The voyage" aria-label="Question 2">
+      <p class="kicker">The voyage</p>
+      <h2>How long would an ancient galley have needed for the trip?</h2>
+      <ol class="options">
+        <li>Under a day</li>
+        <li data-correct>Six to fourteen days</li>
+        <li>Three to four months</li>
+        <li>Two years</li>
+      </ol>
+      <div class="explain" data-no-narrate>
+        <p>A week or two, rowing and sailing by day. The other answers are real too: under a day is a cruise ship, three to four months is Tim Severin’s replica galley tracing the whole route, and two years is the sailor Hal Roth doing the same.</p>
+        <p class="src">Sources: Harry Mount, BOAT International; Tim Severin, <i>The Ulysses Voyage</i>; Hal Roth, <i>We Followed Odysseus</i>.</p>
+      </div>
+    </section>
+
+    <section class="question" data-unit data-topic="The poem" aria-label="Question 3">
+      <p class="kicker">The poem</p>
+      <h2>Of the ten years, how many does Odysseus spend on just two islands?</h2>
+      <ol class="options">
+        <li>Two</li>
+        <li>Five</li>
+        <li data-correct>Eight</li>
+        <li>All ten</li>
+      </ol>
+      <div class="explain" data-no-narrate>
+        <p>Eight: seven with the nymph Calypso and one with the sorceress Circe. The famous adventures fit in a single sailing season.</p>
+        <div class="chart" data-chart="years" style="height:104px" data-alt="120 squares, one per month: 84 with Calypso, 12 with Circe, about 4 at sea, 20 unaccounted for."></div>
+        <ul class="legend">
+          <li><i style="background:var(--wine-lit)"></i>Calypso, 84 months</li>
+          <li><i style="background:var(--gold)"></i>Circe, 12</li>
+          <li><i style="background:var(--indigo)"></i>At sea, about 4</li>
+          <li><i style="background:transparent;outline:1px solid var(--muted)"></i>Not accounted for, 20</li>
+        </ul>
+        <p class="src">Each square is one month. Durations as stated in the <i>Odyssey</i>.</p>
+      </div>
+    </section>
+
+    <section class="question" data-unit data-topic="The poem" aria-label="Question 4">
+      <p class="kicker">The poem</p>
+      <h2>Where does the <i>Odyssey</i> begin?</h2>
+      <ol class="options">
+        <li>At Troy, as the fleet sets sail</li>
+        <li>In the Cyclops’s cave</li>
+        <li data-correct>In year ten, with the voyage almost over</li>
+        <li>On Ithaca, after he is home</li>
+      </ol>
+      <div class="explain" data-no-narrate>
+        <p>The poem opens in year ten. The monster tales are a flashback, told by the man who got lost: Odysseus narrates them himself, to his hosts, in Books 9 to 12.</p>
+      </div>
+    </section>
+
+    <section class="question" data-unit data-topic="The cost" aria-label="Question 5">
+      <p class="kicker">The cost</p>
+      <h2>Twelve ships leave Troy with Odysseus. About how many men is that?</h2>
+      <ol class="options">
+        <li>120</li>
+        <li>300</li>
+        <li data-correct>720</li>
+        <li>2,000</li>
+      </ol>
+      <div class="explain" data-no-narrate>
+        <p>About <span data-count="720">720</span>, at roughly 60 men a ship. One of them comes home.</p>
+        <p class="src">The fleet is Homer’s; the headcount is reconstructed at about 60 men a ship.</p>
+      </div>
+    </section>
+
+    <section class="question" data-unit data-topic="The cost" aria-label="Question 6">
+      <p class="kicker">The cost</p>
+      <h2>Which single stop costs him the most men?</h2>
+      <ol class="options">
+        <li>The raid on the Cicones</li>
+        <li>The Cyclops’s cave</li>
+        <li data-correct>The Laestrygonians’ harbour</li>
+        <li>The storm after Thrinacia</li>
+      </ol>
+      <div class="explain" data-no-narrate>
+        <p>At the Laestrygonians’ harbour, cannibal giants sink eleven of the twelve ships: about 600 men gone in one afternoon. Everything after it happens to a single crew.</p>
+        <div class="chart" data-chart="attrition" style="height:170px" data-alt="Men aboard from Troy to Ithaca: 720, then 648 after the Cicones, then 48 after the Laestrygonians, then 1 after Thrinacia."></div>
+        <p class="src">Loss events from <i>Odyssey</i> Books 9–12. The headcount between them is reconstructed.</p>
+      </div>
+    </section>
+
+    <section class="question" data-unit data-topic="The map" aria-label="Question 7">
+      <p class="kicker">The map</p>
+      <h2>Which of these places on the route rest on excavation?</h2>
+      <ol class="options">
+        <li data-correct>Troy, at Hisarlik</li>
+        <li>The land of the Lotus-eaters</li>
+        <li data-correct>Ismaros of the Cicones, at Maroneia</li>
+        <li>Calypso’s island</li>
+      </ol>
+      <div class="explain" data-no-narrate>
+        <p>Troy and Ismaros. Troy at Hisarlik is undisputed; Ismaros at Maroneia is a strong identification. The Lotus-eaters and Calypso’s island are traditions, each with rival locations and no dig behind any of them.</p>
+      </div>
+    </section>
+
+    <section class="question" data-unit data-topic="The map" aria-label="Question 8">
+      <p class="kicker">The map</p>
+      <h2>After which place does Odysseus, in one scholar’s words, “leave the sphere of Geography and enter Wonderland”?</h2>
+      <ol class="options">
+        <li>Troy</li>
+        <li data-correct>Cape Malea</li>
+        <li>Sicily</li>
+        <li>The Strait of Gibraltar</li>
+      </ol>
+      <div class="explain" data-no-narrate>
+        <p>Cape Malea, the south-eastern tip of the Peloponnese. A storm blows the fleet off course there, and W. B. Stanford, in his 1947 commentary, called it and the places before it “the last clearly identifiable places” in the wanderings.</p>
+      </div>
+    </section>
+
+    <section class="question" data-unit data-topic="The map" aria-label="Question 9">
+      <p class="kicker">The map</p>
+      <h2>Scholars have redrawn the route for centuries. How far apart are their westernmost points?</h2>
+      <ol class="options">
+        <li>A few miles: they differ on harbours, not regions</li>
+        <li>They all end somewhere around Sicily</li>
+        <li data-correct>From the Ionian Sea to the Atlantic</li>
+        <li>Nobody has attempted a map</li>
+      </ol>
+      <div class="explain" data-no-narrate>
+        <p>Tim Severin keeps him in the Ionian Sea, no further west than 19.3°E. The ancient geographers reach Sicily and Italy, Ernle Bradford 8°E, Victor Bérard Gibraltar, and the Atlantic school carries him out to 15°W. Eratosthenes had the last word: you will find the scene of the wanderings “when you find the cobbler who sewed up the bag of the winds.”</p>
+        <p class="src">Sources: Strabo; Bérard, 1929; Bradford, 1963; Severin, 1987.</p>
+      </div>
+    </section>
+
+    <section class="question" data-unit data-topic="The poem" aria-label="Question 10">
+      <p class="kicker">The poem</p>
+      <h2>Homer calls the sea “wine-dark” seventeen times. What does he never call it?</h2>
+      <ol class="options">
+        <li>Dark</li>
+        <li>Wine-faced</li>
+        <li data-correct>Blue</li>
+      </ol>
+      <div class="explain" data-no-narrate>
+        <p>Never blue. <i>Oînops</i> is literally “wine-faced”, and Homer’s <i>kyanos</i> means dark, not yet blue. It is a colour we can all picture and none of us can quite name, and the one Gladstone puzzled over.</p>
+      </div>
+    </section>
+
+    <section class="q-result" data-unit data-no-narrate aria-label="Your score">
+      <p class="kicker">Your score</p>
+      <h2>How well you know the way home</h2>
+      <div class="q-score"></div>
+      <div class="band" data-min="0" data-label="Lotus-eater">
+        <h3>Lotus-eater</h3>
+        <p>You have forgotten the way home, which is at least in the spirit of the thing. The short version: a two-week trip, ten years long, most of it on two islands.</p>
+      </div>
+      <div class="band" data-min="40" data-label="Deckhand">
+        <h3>Deckhand</h3>
+        <p>You know the story’s shape but not its numbers. The distance is short, the delay is two islands, and the map stops being a map at Cape Malea.</p>
+      </div>
+      <div class="band" data-min="70" data-label="Navigator">
+        <h3>Navigator</h3>
+        <p>You can tell the geography from the wonderland. The answers you missed are below, each with its working.</p>
+      </div>
+      <div class="band" data-min="90" data-label="Odysseus himself">
+        <h3>Odysseus himself</h3>
+        <p>You know where the years went, what they cost and where the map gives out. Home at last.</p>
+      </div>
+      <div class="after">
+        <h3>Sources and method</h3>
+        <ol class="sources">
+          <li>Homer, <i>Odyssey</i>, Books 5 and 9–13: every duration, fleet number and loss.</li>
+          <li><a href="https://en.wikipedia.org/wiki/Geography_of_the_Odyssey" target="_blank" rel="noopener">Geography of the Odyssey</a>: identifications and the history of the debate.</li>
+          <li>W. B. Stanford’s 1947 commentary; Strabo’s <i>Geography</i> for Eratosthenes.</li>
+          <li>Victor Bérard (1929), Ernle Bradford (1963), <a href="https://en.wikipedia.org/wiki/Tim_Severin" target="_blank" rel="noopener">Tim Severin</a> (1987).</li>
+          <li>Harry Mount in BOAT International, and Hal Roth, for sailing times.</li>
+          <li>Men aboard are reconstructed at about 60 per ship; places after Cape Malea are traditions, not proven sites.</li>
+        </ol>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<!-- The quiz runtime (it bundles the story runtime: charts and count-ups play when an answer is revealed). -->
+<script src="https://vizmaya.fyi/formats/quiz@1.js"></script>
+<script>
+if (window.Story && window.d3) {
+  var css = function (el, name) { return getComputedStyle(el).getPropertyValue(name).trim() }
+
+  // Where the years went: 120 months, one square each.
+  Story.charts.years = function (el) {
+    var size = Story.size(el), W = size[0], H = size[1]
+    var groups = [[84, css(el, '--c-wine')], [12, css(el, '--c-hi')], [4, css(el, '--c-sea')], [20, null]]
+    var cells = []
+    groups.forEach(function (g) { for (var i = 0; i < g[0]; i++) cells.push(g[1]) })
+    var cols = W >= 520 ? 30 : 20, rows = Math.ceil(cells.length / cols)
+    var s = Math.min(W / cols, H / rows), gap = Math.max(1.5, s * 0.14)
+    var svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', el.dataset.alt || '')
+    var sq = svg.selectAll('rect').data(cells).join('rect')
+      .attr('x', function (d, i) { return (i % cols) * s })
+      .attr('y', function (d, i) { return Math.floor(i / cols) * s })
+      .attr('width', s - gap).attr('height', s - gap).attr('rx', 2)
+      .attr('fill', function (d) { return d || 'none' })
+      .attr('stroke', function (d) { return d ? 'none' : css(el, '--c-muted') })
+      .attr('opacity', Story.reduced ? 1 : 0)
+    return {
+      play: function () {
+        sq.transition().delay(function (d, i) { return Story.dur(i * 9) }).duration(Story.dur(260)).attr('opacity', 1)
+      }
+    }
+  }
+
+  // Men aboard, stop by stop.
+  Story.charts.attrition = function (el) {
+    var size = Story.size(el), W = size[0], H = size[1]
+    var rows = [['Leaving Troy', 720], ['After the Cicones', 648], ['After the Laestrygonians', 48], ['After Thrinacia', 1]]
+    var left = W >= 520 ? 190 : 150, right = 44
+    var x = d3.scaleLinear().domain([0, 720]).range([0, W - left - right])
+    var y = d3.scaleBand().domain(rows.map(function (r) { return r[0] })).range([0, H]).padding(0.28)
+    var svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', el.dataset.alt || '')
+    var g = svg.selectAll('g').data(rows).join('g').attr('transform', function (r) { return 'translate(0,' + y(r[0]) + ')' })
+    g.append('text').text(function (r) { return r[0] }).attr('x', 0).attr('y', y.bandwidth() / 2).attr('dy', '.35em')
+      .attr('fill', css(el, '--c-ink')).attr('font-family', css(el, '--font-chart')).attr('font-size', W >= 520 ? 14 : 12.5)
+    var bars = g.append('rect').attr('x', left).attr('height', y.bandwidth()).attr('rx', 3)
+      .attr('fill', function (r, i) { return i === 2 ? css(el, '--c-loss') : css(el, '--c-hi') })
+      .attr('width', Story.reduced ? function (r) { return Math.max(2, x(r[1])) } : 0)
+    var nums = g.append('text').text(function (r) { return r[1] }).attr('y', y.bandwidth() / 2).attr('dy', '.35em')
+      .attr('x', function (r) { return left + Math.max(2, x(r[1])) + 8 })
+      .attr('fill', css(el, '--c-muted')).attr('font-family', css(el, '--font-chart')).attr('font-size', 13.5)
+      .attr('opacity', Story.reduced ? 1 : 0)
+    return {
+      play: function () {
+        bars.transition().delay(function (r, i) { return Story.dur(i * 160) }).duration(Story.dur(700)).attr('width', function (r) { return Math.max(2, x(r[1])) })
+        nums.transition().delay(function (r, i) { return Story.dur(i * 160 + 500) }).duration(Story.dur(250)).attr('opacity', 1)
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>
