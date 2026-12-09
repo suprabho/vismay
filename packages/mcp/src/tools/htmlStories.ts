@@ -50,10 +50,10 @@
  * with the same `spinId` ties the page to the spin.
  *
  * Any brief can be for a STORY FORMAT (`format`): a scrolling page (the
- * default), a book, a pinned board, a deck, or (vizf1) a race recap. These
- * run on a runtime the site hosts (packages/html-stories/formats), so the
- * brief says how to load it and write pages, board items, slides or chapters
- * for it.
+ * default), a book, a pinned board, a deck, a cut-out collage, a quiz, or
+ * (vizf1) a race recap. These run on a runtime the site hosts
+ * (packages/html-stories/formats), so the brief says how to load it and write
+ * pages, board items, slides, scenes, questions or chapters for it.
  *
  * Photos, video and AI illustrations go to the site's assets endpoint
  * (packages/html-stories/src/assetsApi.ts) under the story's slug, with the
@@ -133,7 +133,9 @@ export function registerHtmlStoryBriefTool(server: McpServer, config: VismayMcpC
         'made one point at a time), ' +
         '"collage" (a cut-out collage: torn-paper pieces on a kraft board, cut-paper ' +
         'charts and a stamp on each claim, choreographed in stop-motion as the page scrolls; suits places, objects ' +
-        'or claims laid side by side) or, for vizf1 with a race in sessionKeys, "recap" (chapters the reader ' +
+        'or claims laid side by side), "quiz" (a quiz the reader plays one question at a time: each answer is ' +
+        'marked and explained, and a score at the end says how well they know the topic; suits a subject readers ' +
+        'think they know) or, for vizf1 with a race in sessionKeys, "recap" (chapters the reader ' +
         'scrolls while the 3D race replay beside them jumps to each moment; suits a race told through its moments). ' +
         'Pass tone="humorous" for a wry, a little sarcastic voice (the facts stay exact).',
       inputSchema: {
@@ -234,9 +236,9 @@ export function registerHtmlStoryBriefTool(server: McpServer, config: VismayMcpC
           .optional()
           .describe('A randomizer spin id (vizmaya-fyi, footshorts or viznba, matching the spin); the brief carries its assignment and research.'),
         format: z
-          .enum(AUTHORABLE_HTML_STORY_FORMATS as unknown as ['scroll', 'book', 'board', 'deck', 'collage', 'recap'])
+          .enum(AUTHORABLE_HTML_STORY_FORMATS as unknown as ['scroll', 'book', 'board', 'deck', 'collage', 'quiz', 'recap'])
           .default('scroll')
-          .describe('The story format: scroll (one long page, the default), book, board, deck, collage (a cut-out collage on a kraft board), or recap (vizf1 only).'),
+          .describe('The story format: scroll (one long page, the default), book, board, deck, collage (a cut-out collage on a kraft board), quiz (a playable quiz with a score at the end), or recap (vizf1 only).'),
         tone: z
           .enum(HTML_STORY_TONES as unknown as ['straight', 'humorous'])
           .default('straight')

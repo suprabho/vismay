@@ -235,8 +235,9 @@ const runtimes = {
   board: 'https://vizmaya.fyi/formats/board@1',
   deck: 'https://vizmaya.fyi/formats/deck@1',
   collage: 'https://vizmaya.fyi/formats/collage@1',
+  quiz: 'https://vizmaya.fyi/formats/quiz@1',
 }
-for (const format of ['book', 'board', 'deck', 'collage'] as const) {
+for (const format of ['book', 'board', 'deck', 'collage', 'quiz'] as const) {
   // From a preview deployment, with a Mapbox token: neither leaks into a paged brief.
   const b = htmlStoryBrief({ siteUrl: 'https://vizmaya-git-x.vercel.app', format, mapboxToken: pk })
   const at = (h: string) => b.indexOf(h)
@@ -284,6 +285,24 @@ assert.ok(htmlStoryBrief({ siteUrl: 'https://vizmaya.fyi', format: 'board' }).in
   assert.ok(c.includes('a scene without a stamp'))
   const fs = htmlStoryBrief({ siteUrl: 'https://footshorts.com', app: 'footshorts', format: 'collage' })
   assert.ok(fs.includes('https://footshorts.com/formats/collage@1.js') && !fs.includes('vizmaya.fyi'))
+}
+
+// The quiz: questions with a key, explanations, estimates, a result in bands; works on every site.
+{
+  const q = htmlStoryBrief({ siteUrl: 'https://vizmaya.fyi', format: 'quiz' })
+  assert.ok(q.includes('## Story format: a quiz') && q.includes('This story is a quiz'))
+  assert.ok(q.includes('One idea per question.'))
+  assert.ok(q.includes('class="q-intro"') && q.includes('data-start') && q.includes('class="q-result"'))
+  assert.ok(q.includes('<li data-correct>') && q.includes('data-multi') && q.includes('data-shuffle'))
+  assert.ok(q.includes('class="estimate"') && q.includes('data-tolerance') && q.includes('data-by'))
+  assert.ok(q.includes('class="band" data-min="0"') && q.includes('data-topic') && q.includes('data-points'))
+  assert.ok(q.includes('The explanation is the story') && q.includes('Accuracy is the game'))
+  assert.ok(q.includes('quiz:complete') && q.includes('--quiz-right'))
+  assert.ok(q.includes("waits\nfor the answer and plays when the explanation opens"))
+  assert.ok(q.includes('a wrong answer key'))
+  assert.ok(!/\\`/.test(q), 'no double-escaped backticks')
+  const fs = htmlStoryBrief({ siteUrl: 'https://footshorts.com', app: 'footshorts', format: 'quiz' })
+  assert.ok(fs.includes('https://footshorts.com/formats/quiz@1.js') && !fs.includes('vizmaya.fyi'))
 }
 
 // Travel's board: a day on a corkboard, strung to the day's map (a chart, with a

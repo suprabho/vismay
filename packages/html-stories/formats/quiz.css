@@ -1,0 +1,162 @@
+/*
+ * vizmaya quiz format, v1. Pair with quiz@1.js.
+ *
+ * html.quiz-on: one screen at a time (the intro, each question, the result)
+ * in a stage the height of the window; a screen taller than that scrolls.
+ * Otherwise (no JS, or "Review every answer" once the quiz is played): every
+ * screen in one column, the right options marked and every explanation open.
+ *
+ * Everything a page is likely to restyle is at zero specificity (:where), so
+ * the page's own rules for .question, .options, .q-opt, .explain, .band and
+ * .q-score win without !important.
+ * Tokens: --quiz-right, --quiz-wrong, --quiz-partial, --quiz-card (an
+ * option's background), --quiz-width (the column, 720px).
+ */
+:where(:root) {
+  --quiz-right: #2f9e6b;
+  --quiz-wrong: #d2553f;
+  --quiz-partial: #c9962c;
+  --quiz-card: var(--vz-surface, #111820);
+  --quiz-width: 720px;
+}
+
+/* ── A screen, in every view ─────────────────────────────────────────── */
+:where(.quiz > [data-unit]) { box-sizing: border-box; width: 100%; max-width: var(--quiz-width); margin: 0 auto; padding: 28px 20px 36px }
+:where(.quiz > [data-unit]:focus) { outline: none }
+:where(.question .options) { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 10px }
+:where(.question .options > li) { margin: 0; padding: 0 }
+:where(.q-opt) {
+  appearance: none; -webkit-appearance: none; box-sizing: border-box; margin: 0; width: 100%;
+  display: flex; align-items: flex-start; gap: 12px; text-align: left; cursor: pointer;
+  padding: 14px 16px; border-radius: 12px; border: 1px solid var(--vz-line, rgba(127, 127, 127, .35));
+  background: var(--quiz-card); color: inherit; font: inherit; line-height: 1.4;
+  transition: border-color .15s, background-color .15s, transform .15s, opacity .2s;
+}
+:where(.q-opt:hover:not(:disabled)) { border-color: var(--vz-accent, #D85A30) }
+:where(.q-opt:active:not(:disabled)) { transform: scale(.985) }
+.q-opt:disabled { cursor: default; opacity: 1; color: inherit }
+.q-opt:focus-visible { outline: 2px solid var(--vz-accent, #D85A30); outline-offset: 2px }
+:where(.q-key) {
+  flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  border: 1px solid currentColor; font-size: 13px; line-height: 1; opacity: .65; font-variant-numeric: tabular-nums;
+}
+:where(.q-opt-body) { flex: 1 1 auto; min-width: 0; padding-top: 2px }
+.q-hint { margin: 14px 0 -8px; font-size: 14px; opacity: .7 }
+:where(.q-check) { margin-top: 14px }
+.q-check[hidden] { display: none }
+
+/* picked (choose-all, before checking), then the marks */
+:where(.options > .is-picked .q-opt) { border-color: var(--vz-accent, #D85A30); background: color-mix(in srgb, var(--vz-accent, #D85A30) 14%, var(--quiz-card)) }
+:where(.is-answered .options > li:not(.is-right):not(.is-wrong) .q-opt) { opacity: .5 }
+:where(.is-answered .options > .is-right .q-opt) { border-color: var(--quiz-right); background: color-mix(in srgb, var(--quiz-right) 16%, var(--quiz-card)) }
+:where(.is-answered .options > .is-wrong .q-opt) { border-color: var(--quiz-wrong); background: color-mix(in srgb, var(--quiz-wrong) 14%, var(--quiz-card)) }
+:where(.is-answered .options > .is-missed .q-opt) { border-style: dashed }
+:where(.is-answered .is-right .q-key) { background: var(--quiz-right); border-color: var(--quiz-right); color: #fff; opacity: 1 }
+:where(.is-answered .is-wrong .q-key) { background: var(--quiz-wrong); border-color: var(--quiz-wrong); color: #fff; opacity: 1 }
+
+.q-verdict { margin: 20px 0 0; font-weight: 600 }
+:where(.is-right > .q-verdict, .is-right .q-verdict) { color: var(--quiz-right) }
+:where(.is-wrong > .q-verdict, .is-wrong .q-verdict) { color: var(--quiz-wrong) }
+:where(.is-partial > .q-verdict, .is-partial .q-verdict) { color: var(--quiz-partial) }
+.q-verdict[hidden] { display: none }
+:where(.question .explain) { margin-top: 12px; padding: 2px 0 2px 16px; border-left: 3px solid var(--vz-accent, #D85A30) }
+
+/* an estimate: a slider, then the answer on a scale */
+:where(.q-est-ui) { margin-top: 20px; display: grid; gap: 8px; justify-items: start }
+:where(.q-est-value) { font-size: 28px; line-height: 1.2; font-variant-numeric: tabular-nums }
+:where(.is-answered .q-est-value) { font-size: 18px }
+.q-est-range { width: 100%; margin: 0; accent-color: var(--vz-accent, #D85A30) }
+:where(.q-est-ends) { width: 100%; display: flex; justify-content: space-between; font-size: 13px; opacity: .65; font-variant-numeric: tabular-nums }
+.q-est-scale { position: relative; width: 100%; height: 22px; margin-top: 4px; border-radius: 11px; background: color-mix(in srgb, currentColor 10%, transparent) }
+.q-est-scale[hidden] { display: none }
+.q-est-scale i { position: absolute; top: 0; bottom: 0 }
+.q-est-tol { border-radius: 11px; background: color-mix(in srgb, var(--quiz-right) 35%, transparent) }
+.q-est-it { width: 3px; margin-left: -1.5px; background: var(--quiz-right) }
+.q-est-you { width: 14px; height: 14px; top: 4px !important; bottom: auto !important; margin-left: -7px; border-radius: 50%; background: var(--vz-text, currentColor); border: 2px solid var(--vz-bg, #0a0e14); box-sizing: border-box }
+
+/* ── The result ──────────────────────────────────────────────────────── */
+.q-score-num { margin: 0; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums }
+:where(.q-score-num b) { font-size: 96px; font-weight: 600; letter-spacing: -.03em; color: var(--vz-accent, #D85A30) }
+.q-score-pct { margin: 8px 0 0; opacity: .75 }
+.q-meter { height: 8px; margin-top: 14px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, currentColor 12%, transparent) }
+.q-meter i { display: block; height: 100%; width: 0; background: var(--vz-accent, #D85A30); transition: width 1s cubic-bezier(.2, .7, .2, 1) }
+:where(.q-result .band) { margin-top: 22px }
+.q-result .band[hidden] { display: none }
+:where(.q-topics, .q-review) { margin-top: 28px }
+:where(.q-topics h3, .q-review h3) { margin: 0 0 10px; font-size: 14px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .7 }
+:where(.q-topics ul, .q-review ol) { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+:where(.q-topics li) { display: grid; grid-template-columns: minmax(90px, 30%) 1fr auto; align-items: center; gap: 12px; font-variant-numeric: tabular-nums }
+.q-bar { height: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, currentColor 12%, transparent) }
+.q-bar i { display: block; height: 100%; background: var(--vz-accent, #D85A30) }
+.q-topics[hidden] { display: none }
+:where(.q-review-item) {
+  appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 100%; margin: 0; cursor: pointer;
+  display: flex; align-items: baseline; gap: 10px; text-align: left; padding: 8px 0; border: 0; border-bottom: 1px solid var(--vz-line, rgba(127, 127, 127, .35));
+  background: transparent; color: inherit; font: inherit; line-height: 1.35;
+}
+.q-review-item:focus-visible { outline: 2px solid var(--vz-accent, #D85A30); outline-offset: 2px }
+:where(.q-mark) { flex: none; width: 1.2em; text-align: center; font-weight: 700 }
+:where(.q-review .is-right .q-mark) { color: var(--quiz-right) }
+:where(.q-review .is-wrong .q-mark) { color: var(--quiz-wrong) }
+:where(.q-review .is-partial .q-mark) { color: var(--quiz-partial) }
+:where(.q-actions) { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px }
+
+/* ── The quiz ────────────────────────────────────────────────────────── */
+html.quiz-on .stage {
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box;
+  height: calc(100svh - var(--vz-chrome-h)); min-height: 460px; overflow: hidden;
+  margin: 0; padding: 0; max-width: none;
+}
+html.vz-aura.quiz-on .stage { background: transparent !important }
+html.quiz-on .stage .quiz { position: relative; flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; max-width: none; display: block }
+html.quiz-on .quiz > [data-unit] { display: none }
+html.quiz-on .quiz > [data-unit].vz-cur {
+  display: grid; align-content: safe center; grid-template-columns: minmax(0, 1fr);
+  height: 100%; overflow-y: auto; overscroll-behavior: contain; animation: vz-quiz-in .35s cubic-bezier(.2, .7, .2, 1);
+}
+@keyframes vz-quiz-in { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+/* a screen is a grid, so a button of the page's own would stretch across it */
+html.quiz-on .quiz > [data-unit].vz-cur > :where(button, a, .vz-btn) { justify-self: start }
+html.quiz-on .question:not(.is-answered) .explain { display: none }
+/* once answered, the scale under the slider shows the guess and the answer */
+.is-answered .q-est-range { display: none }
+html.quiz-on .is-answered .explain { animation: vz-quiz-in .35s cubic-bezier(.2, .7, .2, 1) }
+/* the answer in words belongs to the one-column view; the slider says it here */
+html.quiz-on .q-est-truth { display: none }
+
+.vz-quiz-hud {
+  position: relative; z-index: 3; flex: none; box-sizing: border-box; width: 100%; max-width: var(--quiz-width); margin: 0 auto;
+  display: flex; align-items: center; gap: 12px; padding: 14px 20px 0; font-size: 14px; color: var(--vz-muted, #5a6a70); font-variant-numeric: tabular-nums;
+}
+html[data-vz-screen="intro"] .vz-quiz-hud { visibility: hidden }
+.vz-pips { flex: 1 1 auto; min-width: 0; list-style: none; margin: 0; padding: 0; display: flex; gap: 4px }
+.vz-pips li { flex: 1 1 0; height: 6px; border-radius: 3px; background: var(--vz-line, rgba(127, 127, 127, .35)); transition: background-color .3s }
+.vz-pips .is-cur { outline: 1px solid var(--vz-text, #e0ddd5); outline-offset: 1px }
+.vz-pips .is-right { background: var(--quiz-right) }
+.vz-pips .is-wrong { background: var(--quiz-wrong) }
+.vz-pips .is-partial { background: var(--quiz-partial) }
+.vz-quiz-score { flex: none; color: var(--vz-text, #e0ddd5) }
+.vz-quiz-streak { flex: none; padding: 3px 9px; border-radius: 12px; background: color-mix(in srgb, var(--quiz-right) 22%, transparent); color: var(--vz-text, #e0ddd5) }
+.vz-quiz-streak[hidden] { display: none }
+html.quiz-on .vz-quiz-next { min-width: 120px }
+/* Next and the review switch keep their words on phones */
+.vz-controls .vz-quiz-next .vz-label, .vz-controls .vz-quiz-mode .vz-label { position: static; width: auto; height: auto; overflow: visible; clip: auto }
+
+/* ── One column: no JS, or every answer once the quiz is played ──────── */
+html:not(.quiz-on) [data-start] { display: none }
+:where(html:not(.quiz-on)) :where(.quiz > [data-unit] + [data-unit]) { border-top: 1px solid var(--vz-line, rgba(127, 127, 127, .35)) }
+:where(html:not(.js)) :where(.question .options) { gap: 6px }
+:where(html:not(.js)) :where(.question .options > li) { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)) }
+html:not(.js) .question .options > [data-correct] { border-color: var(--quiz-right); font-weight: 600 }
+html:not(.js) .question .options > [data-correct]::after { content: " ✓"; color: var(--quiz-right) }
+html:not(.js) .q-score:empty { display: none }
+
+@media (max-width: 560px) {
+  :where(.quiz > [data-unit]) { padding: 20px 16px 28px }
+  :where(.q-score-num b) { font-size: 72px }
+  .vz-quiz-hud { padding: 10px 16px 0; gap: 8px }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.quiz-on .quiz > [data-unit].vz-cur, html.quiz-on .is-answered .explain { animation: none }
+  .q-opt, .q-meter i, .vz-pips li { transition: none }
+}

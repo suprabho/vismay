@@ -29,7 +29,7 @@ import { buildLeagueEspnContext } from '@/lib/espnLeagueFallback'
  *
  *   { app, format?, tone?, style?, fixtureIds?, sessionKeys?, drivers?, gameIds?, tripSlug?, day?, prompt?, spinId? }
  *
- * `format` is the story format (scroll, the default, or book, board, deck, collage, recap);
+ * `format` is the story format (scroll, the default, or book, board, deck, collage, quiz, recap);
  * `tone` is the story's voice (straight, the default, or humorous);
  * `style` is the randomizer's pick, an Asset Studio style or the editor's own
  * edit (`paletteFrom.kind: 'custom'`, validated like an Asset Studio style);
