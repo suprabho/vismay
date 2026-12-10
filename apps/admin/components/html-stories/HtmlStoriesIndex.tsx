@@ -1,7 +1,5 @@
 import Link from 'next/link'
-import { ArrowSquareOut } from '@phosphor-icons/react/dist/ssr'
 import { HTML_STORY_APP_META, type HtmlStoryApp } from '@vismay/html-stories/apps'
-import { HTML_STORY_FORMAT_META } from '@vismay/html-stories/formats'
 import { listHtmlStoriesForAdmin, type HtmlStorySummary } from '@vismay/html-stories/htmlStories'
 import { loadEntityStyles, loadStoryStylePool } from '@vismay/html-stories/storyStyles'
 import type { EntityStyleOption, StylePool } from '@vismay/html-stories/styles'
@@ -9,6 +7,7 @@ import { htmlStoriesBasePath, htmlStorySiteUrl } from '@/lib/htmlStoryApps'
 import { getAdminUser } from '@/lib/adminAuth'
 import { canStory, roleFor, storyViewReach } from '@vismay/content-source/accessRoles'
 import { BriefGenerator } from './BriefGenerator'
+import { HtmlStoriesList } from './HtmlStoriesList'
 
 /**
  * The HTML stories tab for one hosting app (packages/html-stories, migration
@@ -165,40 +164,20 @@ export async function HtmlStoriesIndex({ app }: { app: HtmlStoryApp }) {
         <p className="px-4 py-10 text-sm text-neutral-500">No HTML stories yet.</p>
       )}
 
-      <ul className="divide-y divide-white/5">
-        {stories.map((s) => (
-          <li key={s.slug} className="flex items-center gap-3 px-4 hover:bg-white/[0.025] transition-colors">
-            <Link href={`${basePath}/${s.slug}`} className="min-w-0 flex-1 flex flex-col py-4">
-              <div className="font-medium truncate">
-                {s.title}
-                {s.status !== 'published' && (
-                  <span className="ml-2 text-[10px] uppercase tracking-wider text-amber-400/80">{s.status}</span>
-                )}
-                {s.format !== 'scroll' && (
-                  <span className="ml-2 text-[10px] uppercase tracking-wider text-sky-300/80">
-                    {HTML_STORY_FORMAT_META[s.format].label}
-                  </span>
-                )}
-              </div>
-              <div className="text-xs text-neutral-500 truncate mt-0.5">
-                {s.slug}
-                {s.source ? ` · ${s.source}` : ''} · updated {new Date(s.updatedAt).toLocaleString()}
-              </div>
-            </Link>
-            {s.status === 'published' && (
-              <a
-                href={`${siteUrl}/s/${s.slug}`}
-                target="_blank"
-                rel="noreferrer"
-                className="shrink-0 text-neutral-400 hover:text-white p-2"
-                aria-label="Open live story"
-              >
-                <ArrowSquareOut size={16} />
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
+      <HtmlStoriesList
+        stories={stories.map((s) => ({
+          slug: s.slug,
+          title: s.title,
+          description: s.description,
+          status: s.status,
+          source: s.source,
+          format: s.format,
+          category: s.category,
+          updatedAt: s.updatedAt,
+        }))}
+        basePath={basePath}
+        siteUrl={siteUrl}
+      />
     </div>
   )
 }
