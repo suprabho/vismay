@@ -1,9 +1,32 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import Link from 'next/link'
-import { MagnifyingGlass } from '@phosphor-icons/react'
-import VizmayaLogo from '@/components/VizmayaLogo'
+import {
+  Article,
+  ArrowRight,
+  ArrowUpRight,
+  Atom,
+  Bank,
+  BookOpen,
+  Cards,
+  CastleTurret,
+  ClockCounterClockwise,
+  Cpu,
+  Crown,
+  Images,
+  ListChecks,
+  MagnifyingGlass,
+  Mountains,
+  Presentation,
+  Question,
+  Rows,
+  Shapes,
+  SquaresFour,
+  Stack,
+  Users,
+  type IconProps,
+} from '@phosphor-icons/react'
 
 export interface ArchiveStory {
   slug: string
@@ -17,20 +40,9 @@ export interface ArchiveStory {
   format?: string
   /** The story's category id (@vismay/html-stories/categories), for the filter. */
   category?: string
+  /** A cover image; viz-engine stories without one fall back to their OG card. */
+  thumbnail?: string
 }
-
-/** Lowercase, accents stripped, so "cafe" finds "Café". */
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-}
-
-/** Every word of the query must appear somewhere in the story's text. */
-function matches(haystack: string, terms: string[]): boolean {
-  return terms.every((t) => haystack.includes(t))
-}
-
-const formatDate = (date: string) =>
-  new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
 export interface ArchiveCategory {
   id: string
@@ -38,116 +50,203 @@ export interface ArchiveCategory {
   count: number
 }
 
-const css = `
-*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
-.vz{
-  --teal:#057A6E;--pink:#E84D7A;--blue:#2B4ACF;
-  --ink:#0C0C10;--cream:#F4F1EC;--muted:#4A4742;--line:rgba(12,12,16,.1);
-  --ff-d:'Fraunces',Georgia,serif;
-  --ff-m:'JetBrains Mono',ui-monospace,monospace;
-  background:var(--cream);color:var(--ink);font-family:var(--ff-m);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.75;min-height:100vh;
+export type ArchiveView = 'list' | 'grid'
+
+type Icon = ComponentType<IconProps>
+
+/** A scrolling page is listed as a "Read". */
+const READ = 'Read'
+
+/** Each desk's colour on the dark ground, and its icon. */
+const DESKS: Record<string, { color: string; tint: string; Icon: Icon }> = {
+  economy: { color: '#2DD4BF', tint: '#10302E', Icon: Bank },
+  'ai-tech': { color: '#9AA8FF', tint: '#1C2240', Icon: Cpu },
+  history: { color: '#E8BC45', tint: '#2E2510', Icon: CastleTurret },
+  society: { color: '#E08FD0', tint: '#2E1A2B', Icon: Users },
+  politics: { color: '#F07A52', tint: '#33190F', Icon: Crown },
+  science: { color: '#B5D16A', tint: '#232A12', Icon: Atom },
 }
-.vz ::selection{background:var(--teal);color:var(--ink)}
-.vz a{text-decoration:none;transition:opacity .3s,color .3s}.vz a:hover{opacity:.7}
-.vz button{cursor:pointer;transition:opacity .3s}.vz button:hover{opacity:.85}
-.vz em{font-style:italic}
+const UNFILED = { color: '#5A6A70', tint: '#1A202B', Icon: Question }
+const desk = (id?: string) => (id && DESKS[id]) || UNFILED
 
-.vz .rv{opacity:0;transform:translateY(16px);transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1)}
-.vz .rv.v{opacity:1;transform:translateY(0)}
-.vz .rv[data-d="1"]{transition-delay:.08s}.vz .rv[data-d="2"]{transition-delay:.16s}
-
-.vz .nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;justify-content:space-between;align-items:center;padding:18px clamp(24px,5vw,56px);background:transparent;transition:background .4s,border-color .4s,backdrop-filter .4s;border-bottom:1px solid transparent}
-.vz .nav.scrolled{background:rgba(244,241,236,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.vz .nav-logo{cursor:pointer;display:flex;align-items:center;background:none;border:none;padding:0}
-.vz .nav-r{display:flex;gap:28px;align-items:center}
-.vz .nav-link{font-family:var(--ff-m);font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--ink);opacity:.55}
-.vz .nav-cta{font-family:var(--ff-m);font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--cream)!important;background:var(--ink);padding:10px 18px;border-radius:2px;opacity:1!important}
-
-.vz .kicker{font-family:var(--ff-m);font-size:10.5px;letter-spacing:2.4px;text-transform:uppercase;color:var(--teal);display:inline-flex;align-items:center;gap:10px}
-.vz .kicker::before{content:'';display:inline-block;width:20px;height:1px;background:var(--teal)}
-.vz h1,.vz h2{font-family:var(--ff-d);font-weight:500;font-style:normal;letter-spacing:-.015em;color:var(--ink);line-height:1.1;margin:0}
-
-.vz .head{padding:140px clamp(24px,5vw,56px) 60px;border-bottom:1px solid var(--line)}
-.vz .head-inner{max-width:1180px;margin:0 auto}
-.vz .head h1{font-size:clamp(40px,6vw,76px);line-height:1.04;letter-spacing:-.025em;margin:24px 0 24px;max-width:18ch}
-.vz .head h1 em{font-family:var(--ff-d);font-style:italic;font-weight:400}
-.vz .head-deck{font-family:var(--ff-m);font-size:13.5px;line-height:1.85;color:var(--muted);max-width:58ch}
-.vz .head-meta{margin-top:36px;font-family:var(--ff-m);font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);opacity:.7}
-
-
-.vz .filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
-.vz .filter{font-family:var(--ff-m);font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 14px;display:inline-flex;gap:8px;align-items:center}
-.vz .filter:hover{opacity:1;border-color:var(--teal)}
-.vz .filter .n{color:var(--muted);opacity:.7}
-.vz .filter.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
-.vz .filter.on .n{color:var(--cream)}
-
-.vz .search{margin-top:28px;display:flex;align-items:center;gap:12px;max-width:560px;border-bottom:1px solid var(--ink);padding:6px 0}
-.vz .search svg{flex:none;opacity:.55}
-.vz .search input{flex:1;min-width:0;background:none;border:none;outline:none;font-family:var(--ff-m);font-size:14px;letter-spacing:.2px;color:var(--ink);padding:6px 0}
-.vz .search input::placeholder{color:var(--muted);opacity:.6}
-.vz .search input::-webkit-search-cancel-button{display:none}
-.vz .search .clear{background:none;border:none;font-family:var(--ff-m);font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);padding:4px 0}
-.vz .search kbd{font-family:var(--ff-m);font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 6px;opacity:.8}
-.vz .empty{padding:64px 0;font-family:var(--ff-m);font-size:13.5px;color:var(--muted)}
-.vz .empty button{background:none;border:none;font:inherit;color:var(--teal);text-decoration:underline;text-underline-offset:3px;padding:0}
-
-.vz .list{padding:32px clamp(24px,5vw,56px) 120px}
-.vz .list-inner{max-width:1180px;margin:0 auto}
-.vz .row{display:grid;grid-template-columns:140px 1fr 120px;gap:clamp(20px,4vw,56px);align-items:baseline;padding:32px 0;border-bottom:1px solid var(--line);color:var(--ink)}
-.vz .row:hover{opacity:1}
-.vz .row:hover h2{color:var(--teal)}
-.vz .row:hover .arrow{opacity:1;transform:translateX(4px)}
-.vz .row-num{font-family:var(--ff-m);font-size:10.5px;letter-spacing:2px;color:var(--teal);text-transform:uppercase}
-.vz .row-num .date{display:block;color:var(--muted);margin-top:6px;letter-spacing:1.6px}
-.vz .row-body h2{font-family:var(--ff-d);font-style:italic;font-weight:400;font-size:clamp(24px,3vw,34px);line-height:1.18;margin:0 0 8px;transition:color .3s}
-.vz .row-body p{font-family:var(--ff-m);font-size:13.5px;line-height:1.7;color:var(--muted);max-width:60ch}
-.vz .row-body .byline{margin-top:10px;font-family:var(--ff-m);font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);opacity:.7}
-.vz .arrow{font-family:var(--ff-m);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--teal);text-align:right;opacity:.55;transition:opacity .3s,transform .3s}
-
-.vz footer{background:var(--ink);padding:32px clamp(24px,5vw,56px);border-top:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
-.vz footer .mark{font-family:var(--ff-d);font-size:14px;font-style:italic;color:rgba(244,241,236,.4)}
-.vz footer .links{display:flex;gap:24px}
-.vz footer .links a{font-family:var(--ff-m);font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:rgba(244,241,236,.3)}
-
-@media(max-width:720px){
-  .vz .row{grid-template-columns:1fr;gap:14px}
-  .vz .arrow{text-align:left;opacity:.7}
-  .vz .nav-link{display:none}
+const FORMAT_ICONS: Record<string, Icon> = {
+  [READ]: Article,
+  Deck: Presentation,
+  Board: Cards,
+  Book: BookOpen,
+  Collage: Images,
+  Quiz: ListChecks,
+  Recap: ClockCounterClockwise,
+  Diorama: Mountains,
 }
-`
+const FORMAT_ORDER = [READ, 'Deck', 'Board', 'Book', 'Collage', 'Quiz', 'Recap', 'Diorama']
+function FormatIcon({ of, ...props }: Omit<IconProps, 'format'> & { of: string | null }) {
+  const I = of ? (FORMAT_ICONS[of] ?? Article) : Shapes
+  return <I weight="duotone" aria-hidden="true" {...props} />
+}
+
+/** Archive pages show this many stories, then "Load older stories" adds as many again. */
+const PAGE = 48
+/** The latest edition: the newest story and the three after it. */
+const LEAD = 4
+
+/** Lowercase, accents stripped, so "cafe" finds "Café". */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+}
+
+/** Every word of the query must appear somewhere in the story's text. */
+function matches(haystack: string, terms: string[]): boolean {
+  return terms.every((t) => haystack.includes(t))
+}
+
+// UTC throughout, so the server's render and the browser's agree on the day.
+const dayKey = (date: string) => new Date(date).toISOString().slice(0, 10)
+const formatDate = (date: string) =>
+  new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+const formatShort = (date: string) =>
+  new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+/** "Dec 8" this year, "Dec 8, 2025" before it. */
+const formatGroup = (date: string) =>
+  new Date(date).getUTCFullYear() === new Date().getUTCFullYear() ? formatShort(date) : formatDate(date)
+
+const mono = 'font-[family-name:var(--font-jetbrains-mono)]'
+const serif = 'font-[family-name:var(--font-fraunces)]'
+const sans = 'font-[family-name:var(--font-inter)]'
+
+interface Entry {
+  story: ArchiveStory
+  /** Its number in the whole archive, kept while filtering. */
+  n: string
+  format: string
+  text: string
+}
+
+/** A story's link: HTML stories are plain pages, viz-engine ones Next routes. */
+function StoryLink({ story, className, children }: { story: ArchiveStory; className?: string; children: React.ReactNode }) {
+  if (story.href)
+    return (
+      <a href={story.href} className={className}>
+        {children}
+      </a>
+    )
+  return (
+    <Link href={`/story/${story.slug}`} className={className}>
+      {children}
+    </Link>
+  )
+}
+
+function thumbFor(s: ArchiveStory): string | undefined {
+  return s.thumbnail ?? (s.href ? undefined : `/story/${s.slug}/opengraph-image`)
+}
+
+/** The cover, or a tile in the desk's colours when there is none. */
+function Thumb({ story, className = '' }: { story: ArchiveStory; className?: string }) {
+  const src = thumbFor(story)
+  const d = desk(story.category)
+  if (src)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className={`block aspect-[40/21] object-cover bg-[#1A202B] border border-[#1A202B] ${className}`}
+      />
+    )
+  return (
+    <div
+      aria-hidden="true"
+      className={`grid aspect-[40/21] place-items-center border border-[#1A202B] ${className}`}
+      style={{ background: d.tint, color: d.color }}
+    >
+      <d.Icon size={32} weight="duotone" />
+    </div>
+  )
+}
+
+function DeskLabel({ story, labels, size = 14 }: { story: ArchiveStory; labels: Map<string, string>; size?: number }) {
+  const d = desk(story.category)
+  return (
+    <span className="inline-flex items-center gap-1.5" style={{ color: d.color }}>
+      <d.Icon size={size} weight="duotone" aria-hidden="true" />
+      {(story.category && labels.get(story.category)) || 'Unfiled'}
+    </span>
+  )
+}
 
 export default function AllStoriesClient({
   stories,
-  total = stories.length,
   categories = [],
-  category = null,
+  initialCategory = null,
+  initialFormat = null,
+  initialQuery = '',
+  initialView = 'list',
 }: {
+  /** The whole archive, newest first. */
   stories: ArchiveStory[]
-  /** How many stories the whole archive has (stories may be one category of it). */
-  total?: number
   categories?: ArchiveCategory[]
-  /** The category shown, or null for all. */
-  category?: string | null
+  initialCategory?: string | null
+  initialFormat?: string | null
+  initialQuery?: string
+  initialView?: ArchiveView
 }) {
-  const shown = categories.find((c) => c.id === category)
-  const [query, setQuery] = useState('')
+  const [query, setQueryState] = useState(initialQuery)
+  const [category, setCategoryState] = useState<string | null>(initialCategory)
+  const [format, setFormatState] = useState<string | null>(initialFormat)
+  const [view, setViewState] = useState<ArchiveView>(initialView)
+  const [limit, setLimit] = useState(PAGE)
+  // A new filter starts from the first page again.
+  const fresh =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      set(v)
+      setLimit(PAGE)
+    }
+  const setQuery = fresh(setQueryState)
+  const setCategory = fresh(setCategoryState)
+  const setFormat = fresh(setFormatState)
+  const setView = fresh(setViewState)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  // Start from ?q= so a search can be shared or kept across a category switch.
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('q')
-    if (q) setQuery(q)
-  }, [])
+  const labels = useMemo(() => new Map(categories.map((c) => [c.id, c.label])), [categories])
+  const shownCategory = categories.find((c) => c.id === category)
 
-  // Keep ?q= in the address bar without a navigation.
+  const entries: Entry[] = useMemo(
+    () =>
+      stories.map((s, i) => {
+        const f = s.format ?? READ
+        return {
+          story: s,
+          n: String(i + 1).padStart(2, '0'),
+          format: f,
+          text: fold(
+            [s.title, s.subtitle, s.byline, f, s.category && labels.get(s.category), formatDate(s.date)]
+              .filter(Boolean)
+              .join(' \n ')
+          ),
+        }
+      }),
+    [stories, labels]
+  )
+
+  const formats = useMemo(() => {
+    const present = new Set(entries.map((e) => e.format))
+    return [...FORMAT_ORDER.filter((f) => present.has(f)), ...[...present].filter((f) => !FORMAT_ORDER.includes(f))]
+  }, [entries])
+
+  // Keep the filters in the address bar without a navigation, so a view can be shared.
   useEffect(() => {
     const url = new URL(window.location.href)
-    const q = query.trim()
-    if (q) url.searchParams.set('q', q)
-    else url.searchParams.delete('q')
+    const set = (k: string, v: string | null | undefined) => (v ? url.searchParams.set(k, v) : url.searchParams.delete(k))
+    set('q', query.trim())
+    set('category', category)
+    set('format', format)
+    set('view', view === 'grid' ? 'grid' : null)
     if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
-  }, [query])
+  }, [query, category, format, view])
 
   // "/" focuses the search, Escape clears it.
   useEffect(() => {
@@ -162,111 +261,138 @@ export default function AllStoriesClient({
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const labels = useMemo(() => new Map(categories.map((c) => [c.id, c.label])), [categories])
-  // Numbered in the full list so a story keeps its number while searching.
-  const indexed = useMemo(
-    () =>
-      stories.map((s, i) => ({
-        story: s,
-        n: i + 1,
-        text: fold(
-          [s.title, s.subtitle, s.byline, s.format, s.category && labels.get(s.category), formatDate(s.date)]
-            .filter(Boolean)
-            .join(' \n ')
-        ),
-      })),
-    [stories, labels]
-  )
   const terms = fold(query).split(/\s+/).filter(Boolean)
-  const results = terms.length ? indexed.filter((r) => matches(r.text, terms)) : indexed
-  const qs = query.trim() ? `q=${encodeURIComponent(query.trim())}` : ''
+  const filtering = terms.length > 0 || category !== null || format !== null
+  const results = entries.filter(
+    (e) =>
+      (!category || e.story.category === category) &&
+      (!format || e.format === format) &&
+      (!terms.length || matches(e.text, terms))
+  )
 
-  useEffect(() => {
-    const nav = document.getElementById('nav')
-    const onScroll = () => nav?.classList.toggle('scrolled', window.scrollY > 60)
-    window.addEventListener('scroll', onScroll)
+  const showLead = !filtering && view === 'list' && entries.length > LEAD
+  const lead = showLead ? entries.slice(0, LEAD) : []
+  const rest = showLead ? results.slice(LEAD) : results
+  const page = rest.slice(0, limit)
+  const shown = page.length + lead.length
 
-    // threshold:0 (any pixel) rather than a ratio — a tall list element can
-    // never satisfy a 0.12 ratio once it exceeds ~8× the viewport height,
-    // which would leave it stuck at opacity:0 but still clickable.
-    const obs = new IntersectionObserver(
-      (es) => es.forEach((e) => { if (e.isIntersecting) e.target.classList.add('v') }),
-      { threshold: 0, rootMargin: '0px 0px -64px 0px' }
-    )
-    document.querySelectorAll('.rv').forEach((el) => obs.observe(el))
-
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      obs.disconnect()
+  const groups: { key: string; label: string; items: Entry[] }[] = []
+  for (const e of page) {
+    const key = dayKey(e.story.date)
+    let g = groups[groups.length - 1]
+    if (!g || g.key !== key) {
+      g = { key, label: formatGroup(e.story.date), items: [] }
+      groups.push(g)
     }
-  }, [])
+    g.items.push(e)
+  }
+
+  const total = shownCategory ? shownCategory.count : stories.length
+  const unfiled = stories.length - categories.reduce((n, c) => n + c.count, 0)
+  const deskBar = [
+    ...categories.map((c) => ({ id: c.id, label: c.label, count: c.count, ...desk(c.id) })),
+    ...(unfiled > 0 ? [{ id: 'unfiled', label: 'Unfiled', count: unfiled, ...UNFILED }] : []),
+  ]
+  const newest = stories[0]
+  const leadDay = lead[0] && dayKey(lead[0].story.date)
+  const filedOnLeadDay = leadDay ? entries.filter((e) => dayKey(e.story.date) === leadDay).length : 0
+  const isToday = leadDay === new Date().toISOString().slice(0, 10)
+
+  const reset = () => {
+    setQuery('')
+    setCategory(null)
+    setFormat(null)
+  }
+
+  const pill = (on: boolean) =>
+    on ? 'bg-[#EBEEF7] text-[#0A0E14] border-[#EBEEF7]' : 'bg-transparent text-[#EBEEF7] border-[#3A4250] hover:border-[#EBEEF7]'
 
   return (
-    <div className="vz">
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      <link
-        href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=JetBrains+Mono:wght@400;500;600&display=swap"
-        rel="stylesheet"
-      />
-      <style dangerouslySetInnerHTML={{ __html: css }} />
-
-      <nav className="nav" id="nav">
-        <Link className="nav-logo" href="/" aria-label="Vizmaya Labs">
-          <VizmayaLogo
-            className="w-[180px] h-[44px]"
-            palette={{
-              text: '#111111',
-              teal: '#00E6D9',
-              accent: '#FC3692',
-              accent2: '#004CFF',
-              surface: '#FFFFFF',
-              muted: '#1D1D1D',
-              line: '#111111',
-            }}
-          />
-        </Link>
-        <div className="nav-r">
-          <Link className="nav-link" href="/">Work</Link>
-          <Link className="nav-link" href="/about">About</Link>
-          <a className="nav-cta" href="https://theasymmetryletter.substack.com" target="_blank" rel="noreferrer">Subscribe</a>
+    <div className={`${sans} min-h-screen bg-[#0A0E14] text-[#EBEEF7] antialiased selection:bg-[#22D3EE] selection:text-[#0A0E14]`}>
+      <header className="border-b border-[#232A36]">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-[18px]">
+          <Link href="/" className={`${serif} text-2xl italic tracking-[-0.01em] text-[#EBEEF7] hover:text-[#22D3EE]`}>
+            vizmaya
+          </Link>
+          <nav aria-label="Main" className={`${mono} flex items-center gap-7 text-xs uppercase tracking-[0.08em]`}>
+            <Link href="/stories" aria-current="page" className="border-b border-[#22D3EE] pb-0.5 text-[#22D3EE]">
+              Stories
+            </Link>
+            <Link href="/" className="hidden text-[#EBEEF7] hover:text-[#22D3EE] sm:inline">
+              Work
+            </Link>
+            <Link href="/about" className="hidden text-[#EBEEF7] hover:text-[#22D3EE] sm:inline">
+              About
+            </Link>
+            <a
+              href="https://theasymmetryletter.substack.com"
+              target="_blank"
+              rel="noreferrer"
+              className="bg-[#EBEEF7] px-4 py-3 text-[#0A0E14] hover:bg-[#22D3EE]"
+            >
+              Subscribe
+            </a>
+          </nav>
         </div>
-      </nav>
+      </header>
 
-      <section className="head">
-        <div className="head-inner">
-          <div className="rv kicker">Archive</div>
-          <h1 className="rv" data-d="1">
-            All stories.<br /><em>Every piece, in one place.</em>
+      <section className="mx-auto flex max-w-[1200px] flex-wrap items-end gap-12 px-6 pb-10 pt-14">
+        <div className="min-w-0 flex-[999_1_520px]">
+          <p className={`${mono} mb-4 text-xs uppercase tracking-[0.12em] text-[#22D3EE]`}>The archive</p>
+          <h1
+            className={`${serif} m-0 text-[44px] font-normal leading-[1.02] tracking-[-0.02em] text-[#F6EEDB] sm:text-[64px]`}
+          >
+            Every piece, <em>in one place.</em>
           </h1>
-          <p className="rv head-deck" data-d="2">
-            The full catalogue of scrollytelling pieces, visual essays, and data reports from Vizmaya Labs — geopolitics, technology, demographics, and the slow variables that explain the fast headlines.
+          <p className="mt-5 max-w-[560px] text-[17px] leading-[1.55] text-[#ABB1BE]">
+            Scrollytelling pieces, visual essays and data reports on geopolitics, technology, demographics and the slow
+            variables underneath the news.
           </p>
-          <div className="rv head-meta" data-d="2">
-            {terms.length ? `${results.length} of ` : ''}
-            {stories.length} {stories.length === 1 ? 'story' : 'stories'}
-            {shown ? ` in ${shown.label}` : ''}
-            {terms.length ? ` matching \u201c${query.trim()}\u201d` : ''}
+        </div>
+        <dl className="m-0 grid flex-[1_1_340px] grid-cols-2 border-t border-[#3A4250]">
+          {[
+            ['Stories', String(stories.length)],
+            ['Desks', String(categories.length)],
+            ['Formats', String(formats.length)],
+            ['Last filed', newest ? formatShort(newest.date) : '—'],
+          ].map(([k, v], i) => (
+            <div
+              key={k}
+              className={`py-4 ${i % 2 ? 'border-l border-[#232A36] pl-4' : 'pr-4'} ${i < 2 ? 'border-b border-[#232A36]' : ''}`}
+            >
+              <dt className={`${mono} text-[11px] uppercase tracking-[0.1em] text-[#ABB1BE]`}>{k}</dt>
+              <dd className={`${serif} mt-1.5 text-[40px] leading-none`}>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {deskBar.length > 0 && (
+        <section aria-label="Stories by desk" className="mx-auto max-w-[1200px] px-6 pb-10">
+          <div className="flex h-3.5 gap-0.5" aria-hidden="true">
+            {deskBar.map((d) => (
+              <div key={d.id} style={{ flex: `${d.count} 1 0`, background: d.color }} />
+            ))}
           </div>
-          {categories.length > 0 && (
-            <nav className="rv filters" data-d="2" aria-label="Filter by category">
-              <Link className={`filter${shown ? '' : ' on'}`} href={qs ? `/stories?${qs}` : '/stories'} aria-current={shown ? undefined : 'page'}>
-                All <span className="n">{total}</span>
-              </Link>
-              {categories.map((c) => (
-                <Link
-                  key={c.id}
-                  className={`filter${c.id === category ? ' on' : ''}`}
-                  href={`/stories?category=${c.id}${qs ? `&${qs}` : ''}`}
-                  aria-current={c.id === category ? 'page' : undefined}
-                >
-                  {c.label} <span className="n">{c.count}</span>
-                </Link>
-              ))}
-            </nav>
-          )}
-          <form className="rv search" data-d="2" role="search" onSubmit={(e) => e.preventDefault()}>
-            <MagnifyingGlass size={16} aria-hidden="true" />
+          <div className={`${mono} mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#ABB1BE]`}>
+            {deskBar.map((d) => (
+              <span key={d.id} className="inline-flex items-center gap-2">
+                <d.Icon size={16} weight="duotone" style={{ color: d.color }} aria-hidden="true" />
+                {d.label} · {d.count}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="z-10 border-y md:sticky md:top-0 border-b-[#232A36] border-t-[#3A4250] bg-[#0A0E14]">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-5 gap-y-3 px-6 py-3.5">
+          <form
+            role="search"
+            onSubmit={(e) => e.preventDefault()}
+            className="flex h-11 flex-[1_1_240px] items-center gap-2.5 border border-[#232A36] bg-[#111826] px-3.5 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#22D3EE]"
+          >
+            <MagnifyingGlass size={18} weight="bold" className="flex-none text-[#ABB1BE]" aria-hidden="true" />
             <input
               ref={inputRef}
               type="search"
@@ -275,64 +401,337 @@ export default function AllStoriesClient({
               onKeyDown={(e) => {
                 if (e.key === 'Escape') setQuery('')
               }}
-              placeholder={shown ? `Search ${shown.label}` : 'Search stories'}
+              placeholder={shownCategory ? `Search ${shownCategory.label}` : `Search ${stories.length} stories`}
               aria-label="Search stories"
               autoComplete="off"
               spellCheck={false}
+              className="h-10 min-w-0 flex-1 border-0 bg-transparent text-sm text-[#EBEEF7] outline-none placeholder:text-[#8B98A5] [&::-webkit-search-cancel-button]:hidden"
             />
             {query ? (
-              <button type="button" className="clear" onClick={() => { setQuery(''); inputRef.current?.focus() }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('')
+                  inputRef.current?.focus()
+                }}
+                className={`${mono} cursor-pointer text-[11px] uppercase tracking-[0.1em] text-[#ABB1BE] hover:text-[#22D3EE]`}
+              >
                 Clear
               </button>
             ) : (
-              <kbd aria-hidden="true">/</kbd>
+              <kbd aria-hidden="true" className={`${mono} border border-[#3A4250] px-1.5 text-[11px] text-[#8B98A5]`}>
+                /
+              </kbd>
             )}
           </form>
-        </div>
-      </section>
 
-      <section className="list">
-        <div className="list-inner">
-          {terms.length > 0 && results.length === 0 && (
-            <p className="empty">
-              Nothing matches &ldquo;{query.trim()}&rdquo;{shown ? ` in ${shown.label}` : ''}.{' '}
-              {shown ? (
-                <Link href={`/stories?${qs}`}>Search every story</Link>
-              ) : (
-                <button type="button" onClick={() => setQuery('')}>Clear the search</button>
-              )}
-            </p>
+          {formats.length > 1 && (
+            <div role="group" aria-label="Format" className="flex flex-wrap gap-1">
+              {[null, ...formats].map((f) => {
+                return (
+                  <button
+                    key={f ?? 'all'}
+                    type="button"
+                    aria-pressed={format === f}
+                    onClick={() => setFormat(f)}
+                    className={`${mono} inline-flex h-11 cursor-pointer items-center gap-1.5 border px-3 text-xs tracking-[0.04em] ${pill(format === f)}`}
+                  >
+                    <FormatIcon of={f} size={16} />
+                    {f ?? 'All'}
+                  </button>
+                )
+              })}
+            </div>
           )}
-          {results.map(({ story: s, n }) => {
-            const Row = s.href ? 'a' : Link
-            return (
-            <Row key={s.href ?? s.slug} href={s.href ?? `/story/${s.slug}`} className="row">
-              <div className="row-num">
-                #{String(n).padStart(2, '0')}
-                <span className="date">{formatDate(s.date)}</span>
-              </div>
-              <div className="row-body">
-                <h2>{s.title}</h2>
-                <p>{s.subtitle}</p>
-                {(s.format || s.byline) && <div className="byline">{[s.format, s.byline].filter(Boolean).join(' · ')}</div>}
-              </div>
-              <div className="arrow">Read →</div>
-            </Row>
-            )
-          })}
-        </div>
-      </section>
 
-      <footer>
-        <div>
-          <span className="mark">Vizmaya Labs</span>
+          <div role="group" aria-label="View" className="flex border border-[#232A36]">
+            {(
+              [
+                ['list', 'List view', Rows],
+                ['grid', 'Grid view', SquaresFour],
+              ] as const
+            ).map(([v, label, VIcon]) => (
+              <button
+                key={v}
+                type="button"
+                aria-label={label}
+                aria-pressed={view === v}
+                onClick={() => setView(v)}
+                className={`grid h-[42px] w-11 cursor-pointer place-items-center ${
+                  view === v ? 'bg-[#EBEEF7] text-[#0A0E14]' : 'bg-[#111826] text-[#EBEEF7] hover:text-[#22D3EE]'
+                }`}
+              >
+                <VIcon size={18} weight="bold" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="links">
-          <a href="https://theasymmetryletter.substack.com" target="_blank" rel="noreferrer">Newsletter</a>
-          <a href="https://linkedin.com/company/vizmaya-labs" target="_blank" rel="noreferrer">LinkedIn</a>
-          <a href="https://instagram.com/vizzmaya" target="_blank" rel="noreferrer">Instagram</a>
+
+        {categories.length > 0 && (
+          <div
+            role="group"
+            aria-label="Desk"
+            className="hide-scrollbar mx-auto flex max-w-[1200px] gap-2 overflow-x-auto px-6 pb-3.5"
+          >
+            {[{ id: null, label: 'All desks', count: stories.length }, ...categories].map((c) => {
+              const DIcon = c.id ? desk(c.id).Icon : Stack
+              const on = category === c.id
+              return (
+                <button
+                  key={c.id ?? 'all'}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setCategory(c.id)}
+                  className={`inline-flex h-9 flex-none cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium ${pill(on)}`}
+                >
+                  <DIcon size={16} weight="duotone" aria-hidden="true" style={on || !c.id ? undefined : { color: desk(c.id).color }} />
+                  {c.label} <span className={`${mono} text-[11px] opacity-70`}>{c.count}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      <main className="mx-auto max-w-[1200px] px-6 pb-16 pt-10">
+        {showLead && (
+          <section aria-labelledby="latest" className="mb-14">
+            <div className="mb-6 flex items-baseline justify-between gap-4 border-b border-[#3A4250] pb-2.5">
+              <h2 id="latest" className={`${mono} m-0 text-xs font-medium uppercase tracking-[0.12em]`}>
+                Latest edition · {formatDate(lead[0].story.date)}
+              </h2>
+              <span className={`${mono} text-xs text-[#ABB1BE]`}>
+                {filedOnLeadDay} {filedOnLeadDay === 1 ? 'story' : 'stories'} filed {isToday ? 'today' : 'that day'}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-8">
+              <StoryLink story={lead[0].story} className="group flex min-w-0 flex-[999_1_520px] flex-col gap-[18px] text-[#EBEEF7]">
+                <LeadCover entry={lead[0]} labels={labels} />
+                <div>
+                  <h3
+                    className={`${serif} m-0 text-[28px] font-normal italic leading-[1.12] tracking-[-0.01em] decoration-1 underline-offset-4 group-hover:underline sm:text-[34px]`}
+                  >
+                    {lead[0].story.title}
+                  </h3>
+                  {lead[0].story.subtitle && (
+                    <p className="mt-3 max-w-[620px] text-base leading-[1.55] text-[#ABB1BE]">{lead[0].story.subtitle}</p>
+                  )}
+                </div>
+              </StoryLink>
+              <div className="flex flex-[1_1_320px] flex-col">
+                {lead.slice(1).map((e) => {
+                  return (
+                    <StoryLink
+                      key={e.story.href ?? e.story.slug}
+                      story={e.story}
+                      className="group flex gap-4 border-b border-[#232A36] py-[18px] text-[#EBEEF7]"
+                    >
+                      <Thumb story={e.story} className="w-[152px] flex-none" />
+                      <div className="min-w-0">
+                        <div
+                          className={`${mono} flex items-center gap-1.5 text-[11px] uppercase tracking-[0.08em]`}
+                          style={{ color: desk(e.story.category).color }}
+                        >
+                          <FormatIcon of={e.format} size={14} />#{e.n} · {e.format}
+                        </div>
+                        <h3
+                          className={`${serif} mt-1.5 text-xl font-normal leading-[1.2] decoration-1 underline-offset-4 group-hover:underline`}
+                        >
+                          {e.story.title}
+                        </h3>
+                      </div>
+                    </StoryLink>
+                  )
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <div className="flex items-baseline justify-between gap-4 border-b border-[#3A4250] pb-2.5">
+          <h2 className={`${mono} m-0 text-xs font-medium uppercase tracking-[0.12em]`}>
+            {filtering ? 'Results' : showLead ? 'Earlier' : 'All stories'}
+            {shownCategory ? ` · ${shownCategory.label}` : ''}
+            {terms.length ? ` · “${query.trim()}”` : ''}
+          </h2>
+          <span className={`${mono} text-xs text-[#ABB1BE]`}>
+            Showing {shown} of {filtering ? results.length : total}
+          </span>
+        </div>
+
+        {results.length === 0 && (
+          <div className="py-[72px] text-center">
+            <p className={`${serif} m-0 text-[28px] italic`}>Nothing filed under that yet.</p>
+            <button
+              type="button"
+              onClick={reset}
+              className={`${mono} mt-4 h-11 cursor-pointer border border-[#3A4250] bg-transparent px-[18px] text-xs uppercase tracking-[0.08em] text-[#EBEEF7] hover:border-[#22D3EE] hover:text-[#22D3EE]`}
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
+
+        {view === 'list' &&
+          groups.map((g) => (
+            <section key={g.key} className="flex flex-wrap gap-x-8 border-b border-[#232A36]">
+              <h3
+                className={`${mono} m-0 flex-[0_0_140px] pt-6 text-xs font-medium uppercase tracking-[0.08em] text-[#ABB1BE]`}
+              >
+                {g.label}
+              </h3>
+              <div className="min-w-0 flex-[999_1_560px]">
+                {g.items.map((e, i) => {
+                  return (
+                    <StoryLink
+                      key={e.story.href ?? e.story.slug}
+                      story={e.story}
+                      className={`group flex items-start gap-5 py-[22px] text-[#EBEEF7] ${i ? 'border-t border-[#1A202B]' : ''}`}
+                    >
+                      <Thumb story={e.story} className="hidden w-[200px] flex-none sm:block" />
+                      <div className="min-w-0 flex-1">
+                        <div className={`${mono} flex flex-wrap gap-x-3.5 gap-y-1.5 text-[11px] uppercase tracking-[0.08em]`}>
+                          <DeskLabel story={e.story} labels={labels} />
+                          <span className="inline-flex items-center gap-1.5 text-[#ABB1BE]">
+                            #{e.n} · <FormatIcon of={e.format} size={13} />
+                            {e.format}
+                          </span>
+                        </div>
+                        <h4
+                          className={`${serif} mt-1.5 text-2xl font-normal leading-[1.2] tracking-[-0.005em] decoration-1 underline-offset-4 group-hover:underline`}
+                        >
+                          {e.story.title}
+                        </h4>
+                        {e.story.subtitle && (
+                          <p className="mt-1.5 max-w-[640px] text-[15px] leading-normal text-[#ABB1BE]">{e.story.subtitle}</p>
+                        )}
+                        {e.story.byline && (
+                          <p className={`${mono} mt-2 text-[11px] uppercase tracking-[0.08em] text-[#8B98A5]`}>
+                            {e.story.byline}
+                          </p>
+                        )}
+                      </div>
+                      <span
+                        className={`${mono} hidden flex-none items-center gap-1.5 pt-1 text-xs text-[#22D3EE] transition-transform group-hover:translate-x-1 md:inline-flex`}
+                      >
+                        Open <ArrowUpRight size={14} weight="bold" aria-hidden="true" />
+                      </span>
+                    </StoryLink>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
+
+        {view === 'grid' && page.length > 0 && (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-x-6 gap-y-8 pt-7">
+            {page.map((e) => {
+              return (
+                <StoryLink key={e.story.href ?? e.story.slug} story={e.story} className="group flex flex-col gap-3 text-[#EBEEF7]">
+                  <div className="relative">
+                    <Thumb story={e.story} className="w-full" />
+                    <span
+                      className={`${mono} absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 bg-[#0A0E14] px-2 py-[5px] text-[11px] uppercase tracking-[0.06em] text-[#EBEEF7]`}
+                    >
+                      <FormatIcon of={e.format} size={13} />#{e.n} · {e.format}
+                    </span>
+                  </div>
+                  <div className={`${mono} text-[11px] uppercase tracking-[0.08em]`}>
+                    <DeskLabel story={e.story} labels={labels} />
+                    <span style={{ color: desk(e.story.category).color }}> · {formatShort(e.story.date)}</span>
+                  </div>
+                  <h4
+                    className={`${serif} m-0 text-[21px] font-normal leading-[1.2] decoration-1 underline-offset-4 group-hover:underline`}
+                  >
+                    {e.story.title}
+                  </h4>
+                </StoryLink>
+              )
+            })}
+          </div>
+        )}
+
+        {rest.length > limit && (
+          <div className="flex justify-center pt-12">
+            <button
+              type="button"
+              onClick={() => setLimit((l) => l + PAGE)}
+              className={`${mono} inline-flex h-12 cursor-pointer items-center gap-2.5 border border-[#3A4250] bg-transparent px-7 text-xs uppercase tracking-[0.1em] text-[#EBEEF7] hover:border-[#22D3EE] hover:text-[#22D3EE]`}
+            >
+              Load older stories <ArrowRight size={14} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </main>
+
+      <footer className="border-t border-[#232A36] bg-[#0A0E14]">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-end justify-between gap-8 px-6 py-14">
+          <div className="flex-[1_1_360px]">
+            <p className={`${serif} m-0 text-4xl italic leading-[1.1]`}>One story a day, in your inbox.</p>
+            <a
+              href="https://theasymmetryletter.substack.com"
+              target="_blank"
+              rel="noreferrer"
+              className={`${mono} mt-5 inline-flex items-center gap-2.5 bg-[#22D3EE] px-5 py-3.5 text-xs uppercase tracking-[0.1em] text-[#0A0E14] hover:bg-[#EBEEF7]`}
+            >
+              Subscribe on Substack <ArrowRight size={14} weight="bold" aria-hidden="true" />
+            </a>
+          </div>
+          <div className={`${mono} flex flex-wrap gap-6 text-xs uppercase tracking-[0.08em]`}>
+            <span className="text-[#EBEEF7]/70">Vizmaya Labs</span>
+            <a href="https://theasymmetryletter.substack.com" target="_blank" rel="noreferrer" className="hover:text-[#22D3EE]">
+              Newsletter
+            </a>
+            <a href="https://linkedin.com/company/vizmaya-labs" target="_blank" rel="noreferrer" className="hover:text-[#22D3EE]">
+              LinkedIn
+            </a>
+            <a href="https://instagram.com/vizzmaya" target="_blank" rel="noreferrer" className="hover:text-[#22D3EE]">
+              Instagram
+            </a>
+          </div>
         </div>
       </footer>
+    </div>
+  )
+}
+
+/** The latest story's cover, large, with its number, desk and format over it. */
+function LeadCover({ entry, labels }: { entry: Entry; labels: Map<string, string> }) {
+  const s = entry.story
+  const d = desk(s.category)
+  const src = thumbFor(s)
+  return (
+    <div className="flex flex-col gap-3">
+      <div
+        className={`${mono} flex justify-between text-xs uppercase tracking-[0.08em]`}
+        style={{ color: d.color }}
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <d.Icon size={14} weight="duotone" aria-hidden="true" />#{entry.n} ·{' '}
+          {(s.category && labels.get(s.category)) || 'Unfiled'}
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-[#ABB1BE]">
+          <FormatIcon of={entry.format} size={14} />
+          {entry.format}
+        </span>
+      </div>
+      <div
+        className="relative aspect-video overflow-hidden rounded-lg border border-[#232A36]"
+        style={{ background: src ? '#111826' : d.tint }}
+      >
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <d.Icon
+            size={160}
+            weight="duotone"
+            aria-hidden="true"
+            className="absolute bottom-8 right-8"
+            style={{ color: d.color }}
+          />
+        )}
+      </div>
     </div>
   )
 }
