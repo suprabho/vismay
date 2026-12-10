@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react'
 import Link from 'next/link'
 import {
   Article,
@@ -27,6 +27,7 @@ import {
   Users,
   type IconProps,
 } from '@phosphor-icons/react'
+import SiteBar, { type SiteBarLink } from '@/components/home/SiteBar'
 
 export interface ArchiveStory {
   slug: string
@@ -177,6 +178,16 @@ function DeskLabel({ story, labels, size = 14 }: { story: ArchiveStory; labels: 
   )
 }
 
+/** The home page's bar, on this page's ground. */
+const BAR_LINKS: SiteBarLink[] = [
+  { href: '/stories', label: 'Stories', current: true },
+  { href: '/ai-daily/doom-v-boom', label: 'Doom v Boom' },
+  { href: '/#sections', label: 'Subjects' },
+  { href: '/#epics', label: 'Epics' },
+  { href: '/about', label: 'About' },
+]
+const BAR_STYLE = { '--bg': '#0A0E14' } as CSSProperties
+
 export default function AllStoriesClient({
   stories,
   categories = [],
@@ -184,6 +195,7 @@ export default function AllStoriesClient({
   initialFormat = null,
   initialQuery = '',
   initialView = 'list',
+  fontVars = '',
 }: {
   /** The whole archive, newest first. */
   stories: ArchiveStory[]
@@ -192,6 +204,8 @@ export default function AllStoriesClient({
   initialFormat?: string | null
   initialQuery?: string
   initialView?: ArchiveView
+  /** The home page's type variables, which the shared bar reads. */
+  fontVars?: string
 }) {
   const [query, setQueryState] = useState(initialQuery)
   const [category, setCategoryState] = useState<string | null>(initialCategory)
@@ -308,33 +322,8 @@ export default function AllStoriesClient({
     on ? 'bg-[#EBEEF7] text-[#0A0E14] border-[#EBEEF7]' : 'bg-transparent text-[#EBEEF7] border-[#3A4250] hover:border-[#EBEEF7]'
 
   return (
-    <div className={`${sans} min-h-screen bg-[#0A0E14] text-[#EBEEF7] antialiased selection:bg-[#22D3EE] selection:text-[#0A0E14]`}>
-      <header className="border-b border-[#232A36]">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-[18px]">
-          <Link href="/" className={`${serif} text-2xl italic tracking-[-0.01em] text-[#EBEEF7] hover:text-[#22D3EE]`}>
-            vizmaya
-          </Link>
-          <nav aria-label="Main" className={`${mono} flex items-center gap-7 text-xs uppercase tracking-[0.08em]`}>
-            <Link href="/stories" aria-current="page" className="border-b border-[#22D3EE] pb-0.5 text-[#22D3EE]">
-              Stories
-            </Link>
-            <Link href="/" className="hidden text-[#EBEEF7] hover:text-[#22D3EE] sm:inline">
-              Work
-            </Link>
-            <Link href="/about" className="hidden text-[#EBEEF7] hover:text-[#22D3EE] sm:inline">
-              About
-            </Link>
-            <a
-              href="https://theasymmetryletter.substack.com"
-              target="_blank"
-              rel="noreferrer"
-              className="bg-[#EBEEF7] px-4 py-3 text-[#0A0E14] hover:bg-[#22D3EE]"
-            >
-              Subscribe
-            </a>
-          </nav>
-        </div>
-      </header>
+    <div className={`${fontVars} ${sans} min-h-screen bg-[#0A0E14] pt-14 text-[#EBEEF7] antialiased selection:bg-[#22D3EE] selection:text-[#0A0E14]`}>
+      <SiteBar logoHref="/" links={BAR_LINKS} style={BAR_STYLE} />
 
       <section className="mx-auto flex max-w-[1200px] flex-wrap items-end gap-12 px-6 pb-10 pt-14">
         <div className="min-w-0 flex-[999_1_520px]">
@@ -385,12 +374,16 @@ export default function AllStoriesClient({
         </section>
       )}
 
-      <div className="z-10 border-y md:sticky md:top-0 border-b-[#232A36] border-t-[#3A4250] bg-[#0A0E14]">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-5 gap-y-3 px-6 py-3.5">
+      {/* Search and view stay under the site bar at every size; formats and
+          desks join them on wider screens. Siblings, not one box, so each row
+          sticks against the page: the 3.5rem bar plus the search row
+          (py-3 + h-11 + two 1px borders). */}
+      <div className="sticky top-14 z-20 border-y border-b-[#232A36] border-t-[#3A4250] bg-[#0A0E14]">
+        <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-6 py-3">
           <form
             role="search"
             onSubmit={(e) => e.preventDefault()}
-            className="flex h-11 flex-[1_1_240px] items-center gap-2.5 border border-[#232A36] bg-[#111826] px-3.5 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#22D3EE]"
+            className="flex h-11 min-w-0 flex-1 items-center gap-2.5 border border-[#232A36] bg-[#111826] px-3.5 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#22D3EE]"
           >
             <MagnifyingGlass size={18} weight="bold" className="flex-none text-[#ABB1BE]" aria-hidden="true" />
             <input
@@ -424,27 +417,7 @@ export default function AllStoriesClient({
               </kbd>
             )}
           </form>
-
-          {formats.length > 1 && (
-            <div role="group" aria-label="Format" className="flex flex-wrap gap-1">
-              {[null, ...formats].map((f) => {
-                return (
-                  <button
-                    key={f ?? 'all'}
-                    type="button"
-                    aria-pressed={format === f}
-                    onClick={() => setFormat(f)}
-                    className={`${mono} inline-flex h-11 cursor-pointer items-center gap-1.5 border px-3 text-xs tracking-[0.04em] ${pill(format === f)}`}
-                  >
-                    <FormatIcon of={f} size={16} />
-                    {f ?? 'All'}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          <div role="group" aria-label="View" className="flex border border-[#232A36]">
+          <div role="group" aria-label="View" className="flex flex-none border border-[#232A36]">
             {(
               [
                 ['list', 'List view', Rows],
@@ -466,31 +439,53 @@ export default function AllStoriesClient({
             ))}
           </div>
         </div>
+      </div>
+      <div className="z-10 border-b border-[#232A36] bg-[#0A0E14] md:sticky md:top-[calc(7.75rem+2px)]">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-6 py-3 md:flex-row md:items-center md:gap-5">
+          {formats.length > 1 && (
+            <div role="group" aria-label="Format" className="hide-scrollbar -mx-6 flex flex-none gap-1 overflow-x-auto px-6 md:mx-0 md:px-0">
+              {[null, ...formats].map((f) => {
+                return (
+                  <button
+                    key={f ?? 'all'}
+                    type="button"
+                    aria-pressed={format === f}
+                    onClick={() => setFormat(f)}
+                    className={`${mono} inline-flex h-9 flex-none cursor-pointer items-center gap-1.5 whitespace-nowrap border px-3 md:h-10 text-xs tracking-[0.04em] ${pill(format === f)}`}
+                  >
+                    <FormatIcon of={f} size={16} />
+                    {f ?? 'All'}
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
-        {categories.length > 0 && (
-          <div
-            role="group"
-            aria-label="Desk"
-            className="hide-scrollbar mx-auto flex max-w-[1200px] gap-2 overflow-x-auto px-6 pb-3.5"
-          >
-            {[{ id: null, label: 'All desks', count: stories.length }, ...categories].map((c) => {
-              const DIcon = c.id ? desk(c.id).Icon : Stack
-              const on = category === c.id
-              return (
-                <button
-                  key={c.id ?? 'all'}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setCategory(c.id)}
-                  className={`inline-flex h-9 flex-none cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium ${pill(on)}`}
-                >
-                  <DIcon size={16} weight="duotone" aria-hidden="true" style={on || !c.id ? undefined : { color: desk(c.id).color }} />
-                  {c.label} <span className={`${mono} text-[11px] opacity-70`}>{c.count}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
+          {categories.length > 0 && (
+            <div
+              role="group"
+              aria-label="Desk"
+              className="hide-scrollbar -mx-6 flex min-w-0 flex-1 gap-2 overflow-x-auto px-6 md:mx-0 md:px-0"
+            >
+              {[{ id: null, label: 'All desks', count: stories.length }, ...categories].map((c) => {
+                const DIcon = c.id ? desk(c.id).Icon : Stack
+                const on = category === c.id
+                return (
+                  <button
+                    key={c.id ?? 'all'}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setCategory(c.id)}
+                    className={`inline-flex h-9 flex-none cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium ${pill(on)}`}
+                  >
+                    <DIcon size={16} weight="duotone" aria-hidden="true" style={on || !c.id ? undefined : { color: desk(c.id).color }} />
+                    {c.label} <span className={`${mono} text-[11px] opacity-70`}>{c.count}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       <main className="mx-auto max-w-[1200px] px-6 pb-16 pt-10">

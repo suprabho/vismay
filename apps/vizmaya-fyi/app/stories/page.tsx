@@ -4,6 +4,7 @@ import { getHtmlStoryCards } from '@/lib/htmlStoryListing'
 import AllStoriesClient, { type ArchiveStory } from '@/components/AllStoriesClient'
 import { STORY_CATEGORIES, parseStoryCategory } from '@vismay/html-stories/categories'
 import { VIZ_STORY_CATEGORIES } from '@/lib/home/vizStoryCategories'
+import { homeFontVars } from '@/lib/home/homeFonts'
 
 export const revalidate = 0
 
@@ -72,6 +73,7 @@ export default async function AllStoriesPage({ searchParams }: { searchParams: P
       initialFormat={format}
       initialQuery={params.q ?? ''}
       initialView={params.view === 'grid' ? 'grid' : 'list'}
+      fontVars={homeFontVars}
     />
   )
 }
