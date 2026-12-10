@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { MagnifyingGlass } from '@phosphor-icons/react'
 import VizmayaLogo from '@/components/VizmayaLogo'
 
 export interface ArchiveStory {
@@ -17,6 +18,19 @@ export interface ArchiveStory {
   /** The story's category id (@vismay/html-stories/categories), for the filter. */
   category?: string
 }
+
+/** Lowercase, accents stripped, so "cafe" finds "Café". */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
+/** Every word of the query must appear somewhere in the story's text. */
+function matches(haystack: string, terms: string[]): boolean {
+  return terms.every((t) => haystack.includes(t))
+}
+
+const formatDate = (date: string) =>
+  new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
 export interface ArchiveCategory {
   id: string
@@ -68,6 +82,16 @@ const css = `
 .vz .filter.on{background:var(--ink);color:var(--cream);border-color:var(--ink)}
 .vz .filter.on .n{color:var(--cream)}
 
+.vz .search{margin-top:28px;display:flex;align-items:center;gap:12px;max-width:560px;border-bottom:1px solid var(--ink);padding:6px 0}
+.vz .search svg{flex:none;opacity:.55}
+.vz .search input{flex:1;min-width:0;background:none;border:none;outline:none;font-family:var(--ff-m);font-size:14px;letter-spacing:.2px;color:var(--ink);padding:6px 0}
+.vz .search input::placeholder{color:var(--muted);opacity:.6}
+.vz .search input::-webkit-search-cancel-button{display:none}
+.vz .search .clear{background:none;border:none;font-family:var(--ff-m);font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);padding:4px 0}
+.vz .search kbd{font-family:var(--ff-m);font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 6px;opacity:.8}
+.vz .empty{padding:64px 0;font-family:var(--ff-m);font-size:13.5px;color:var(--muted)}
+.vz .empty button{background:none;border:none;font:inherit;color:var(--teal);text-decoration:underline;text-underline-offset:3px;padding:0}
+
 .vz .list{padding:32px clamp(24px,5vw,56px) 120px}
 .vz .list-inner{max-width:1180px;margin:0 auto}
 .vz .row{display:grid;grid-template-columns:140px 1fr 120px;gap:clamp(20px,4vw,56px);align-items:baseline;padding:32px 0;border-bottom:1px solid var(--line);color:var(--ink)}
@@ -107,6 +131,56 @@ export default function AllStoriesClient({
   category?: string | null
 }) {
   const shown = categories.find((c) => c.id === category)
+  const [query, setQuery] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // Start from ?q= so a search can be shared or kept across a category switch.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q')
+    if (q) setQuery(q)
+  }, [])
+
+  // Keep ?q= in the address bar without a navigation.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const q = query.trim()
+    if (q) url.searchParams.set('q', q)
+    else url.searchParams.delete('q')
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
+  }, [query])
+
+  // "/" focuses the search, Escape clears it.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      e.preventDefault()
+      inputRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const labels = useMemo(() => new Map(categories.map((c) => [c.id, c.label])), [categories])
+  // Numbered in the full list so a story keeps its number while searching.
+  const indexed = useMemo(
+    () =>
+      stories.map((s, i) => ({
+        story: s,
+        n: i + 1,
+        text: fold(
+          [s.title, s.subtitle, s.byline, s.format, s.category && labels.get(s.category), formatDate(s.date)]
+            .filter(Boolean)
+            .join(' \n ')
+        ),
+      })),
+    [stories, labels]
+  )
+  const terms = fold(query).split(/\s+/).filter(Boolean)
+  const results = terms.length ? indexed.filter((r) => matches(r.text, terms)) : indexed
+  const qs = query.trim() ? `q=${encodeURIComponent(query.trim())}` : ''
+
   useEffect(() => {
     const nav = document.getElementById('nav')
     const onScroll = () => nav?.classList.toggle('scrolled', window.scrollY > 60)
@@ -169,19 +243,21 @@ export default function AllStoriesClient({
             The full catalogue of scrollytelling pieces, visual essays, and data reports from Vizmaya Labs — geopolitics, technology, demographics, and the slow variables that explain the fast headlines.
           </p>
           <div className="rv head-meta" data-d="2">
+            {terms.length ? `${results.length} of ` : ''}
             {stories.length} {stories.length === 1 ? 'story' : 'stories'}
             {shown ? ` in ${shown.label}` : ''}
+            {terms.length ? ` matching \u201c${query.trim()}\u201d` : ''}
           </div>
           {categories.length > 0 && (
             <nav className="rv filters" data-d="2" aria-label="Filter by category">
-              <Link className={`filter${shown ? '' : ' on'}`} href="/stories" aria-current={shown ? undefined : 'page'}>
+              <Link className={`filter${shown ? '' : ' on'}`} href={qs ? `/stories?${qs}` : '/stories'} aria-current={shown ? undefined : 'page'}>
                 All <span className="n">{total}</span>
               </Link>
               {categories.map((c) => (
                 <Link
                   key={c.id}
                   className={`filter${c.id === category ? ' on' : ''}`}
-                  href={`/stories?category=${c.id}`}
+                  href={`/stories?category=${c.id}${qs ? `&${qs}` : ''}`}
                   aria-current={c.id === category ? 'page' : undefined}
                 >
                   {c.label} <span className="n">{c.count}</span>
@@ -189,20 +265,51 @@ export default function AllStoriesClient({
               ))}
             </nav>
           )}
+          <form className="rv search" data-d="2" role="search" onSubmit={(e) => e.preventDefault()}>
+            <MagnifyingGlass size={16} aria-hidden="true" />
+            <input
+              ref={inputRef}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setQuery('')
+              }}
+              placeholder={shown ? `Search ${shown.label}` : 'Search stories'}
+              aria-label="Search stories"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            {query ? (
+              <button type="button" className="clear" onClick={() => { setQuery(''); inputRef.current?.focus() }}>
+                Clear
+              </button>
+            ) : (
+              <kbd aria-hidden="true">/</kbd>
+            )}
+          </form>
         </div>
       </section>
 
       <section className="list">
         <div className="list-inner">
-          {stories.map((s, i) => {
+          {terms.length > 0 && results.length === 0 && (
+            <p className="empty">
+              Nothing matches &ldquo;{query.trim()}&rdquo;{shown ? ` in ${shown.label}` : ''}.{' '}
+              {shown ? (
+                <Link href={`/stories?${qs}`}>Search every story</Link>
+              ) : (
+                <button type="button" onClick={() => setQuery('')}>Clear the search</button>
+              )}
+            </p>
+          )}
+          {results.map(({ story: s, n }) => {
             const Row = s.href ? 'a' : Link
             return (
             <Row key={s.href ?? s.slug} href={s.href ?? `/story/${s.slug}`} className="row">
               <div className="row-num">
-                #{String(i + 1).padStart(2, '0')}
-                <span className="date">
-                  {new Date(s.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                </span>
+                #{String(n).padStart(2, '0')}
+                <span className="date">{formatDate(s.date)}</span>
               </div>
               <div className="row-body">
                 <h2>{s.title}</h2>
