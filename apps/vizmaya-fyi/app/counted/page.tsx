@@ -4,12 +4,14 @@ import Link from 'next/link'
 import { ArrowUpRightIcon, ArrowDownIcon, ArrowUpIcon, MinusIcon } from '@phosphor-icons/react/dist/ssr'
 import VizmayaLogo from '@/components/VizmayaLogo'
 import { ERA_SERIES, HBars, PaceColumns, RegionMeters, Ruler, TitleDots, WorldMap } from '@/components/counted/charts'
+import { NetworkGraph } from '@/components/counted/NetworkGraph'
 import StoriesTable, { type StoryRow } from '@/components/counted/StoriesTable'
 import { computeDeskStats, formatYear, type DeskStats, type StoryRef } from '@/lib/counted/compute'
 import { COUNTRY_BY_ISO2 } from '@/lib/counted/countries'
 import { worldGeometry } from '@/lib/counted/geo'
 import { loadCountedStories } from '@/lib/counted/load'
-import { BASELINE, LENSES, STORY_SLUG, STRANDS } from '@/lib/counted/taxonomy'
+import { buildNetwork, layoutNetwork } from '@/lib/counted/network'
+import { BASELINE, INDUSTRIES, LENSES, STORY_SLUG, STRANDS } from '@/lib/counted/taxonomy'
 import type { CountedStory } from '@/lib/counted/types'
 
 /**
@@ -62,6 +64,7 @@ const SHAPE_PHRASE: Record<string, string> = {
 
 const STRAND_LABEL =new Map(STRANDS.map((s) => [s.id, s.label]))
 const LENS_LABEL = new Map(LENSES.map((l) => [l.id, l.label]))
+const INDUSTRY_LABEL = new Map(INDUSTRIES.map((i) => [i.id, i.label]))
 
 function Scene({ id, kicker, title, children, dek }: { id: string; kicker: string; title: string; dek?: ReactNode; children: ReactNode }) {
   return (
@@ -221,6 +224,10 @@ export default async function CountedPage() {
   const disagreeRow = s.shapes.rows.find((r) => r.id === 'sources-disagree')
   const modernShare = pct(s.ruler.buckets.slice(0, 2).reduce((n, b) => n + b.count, 0), s.ruler.points.length)
   const deepest = s.ruler.buckets[5]?.count ?? 0
+  const network = buildNetwork(load.stories, { industries: INDUSTRY_LABEL, strands: STRAND_LABEL })
+  const netWide = layoutNetwork(network, 760, 560)
+  const netNarrow = layoutNetwork(network, 380, 330, { narrow: true })
+  const [hubA, hubB] = [...netWide.nodes].filter((n) => n.kind === 'country').sort((a, b) => b.degree - a.degree)
 
   return (
     <Shell>
@@ -281,10 +288,29 @@ export default async function CountedPage() {
         )}
       </header>
 
+      {/* Network */}
+      {network.stories > 0 && (
+        <Scene
+          id="network"
+          kicker="I · The network"
+          title={hubA && hubB ? `${hubA.label} and ${hubB.label} are the gravity wells` : 'One network'}
+          dek={
+            <>
+              Every counted story, tied to its topic (the industry for desk stories, the strand for the rest), the countries it is about and the
+              names it shares with at least one other story: {plural(network.counts.topic, 'topic')}, {plural(network.counts.country, 'country', 'countries')}{' '}
+              and {plural(network.counts.name, 'name')}. The bigger the dot, the more stories meet there. Hover a dot for its name; a small dot opens its
+              story.
+            </>
+          }
+        >
+          <NetworkGraph wide={netWide} narrow={netNarrow} stories={network.stories} counts={network.counts} />
+        </Scene>
+      )}
+
       {/* Pace */}
       <Scene
         id="pace"
-        kicker="I · The pace"
+        kicker="II · The pace"
         title={`${plural(s.total, 'story', 'stories')} in ${plural(weeks, 'week')}`}
         dek={
           <>
@@ -305,7 +331,7 @@ export default async function CountedPage() {
       {/* Map */}
       <Scene
         id="map"
-        kicker="II · The map"
+        kicker="III · The map"
         title={`${fmt(s.countries.covered)} of ${s.countries.universe} countries, and ${plural(s.countries.neither, 'story', 'stories')} that touch neither the US nor India`}
         dek={`A story counts for every country it is about, not every country it mentions. The US is in ${fmt(s.countries.us)}, India in ${fmt(s.countries.india)}. Small states the base map cannot draw are dots.`}
       >
@@ -325,7 +351,7 @@ export default async function CountedPage() {
       {/* Sentence */}
       <Scene
         id="sentence"
-        kicker="III · The sentence"
+        kicker="IV · The sentence"
         title={shapeLead?.count ? `The commonest argument is about ${SHAPE_PHRASE[shapeLead.id] ?? shapeLead.label.toLowerCase()}` : 'The shape of the argument'}
         dek={`Nearly every story reads as "A says X. The record says Y." Each is filed under the shape its argument takes. ${disagreeRow ? `${plural(disagreeRow.count, 'story', 'stories')} rest on two official sources that disagree.` : ''}`}
       >
@@ -343,7 +369,7 @@ export default async function CountedPage() {
       {/* Title */}
       <Scene
         id="title"
-        kicker="IV · The title"
+        kicker="V · The title"
         title={`Titles went from ${s.titles.avgEngine} words to ${s.titles.avgAgents}`}
         dek={`Of the agent-written titles, ${fmt(s.titles.colonAgents)} use a colon. Across every story, ${fmt(s.titles.withNumber)} titles carry a number, ${fmt(s.titles.twoSentences)} are two sentences and ${fmt(s.titles.questions)} ask a question.`}
       >
@@ -353,7 +379,7 @@ export default async function CountedPage() {
       {/* Lens */}
       <Scene
         id="lens"
-        kicker="V · The lens"
+        kicker="VI · The lens"
         title={s.lenses.leader ? `${s.lenses.leader.label} leads: ${fmt(s.lenses.leader.count)} of ${fmt(s.lenses.deskTotal)} desk stories` : 'The lens'}
         dek="Desk stories, the industry analyses, each take one of the desk's five lenses: what is hidden, how the market works, where the choke point is, who pays, what the regulator does."
       >
@@ -363,7 +389,7 @@ export default async function CountedPage() {
       {/* Ruler */}
       <Scene
         id="ruler"
-        kicker="VI · The ruler"
+        kicker="VII · The ruler"
         title={`${modernShare}% of the arguments start in the last five years`}
         dek={
           <>
@@ -391,7 +417,7 @@ export default async function CountedPage() {
 
       {/* Threads */}
       {s.threads.length > 0 && (
-        <Scene id="threads" kicker="VII · The thread" title="Subjects the desk keeps coming back to" dek="Subjects that two or more stories share, most-told first.">
+        <Scene id="threads" kicker="VIII · The thread" title="Subjects the desk keeps coming back to" dek="Subjects that two or more stories share, most-told first.">
           <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {s.threads.map((t) => (
               <li key={t.name}>
@@ -407,14 +433,14 @@ export default async function CountedPage() {
       )}
 
       {/* Strands */}
-      <Scene id="strands" kicker="VIII · The strands" title="Where the stories come from" dek="Most stories start from one of the desk's randomizers; a story published with a spin takes its randomizer's strand.">
+      <Scene id="strands" kicker="IX · The strands" title="Where the stories come from" dek="Most stories start from one of the desk's randomizers; a story published with a spin takes its randomizer's strand.">
         <HBars series={ERA_SERIES} rows={s.strands.rows.map((r) => ({ id: r.id, label: r.label, values: [r.engine, r.agents] }))} />
       </Scene>
 
       {/* Gaps */}
       <Scene
         id="gaps"
-        kicker="IX · The gaps"
+        kicker="X · The gaps"
         title={`${s.industries.total - s.industries.written} of the desk's ${s.industries.total} industries have no story yet`}
         dek="Desk stories by industry. The ones with none are listed under the chart: the desk's to-do list."
       >
@@ -428,7 +454,7 @@ export default async function CountedPage() {
       </Scene>
 
       {/* All stories */}
-      <Scene id="stories" kicker="X · Every story" title="The count, story by story" dek="The table behind every chart on this page, newest first.">
+      <Scene id="stories" kicker="XI · Every story" title="The count, story by story" dek="The table behind every chart on this page, newest first.">
         <StoriesTable rows={tableRows(load.stories)} />
       </Scene>
 
