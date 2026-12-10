@@ -37,6 +37,10 @@
     {
       "path": "/api/randomizer/cron/curious",
       "schedule": "10 6 * * *"
+    },
+    {
+      "path": "/api/counted/cron",
+      "schedule": "40 4 * * *"
     }
   ]
 }
