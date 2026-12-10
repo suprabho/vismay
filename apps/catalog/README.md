@@ -11,6 +11,10 @@ pnpm --filter @vismay/catalog dev
 
 Open <http://localhost:3000>.
 
+## Not deployed
+
+The catalog runs locally only. `vercel.json` turns off Git deployments (`git.deploymentEnabled: false`) and skips any build that starts anyway (`ignoreCommand: exit 0`). The local MCP reaches it at `http://localhost:3100` (`pnpm mcp:catalog`). To deploy it again, restore `"ignoreCommand": "node ../../scripts/vercel-ignore.mjs"`, drop the `git` block, and add auth first (see below).
+
 ## Env vars
 
 None required. The catalog is fully static and reads no secrets.
