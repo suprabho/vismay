@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Archivo, Schibsted_Grotesk, JetBrains_Mono } from 'next/font/google'
+import { Analytics } from '@vercel/analytics/next'
 import { AppHeader } from '@/components/AppHeader'
 import { TimeZoneSync } from '@/components/TimeZoneSync'
 import { getPrefs } from '@/lib/prefs'
@@ -57,6 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </div>
         <TimeZoneSync known={tzDetected} />
+        <Analytics />
       </body>
     </html>
   )

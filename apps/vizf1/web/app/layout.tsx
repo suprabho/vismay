@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Saira, Martian_Mono } from 'next/font/google'
+import { Analytics } from '@vercel/analytics/next'
 import { ThemeProvider } from '@/lib/ThemeProvider'
 import { QueryProvider } from '@/lib/QueryProvider'
 import { AuthProvider } from '@/lib/AuthProvider'
@@ -70,6 +71,7 @@ export default function RootLayout({
             </AuthProvider>
           </QueryProvider>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   )
