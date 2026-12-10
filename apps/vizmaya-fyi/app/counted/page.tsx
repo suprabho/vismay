@@ -225,7 +225,7 @@ export default async function CountedPage() {
   const modernShare = pct(s.ruler.buckets.slice(0, 2).reduce((n, b) => n + b.count, 0), s.ruler.points.length)
   const deepest = s.ruler.buckets[5]?.count ?? 0
   const network = buildNetwork(load.stories, { industries: INDUSTRY_LABEL, strands: STRAND_LABEL })
-  const netWide = layoutNetwork(network, 760, 560)
+  const netWide = layoutNetwork(network, 720, 560)
   const netNarrow = layoutNetwork(network, 380, 330, { narrow: true })
   const [hubA, hubB] = [...netWide.nodes].filter((n) => n.kind === 'country').sort((a, b) => b.degree - a.degree)
 
@@ -296,14 +296,13 @@ export default async function CountedPage() {
           title={hubA && hubB ? `${hubA.label} and ${hubB.label} are the gravity wells` : 'One network'}
           dek={
             <>
-              Every counted story, tied to its topic (the industry for desk stories, the strand for the rest), the countries it is about and the
-              names it shares with at least one other story: {plural(network.counts.topic, 'topic')}, {plural(network.counts.country, 'country', 'countries')}{' '}
-              and {plural(network.counts.name, 'name')}. The bigger the dot, the more stories meet there. Hover a dot for its name; a small dot opens its
-              story.
+              Each small dot is a story, tied to its topic (the industry for desk stories, the strand for the rest), the countries it is about and
+              the names it mentions. Only what two or more stories share is drawn, so every big dot is a crossing. Hover one to see what meets there,
+              click to pin it and read its stories.
             </>
           }
         >
-          <NetworkGraph wide={netWide} narrow={netNarrow} stories={network.stories} counts={network.counts} />
+          <NetworkGraph wide={netWide} narrow={netNarrow} stories={network.stories} counts={network.counts} unshared={network.unshared} />
         </Scene>
       )}
 

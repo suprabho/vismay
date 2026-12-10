@@ -41,9 +41,10 @@ const stories = [
 const g = buildNetwork(stories, labels)
 const byId = new Map(g.nodes.map((n) => [n.id, n]))
 
-assert.equal(g.stories, 3, 'unclassified and untied stories are left off')
+assert.equal(g.stories, 3, 'unclassified and unshared stories are left off')
 assert.equal(byId.get('topic:Energy')?.degree, 2, 'desk stories take their industry')
-assert.equal(byId.get('topic:Atlas')?.degree, 1, 'other stories take their strand')
+assert.ok(!byId.has('topic:Atlas'), 'a topic only one story has is a dead end, left off')
+assert.equal(byId.get('story:c')?.degree, 1, 'its story keeps its shared ties')
 assert.equal(byId.get('country:US')?.degree, 2)
 assert.equal(byId.get('country:IN')?.label, 'India')
 assert.ok(!byId.has('country:ZZ'), 'unknown country codes are dropped')
@@ -51,13 +52,19 @@ assert.equal(byId.get('name:strait of hormuz')?.degree, 2, 'shared subjects beco
 assert.ok(!byId.has('name:solo'), 'a subject in one story only is not a name')
 assert.ok(!byId.has('name:china'), 'a country under another spelling is not a name')
 assert.equal(byId.get('story:a')?.degree, 4)
-assert.equal(g.links.length, 4 + 3 + 2)
-assert.deepEqual(g.counts, { topic: 2, country: 2, name: 1 })
+assert.equal(g.links.length, 4 + 3 + 1)
+assert.deepEqual(g.counts, { topic: 1, country: 2, name: 1 })
+assert.equal(g.unshared, 1, 'd shares nothing')
+
+// Other stories take their strand as the topic.
+const strands = buildNetwork([story('x', { strand: 'atlas' }), story('y', { strand: 'atlas' })], labels)
+assert.equal(strands.nodes.find((n) => n.id === 'topic:Atlas')?.degree, 2)
 
 // Layout: deterministic, inside the sheet, labels never overlapping.
 const one = layoutNetwork(g, 400, 300)
 const two = layoutNetwork(g, 400, 300)
 assert.deepEqual(one, two, 'the same data draws the same picture')
+assert.ok(one.links.every((l) => l.s && l.t), 'links name their ends for the browser')
 for (const n of one.nodes) assert.ok(n.x >= 0 && n.x <= 400 && n.y >= 0 && n.y <= 300, `${n.id} is on the sheet`)
 assert.equal(one.links.length, g.links.length)
 assert.equal(layoutNetwork(g, 760, 560).labels.length, 0, 'hubs under five stories go unlabelled')

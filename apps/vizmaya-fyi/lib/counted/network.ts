@@ -1,13 +1,18 @@
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationNodeDatum } from 'd3-force'
 import { COUNTRY_BY_ISO2 } from './countries'
 import type { CountedStory } from './types'
+import { placeLabels, type PlacedLabel, type PlacedNode } from './netLabels'
+
+export type { PlacedLabel, PlacedNode } from './netLabels'
 
 /**
  * The story's opening network, rebuilt from counted_stories: every classified
  * story tied to its topic, the countries it is about and the subjects it
  * shares with other stories. Laid out once on the server, deterministically
  * (seeded start, simulation run to rest), the way the 27 October story did.
- * Pure: no I/O.
+ * Only what connects is drawn: a topic, country or name tied to a single
+ * story is a dead end, so it is left off (its story keeps its other ties),
+ * and a story left with no tie goes too. Pure: no I/O.
  */
 
 export type NetKind = 'story' | 'topic' | 'country' | 'name'
@@ -32,6 +37,8 @@ export interface NetGraph {
   links: NetLink[]
   stories: number
   counts: Record<Exclude<NetKind, 'story'>, number>
+  /** Classified stories left off because nothing they touch is shared. */
+  unshared: number
 }
 
 /** Labels for the topic a story is filed under: its industry for desk stories, its strand otherwise. */
@@ -41,17 +48,29 @@ export interface TopicLabels {
 }
 
 /**
- * Stories, linked to topics, countries and names. A subject becomes a name
- * node only when two or more stories share it (single mentions would bury the
- * graph in leaves as the desk grows), and never when it is one of the
- * story's countries under another spelling.
+ * Stories, linked to topics, countries and names. A topic, country or name
+ * is drawn only when `minStories` stories share it; a subject is never a
+ * name when it is a country under another spelling.
  */
-export function buildNetwork(input: CountedStory[], labels: TopicLabels, minNameStories = 2): NetGraph {
+export function buildNetwork(input: CountedStory[], labels: TopicLabels, minStories = 2): NetGraph {
   const stories = input.filter((s) => s.classifiedAt)
   const countryNames = new Set([...COUNTRY_BY_ISO2.values()].map((c) => c.name.toLowerCase()))
-  const subjectCount = new Map<string, number>()
   const subjectsOf = (s: CountedStory) => [...new Set(s.subjects.map((x) => x.trim()).filter((x) => x && !countryNames.has(x.toLowerCase())))]
-  for (const s of stories) for (const sub of subjectsOf(s)) subjectCount.set(sub, (subjectCount.get(sub) ?? 0) + 1)
+  const topicOf = (s: CountedStory) =>
+    s.industry ? labels.industries.get(s.industry) : s.strand && s.strand !== 'other' ? labels.strands.get(s.strand) : undefined
+  const tiesOf = (s: CountedStory): [string, NetKind, string][] => {
+    const out: [string, NetKind, string][] = []
+    const topic = topicOf(s)
+    if (topic) out.push([`topic:${topic}`, 'topic', topic])
+    for (const iso of new Set(s.countries)) {
+      const c = COUNTRY_BY_ISO2.get(iso)
+      if (c) out.push([`country:${iso}`, 'country', c.name])
+    }
+    for (const sub of subjectsOf(s)) out.push([`name:${sub.toLowerCase()}`, 'name', sub])
+    return out
+  }
+  const shared = new Map<string, number>()
+  for (const s of stories) for (const [id] of tiesOf(s)) shared.set(id, (shared.get(id) ?? 0) + 1)
 
   const nodes = new Map<string, NetNode>()
   const links: NetLink[] = []
@@ -65,104 +84,30 @@ export function buildNetwork(input: CountedStory[], labels: TopicLabels, minName
 
   for (const s of [...stories].sort((a, b) => a.publishedAt.localeCompare(b.publishedAt) || a.slug.localeCompare(b.slug))) {
     const story: NetNode = { id: `story:${s.slug}`, kind: 'story', label: s.title, degree: 0, href: s.href, date: s.publishedAt.slice(0, 10) }
-    const topic = s.industry ? labels.industries.get(s.industry) : s.strand && s.strand !== 'other' ? labels.strands.get(s.strand) : undefined
-    const pending: [string, NetKind, string][] = []
-    if (topic) pending.push([`topic:${topic}`, 'topic', topic])
-    for (const iso of new Set(s.countries)) {
-      const c = COUNTRY_BY_ISO2.get(iso)
-      if (c) pending.push([`country:${iso}`, 'country', c.name])
-    }
-    for (const sub of subjectsOf(s)) if ((subjectCount.get(sub) ?? 0) >= minNameStories) pending.push([`name:${sub.toLowerCase()}`, 'name', sub])
-    if (!pending.length) continue // nothing to tie it to: left off rather than floating loose
+    const pending = tiesOf(s).filter(([id]) => (shared.get(id) ?? 0) >= minStories)
+    if (!pending.length) continue // nothing shared to tie it to: left off rather than floating loose
     nodes.set(story.id, story)
     for (const [id, kind, label] of pending) tie(story, id, kind, label)
   }
 
   const list = [...nodes.values()]
   const count = (k: NetKind) => list.filter((n) => n.kind === k).length
-  return { nodes: list, links, stories: count('story'), counts: { topic: count('topic'), country: count('country'), name: count('name') } }
-}
-
-export interface PlacedNode extends NetNode {
-  x: number
-  y: number
-  r: number
-}
-
-export interface PlacedLabel {
-  node: PlacedNode
-  x: number
-  y: number
-  anchor: 'start' | 'end' | 'middle'
-  size: number
+  return {
+    nodes: list,
+    links,
+    stories: count('story'),
+    counts: { topic: count('topic'), country: count('country'), name: count('name') },
+    unshared: stories.length - count('story'),
+  }
 }
 
 export interface NetLayout {
   width: number
   height: number
   nodes: PlacedNode[]
-  links: { x1: number; y1: number; x2: number; y2: number }[]
+  links: { s: string; t: string; x1: number; y1: number; x2: number; y2: number }[]
   /** Hubs worth a label, biggest first, placed so no two collide. */
   labels: PlacedLabel[]
-}
-
-/** Width of a mono label: JetBrains Mono's advance is 0.6em. */
-const labelWidth = (text: string, size: number) => text.length * size * 0.6
-
-/**
- * Labels the biggest hubs first, each at the first of right, left, above or
- * below its dot where it overlaps no earlier label, no other hub and stays on
- * the sheet; a hub with no free spot goes unlabelled (its tooltip still names it).
- */
-function placeLabels(candidates: PlacedNode[], hubs: PlacedNode[], width: number, height: number, max: number): PlacedLabel[] {
-  const big = candidates[0]?.degree ?? 0
-  const boxes: { x0: number; y0: number; x1: number; y1: number }[] = []
-  const out: PlacedLabel[] = []
-  const hits = (b: { x0: number; y0: number; x1: number; y1: number }) =>
-    b.x0 < 2 ||
-    b.y0 < 2 ||
-    b.x1 > width - 2 ||
-    b.y1 > height - 2 ||
-    boxes.some((o) => b.x0 < o.x1 && b.x1 > o.x0 && b.y0 < o.y1 && b.y1 > o.y0)
-  for (const n of hubs) boxes.push({ x0: n.x - n.r, y0: n.y - n.r, x1: n.x + n.r, y1: n.y + n.r })
-  for (const n of candidates) {
-    if (out.length >= max) break
-    const size = n.degree >= Math.max(20, big * 0.5) ? 13 : 10.5
-    const w = labelWidth(n.label, size)
-    const gap = n.r + 3
-    const spots: Omit<PlacedLabel, 'node' | 'size'>[] = [
-      { x: n.x + gap, y: n.y + size * 0.35, anchor: 'start' },
-      { x: n.x - gap, y: n.y + size * 0.35, anchor: 'end' },
-      { x: n.x, y: n.y - gap - 2, anchor: 'middle' },
-      { x: n.x, y: n.y + gap + size * 0.8, anchor: 'middle' },
-      { x: n.x + gap * 0.7, y: n.y - gap * 0.7, anchor: 'start' },
-      { x: n.x + gap * 0.7, y: n.y + gap * 0.7 + size * 0.7, anchor: 'start' },
-      { x: n.x - gap * 0.7, y: n.y - gap * 0.7, anchor: 'end' },
-      { x: n.x - gap * 0.7, y: n.y + gap * 0.7 + size * 0.7, anchor: 'end' },
-    ]
-    // The two biggest hubs are always named: if every spot is taken, the first spot on the sheet wins.
-    const must = out.length < 2
-    for (const spot of spots) {
-      const x0 = spot.anchor === 'start' ? spot.x : spot.anchor === 'end' ? spot.x - w : spot.x - w / 2
-      const box = { x0: x0 - 1, y0: spot.y - size * 0.8, x1: x0 + w + 1, y1: spot.y + size * 0.25 }
-      // The label's own dot is not in its way.
-      const own = boxes.findIndex((b) => b.x0 === n.x - n.r && b.y0 === n.y - n.r && b.x1 === n.x + n.r)
-      const saved = own >= 0 ? boxes.splice(own, 1)[0] : null
-      const clash = hits(box)
-      if (saved) boxes.splice(own, 0, saved)
-      if (clash) continue
-      boxes.push(box)
-      out.push({ node: n, size, ...spot })
-      break
-    }
-    if (must && out[out.length - 1]?.node !== n) {
-      const spot = n.x + gap + w < width - 2 ? spots[0] : spots[1]
-      const x0 = spot.anchor === 'start' ? spot.x : spot.x - w
-      boxes.push({ x0, y0: spot.y - size * 0.8, x1: x0 + w, y1: spot.y + size * 0.25 })
-      out.push({ node: n, size, ...spot })
-    }
-  }
-  return out
 }
 
 /** Node radius: stories small and equal, the rest growing with the square root of their stories. */
@@ -188,11 +133,11 @@ export function layoutNetwork(graph: NetGraph, width: number, height: number, op
   const r = (n: NetNode) => radius(n, narrow)
 
   const sim = forceSimulation<SimNode>(nodes)
-    .force('link', forceLink<SimNode, (typeof simLinks)[number]>(simLinks).distance(narrow ? 16 : 24).strength(0.6))
-    .force('charge', forceManyBody<SimNode>().strength((n) => (n.kind === 'story' ? -14 : -30 - n.degree * 3)))
-    .force('collide', forceCollide<SimNode>((n) => r(n) + 1.5))
-    .force('x', forceX<SimNode>().strength(0.09))
-    .force('y', forceY<SimNode>().strength(0.12))
+    .force('link', forceLink<SimNode, (typeof simLinks)[number]>(simLinks).distance(narrow ? 20 : 34).strength(0.5))
+    .force('charge', forceManyBody<SimNode>().strength((n) => (n.kind === 'story' ? -26 : -50 - n.degree * 4)))
+    .force('collide', forceCollide<SimNode>((n) => r(n) + (n.kind === 'story' ? 3 : 5)))
+    .force('x', forceX<SimNode>().strength(0.07))
+    .force('y', forceY<SimNode>().strength(0.1))
     .stop()
   for (let i = 0; i < 300; i++) sim.tick()
 
@@ -220,7 +165,7 @@ export function layoutNetwork(graph: NetGraph, width: number, height: number, op
     .filter((n) => n.kind !== 'story' && n.degree >= minDeg)
     .sort((a, b) => b.degree - a.degree || a.label.localeCompare(b.label))
   const hubs = out.filter((n) => n.kind !== 'story' && n.r >= 5)
-  const labels = placeLabels(candidates, hubs, width, height, opts.maxLabels ?? (narrow ? 5 : 12))
+  const labels = placeLabels(candidates, hubs, width, height, opts.maxLabels ?? (narrow ? 3 : 7))
   return {
     width,
     height,
@@ -228,7 +173,7 @@ export function layoutNetwork(graph: NetGraph, width: number, height: number, op
     links: graph.links.map((l) => {
       const a = placed.get(l.s)!
       const b = placed.get(l.t)!
-      return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }
+      return { s: l.s, t: l.t, x1: a.x, y1: a.y, x2: b.x, y2: b.y }
     }),
     labels,
   }
