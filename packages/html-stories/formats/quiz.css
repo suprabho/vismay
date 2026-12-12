@@ -112,6 +112,9 @@ html.quiz-on .stage .quiz { position: relative; flex: 1 1 auto; min-height: 0; m
 html.quiz-on .quiz > [data-unit] { display: none }
 html.quiz-on .quiz > [data-unit].vz-cur {
   display: grid; align-content: safe center; grid-template-columns: minmax(0, 1fr);
+  /* rows as tall as their content: an auto row lets an overflow:hidden box
+     with an aspect-ratio (a map, a chart) collapse and spill over the options */
+  grid-auto-rows: max-content;
   height: 100%; overflow-y: auto; overscroll-behavior: contain; animation: vz-quiz-in .35s cubic-bezier(.2, .7, .2, 1);
 }
 @keyframes vz-quiz-in { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
