@@ -1,12 +1,13 @@
-# Story formats: book, board, deck, collage, quiz, recap
+# Story formats: book, board, deck, collage, quiz, trail, recap
 
 Agent-authored HTML stories (`packages/html-stories`) are scrolling pages by
-default. This folder holds the runtimes for six formats, which each site
-hosts so an agent only writes the content, its design and its charts. Four
-are not vertical scrollytelling (the quiz is played a question at a time);
+default. This folder holds the runtimes for seven formats, which each site
+hosts so an agent only writes the content, its design and its charts. Five
+are not vertical scrollytelling (the quiz is played a question at a time,
+the trail is a dice game on a board);
 the collage and the recap scroll: across a board of torn paper choreographed
-in stop-motion, and beside a 3D race replay that their runtimes drive. (A
-seventh, the diorama, is retired; see below.)
+in stop-motion, and beside a 3D race replay that their runtimes drive. (An
+eighth, the diorama, is retired; see below.)
 
 | Format | What the reader does | Runtime |
 |---|---|---|
@@ -15,10 +16,11 @@ seventh, the diorama, is retired; see below.)
 | **Deck** | Steps through slides, or switches to a stack of cards and swipes them away. | `deck@1.css` + `deck@1.js` |
 | **Collage** | Scrolls a kraft board of torn-paper pieces that land, stretch and stamp down in held poses as they come into view; a thread rail marks the scenes. | `collage@1.css` + `collage@1.js` |
 | **Quiz** | Plays one question at a time: each answer is marked and explained, and a result screen gives the score, the verdict it earned and a by-topic breakdown. | `quiz@1.css` + `quiz@1.js` |
+| **Trail** | Plays a dice race along a board of numbered squares, with friends on one device or against the computer: a square moves a player forward or back, costs a turn, gives another roll or asks a question, and says why. | `trail@1.css` + `trail@1.js` |
 | **Recap** (vizf1) | Scrolls chapters while the 3D race replay beside them jumps to each moment, camera and car. | `recap@1.css` + `recap@1.js` |
 
 `examples/` tells the same story (`vizmaya-data/odyssey-voyage`) as a book, a
-board, a deck, a cut-out collage and a quiz, so the only difference between
+board, a deck, a cut-out collage, a quiz and a trail game, so the only difference between
 them is the format, and the 2024 Austrian Grand Prix as a recap. They are served at
 `<site>/formats/examples/<file>.html` (`FORMAT_EXAMPLES` in `src/formats.ts`)
 and the brief links to them.
@@ -416,6 +418,133 @@ answers.
 `--quiz-width`. The defaults for everything a page restyles are at zero
 specificity.
 
+## Trail (`trail.css`, `trail.js`)
+
+The first of the game formats: a dice race along numbered squares, for two to
+four players on one device (pass and play) or one reader against the
+computer. The topic drives the mechanics: every square that does something is
+a moment of the story, and its card says what happened.
+
+**Authoring:** `<main class="stage">` holds `<div class="trail">` with a
+`.t-intro[data-unit]` (a `<button data-start>`, an optional
+`<div class="t-setup">` where the player picker goes and an optional
+`<ol class="players">` of up to four `<li data-color>Name</li>`, an `<i>`,
+`<img>` or `<svg>` inside each as the piece's face), an `<ol class="squares">`
+of `<li class="square" data-unit>`, and a `.t-result[data-unit]`. A square's
+`data-at` is its number (default: one after the square before; the first is
+1), `data-label` its tile's name, a child `.sq-art` its tile's picture. Squares
+nobody wrote are plain tiles. On `.trail`: `data-squares` (the finish;
+default the last square written), `data-die` (6), `data-exact`,
+`data-players` (2 to 4), `data-bot` (0.6), `data-title`.
+
+**Rules.** Everyone starts on square 1; a roll moves that far; the first on
+the last square wins (an overshoot stops there, unless `data-exact`, when it
+stays put). One effect a square, for whoever lands there by the dice:
+
+| On the square | What happens |
+|---|---|
+| `data-move="+6"` / `"-4"`, or `data-to="18"` | Moves forward or back (clamped to the board). |
+| `data-skip` (or `="2"`, up to 3) | Misses that many turns. |
+| `data-again` | Rolls again. |
+| `class="square question"` + `<ol class="options">` (one `<li data-correct>`) | Answers; right moves `data-right` (default +3), wrong `data-wrong` (default −2). Asked once a game, then the square is spent. |
+
+A move never chains: the square a player is moved to does nothing. The start
+and the finish have no effect, and a move that goes nowhere is none.
+
+**The engine** is the first thing in `trail.js`: pure functions with no DOM,
+clock or `Math.random`. `config(raw)` normalises the board, `create(cfg,
+players, seed)` makes a state, `apply(cfg, state, move)` returns the next
+state and the events to show (`roll`, `move`, `skip`, `again`, `ask`,
+`answer`, `win`, `turn`), and `playOut(cfg, players, seed)` plays a whole
+game. The dice are a seeded generator kept in the state (mulberry32), so a
+game is its seed and its moves: `{ type: 'roll' }`, `{ type: 'answer',
+correct }`, or `{ type: 'answer', auto: true }` for a bot, which is right
+`skill` of the time. Loaded without a `window` (in Node), the file exports
+the engine and stops.
+
+- **`src/trailSim.ts` mirrors `config` and `playOut`** for the lint, which
+  can't run the runtime. `src/trail.test.ts` plays the same boards from the
+  same seeds through both and fails on the first difference: change a rule in
+  both places.
+- **Online play is not built; the seam for it is.** Every change goes through
+  one `dispatch(move)` in the UI, which fires `trail:move` (`detail`: the
+  move and its events). A room would send each move to the other players and
+  feed theirs into the same `dispatch`, with the seed shared at the start.
+  The story sandbox has no storage but can make network calls, so a room code
+  in the URL and a realtime channel is enough. Bots already answer through
+  the engine's own dice, so they stay in step.
+
+**The runtime** (`html.trail-on`) shows one screen at a time, set as
+`data-vz-screen` on `<html>`: `intro`, `play`, `result`.
+
+- *Intro:* the picker (`.t-setup`: 2, 3 or 4 players; against the computer or
+  friends) is added before the start button unless the page placed it.
+- *Play:* the players' chips (`.vz-trail-hud`), the board, and under it what
+  just happened (`.t-status`, a live region), the die and Roll. The board
+  (`.t-board`) is a grid of `<button class="t-tile">`, one a square, laid out
+  bottom to top with alternate rows reversed; the column count (3 to 12) is
+  whichever gives the biggest tile for the space, so 44 squares are 9 × 5 on
+  a desktop and 6 × 8 on a phone. An SVG over it (`.t-links`) draws a solid
+  line with an arrowhead for each move forward and a dotted one for each move
+  back; pieces (`.t-token`) hop square by square and glide along a move. A
+  tile has `data-kind` (`plain`, `lift`, `slide`, `skip`, `again`, `question`,
+  `start`, `finish`), `.t-num`, `.t-art` (the page's `.sq-art`, else a glyph
+  for its kind) and `.t-label` (hidden on tiles under 62px wide).
+- *A card:* landing on a square with an effect opens its `<li>` over the
+  board (a sheet from the bottom on phones) with a `.t-head` (its number and
+  a `.t-effect` chip: "Back 5 to square 14"), a `.t-who` line and a Continue
+  button, and `Story.enter()` plays its charts and count-ups. The game waits
+  for Continue, bots' cards included, so the table reads every one. A
+  question's options become `<button class="t-opt">` with a `.t-key`; after
+  the answer the square gets `.is-answered` and `.is-right` or `.is-wrong`,
+  options `.is-right`, `.is-wrong`, `.is-picked`, a `.t-verdict` says what
+  happened and the `.explain` opens (its `data-count` set aside until then).
+  Tapping any tile between turns opens its card to read (Esc or Close); a
+  question not yet asked shows without being answerable.
+- *Result:* fills `.t-winner`, `.t-standings` and `.t-stats` (created after
+  the heading if the page has none), shows `[data-when="win"]` or
+  `[data-when="lose"]` (lose: the reader, playing the first piece, was beaten
+  by a bot), and adds `.t-actions` (Play again, Share the result).
+- Keys: Space or Enter rolls and continues, A–D or 1–4 answer, Esc closes a
+  card being read. The whole-screen sections are focused by the runtime
+  without a focus ring.
+- A bot rolls after a short pause and answers through the engine. The page
+  shows `turnShown`, not the engine's turn, because the state is ahead of the
+  animation while events play out.
+
+**One column** (no JS, or "Read without playing" / "Read the whole trail"):
+the intro, every written square with its number and effect, right options
+marked and explanations open, the result. Squares that are only a label are
+left out. Without JS the number and the effect come from the attributes
+(`::before` with `attr(data-at)`), which is why the lint asks for `data-at`
+on every written square.
+
+**Events:** `trail:move` on `.trail` for every move, and `trail:complete`
+(`winner`, `rolls`, `mode`, `players`), also posted to a parent window as
+`{ type: 'vizmaya:trail-complete', … }`. `Story.trail` exposes `engine`,
+`config`, `state()`, `roll()`, `start({ players, mode })` and `summary()`.
+`#seed=<n>` fixes the dice (each further game on the page takes the next
+seed). Nothing is stored.
+
+**Lint** (`lintTrail` in `src/meta.ts`): squares numbered once and with
+`data-at`, a board of 24 to 72 squares, no effect on the start or finish, no
+move off the board or onto a square with its own effect, a heading or a line
+on every square that does something, a single `data-correct` and a
+`data-no-narrate` `.explain` on every question, at least six effects and one
+question, a start button and a result. Then it plays the board 300 times
+(two players, bots at `data-bot`): a warning if more than 2% of games never
+finish, or if a typical game is under 6 or over 28 rolls a player.
+
+**Tokens:** `--trail-lift`, `--trail-slide`, `--trail-ask`, `--trail-tile`,
+`--trail-card`, `--trail-width` (the reading column), `--trail-board` (the
+board's widest), `--trail-p1` … `--trail-p4`. The board sets `--t` (a tile's
+side) and `--tok` (a piece's) for its own sizing.
+
+**Known limits:** one device only (see the seam above); one right answer a
+question; a question is asked once a game, so a four-player game sees at
+most as many questions as the board has; pieces sit on top of a tile's
+picture.
+
 ## Recap (`recap.css`, `recap.js`) — vizf1 only
 
 **Authoring:** `<main class="stage">` holds `<div class="replay"
@@ -459,12 +588,15 @@ the camera the reader has switched away from doesn't switch it back.
 1. Edit the files here, then `pnpm --filter @vismay/html-stories gen:formats`.
 2. `npx tsx src/formats.test.ts` (bundle in sync, scripts parse, the route,
    the examples lint clean), plus `brief`, `meta` and `branding` tests.
-3. Open an example in a browser at 1440 × 900 and 375 × 740 (wrapped in the
+3. For the trail, also `npx tsx src/trail.test.ts` (the lint's copy of the rules
+   plays the same games as the runtime's).
+4. Open an example in a browser at 1440 × 900 and 375 × 740 (wrapped in the
    site chrome via `brandHtmlStory`, with `https://vizmaya.fyi/formats/*`
    served from the bundle): turn every page, step the whole tour, deal the
-   cards, scroll the collage slowly end to end, switch to the one-page view
-   and back, and try reduced motion.
-4. Keep `@1` backwards compatible (see Versioning).
+   cards, scroll the collage slowly end to end, play a trail game to the
+   finish (against the computer, and with four players), switch to the
+   one-page view and back, and try reduced motion.
+5. Keep `@1` backwards compatible (see Versioning).
 
 ## Content notes on the examples
 

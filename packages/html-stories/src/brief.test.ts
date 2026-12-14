@@ -236,8 +236,9 @@ const runtimes = {
   deck: 'https://vizmaya.fyi/formats/deck@1',
   collage: 'https://vizmaya.fyi/formats/collage@1',
   quiz: 'https://vizmaya.fyi/formats/quiz@1',
+  trail: 'https://vizmaya.fyi/formats/trail@1',
 }
-for (const format of ['book', 'board', 'deck', 'collage', 'quiz'] as const) {
+for (const format of ['book', 'board', 'deck', 'collage', 'quiz', 'trail'] as const) {
   // From a preview deployment, with a Mapbox token: neither leaks into a paged brief.
   const b = htmlStoryBrief({ siteUrl: 'https://vizmaya-git-x.vercel.app', format, mapboxToken: pk })
   const at = (h: string) => b.indexOf(h)
@@ -303,6 +304,23 @@ assert.ok(htmlStoryBrief({ siteUrl: 'https://vizmaya.fyi', format: 'board' }).in
   assert.ok(!/\\`/.test(q), 'no double-escaped backticks')
   const fs = htmlStoryBrief({ siteUrl: 'https://footshorts.com', app: 'footshorts', format: 'quiz' })
   assert.ok(fs.includes('https://footshorts.com/formats/quiz@1.js') && !fs.includes('vizmaya.fyi'))
+}
+
+// The trail game: a board of squares with effects, questions with a key, the pieces, a result; on every site.
+{
+  const t = htmlStoryBrief({ siteUrl: 'https://vizmaya.fyi', format: 'trail' })
+  assert.ok(t.includes('## Story format: a trail game') && t.includes('This story is a trail game'))
+  assert.ok(t.includes('class="t-intro"') && t.includes('data-start') && t.includes('class="t-result"') && t.includes('class="t-setup"'))
+  assert.ok(t.includes('<ol class="squares">') && t.includes('data-at="13"') && t.includes('data-move="+5"') && t.includes('data-to="14"'))
+  assert.ok(t.includes('data-skip') && t.includes('data-again') && t.includes('class="square question"') && t.includes('data-right="+3"'))
+  assert.ok(t.includes('<ol class="players">') && t.includes('class="ph ph-wind sq-art"') && t.includes('data-when="win"'))
+  assert.ok(t.includes('The board is the story') && t.includes('Only a square reached by the dice triggers'))
+  assert.ok(t.includes('trail:complete') && t.includes('--trail-lift') && t.includes('data-exact'))
+  assert.ok(t.includes('plays when its card opens') && t.includes('a board you haven\'t played'))
+  assert.ok(t.includes('https://vizmaya.fyi/formats/examples/odyssey-trail.html'))
+  assert.ok(!/\\`/.test(t), 'no double-escaped backticks')
+  const fs = htmlStoryBrief({ siteUrl: 'https://footshorts.com', app: 'footshorts', format: 'trail' })
+  assert.ok(fs.includes('https://footshorts.com/formats/trail@1.js') && !fs.includes('vizmaya.fyi'))
 }
 
 // Travel's board: a day on a corkboard, strung to the day's map (a chart, with a

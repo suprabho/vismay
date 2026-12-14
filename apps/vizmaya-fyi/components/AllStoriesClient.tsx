@@ -14,6 +14,7 @@ import {
   ClockCounterClockwise,
   Cpu,
   Crown,
+  DiceFive,
   Images,
   ListChecks,
   MagnifyingGlass,
@@ -77,10 +78,11 @@ const FORMAT_ICONS: Record<string, Icon> = {
   Book: BookOpen,
   Collage: Images,
   Quiz: ListChecks,
+  'Trail game': DiceFive,
   Recap: ClockCounterClockwise,
   Diorama: Mountains,
 }
-const FORMAT_ORDER = [READ, 'Deck', 'Board', 'Book', 'Collage', 'Quiz', 'Recap', 'Diorama']
+const FORMAT_ORDER = [READ, 'Deck', 'Board', 'Book', 'Collage', 'Quiz', 'Trail game', 'Recap', 'Diorama']
 function FormatIcon({ of, ...props }: Omit<IconProps, 'format'> & { of: string | null }) {
   const I = of ? (FORMAT_ICONS[of] ?? Article) : Shapes
   return <I weight="duotone" aria-hidden="true" {...props} />

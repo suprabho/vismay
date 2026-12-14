@@ -201,3 +201,60 @@ console.log('meta: ok')
   assert.equal(findExpiringUrls(scripted).length, 1)
   assert.equal(lintHtml(scripted).errors.length, 1)
 }
+
+// The trail lint: a board that plays, squares that say why, questions with a key.
+{
+  const page = (body: string, attrs = '') =>
+    `<meta name="vizmaya:format" content="trail"><script src="https://vizmaya.fyi/formats/trail@1.js"></script><div class="trail"${attrs}><section class="t-intro" data-unit><button data-start>Play</button></section><ol class="squares">${body}</ol><section class="t-result" data-unit data-no-narrate><h2>Home</h2></section></div>`
+  const sq = (at: number, attrs = '', inner = '<h3>What happened</h3><p>Why.</p>') => `<li class="square" data-unit data-at="${at}"${attrs}>${inner}</li>`
+  const q = (at: number, inner?: string) =>
+    `<li class="square question" data-unit data-at="${at}">${inner ?? '<h3>Q</h3><ol class="options"><li>a</li><li data-correct>b</li></ol><div class="explain" data-no-narrate><p>Why.</p></div>'}</li>`
+  const mine = (html: string) => lintHtml(html).warnings.filter((w) => /[Ss]quare|board|simulated|data-start|t-result/.test(w))
+  const good = sq(1) + sq(4, ' data-move="+5"') + q(8) + sq(12, ' data-to="6"') + sq(15, ' data-skip') + q(19) + sq(22, ' data-again') + sq(26, ' data-move="-3"') + q(29) + sq(33, ' data-move="+3"') + sq(40)
+  assert.deepEqual(mine(page(good)), [])
+
+  const bad = page(
+    sq(1, ' data-move="+2"') + // an effect on the start
+      sq(4, ' data-move="+4"') + // lands on 8, which has its own effect
+      sq(8, ' data-skip', '') + // says nothing
+      sq(8, ' data-again') + // a duplicate
+      '<li class="square" data-unit data-again><h3>x</h3></li>' + // no data-at (it becomes 9)
+      q(12, '<h3>Q</h3><ol class="options"><li>a</li><li>b</li></ol>') + // no key, no explanation
+      q(14, '<h3>Q</h3><ol class="options"><li data-correct>a</li><li data-correct>b</li></ol><div class="explain"><p>y</p></div>') + // two keys, narrated
+      '<li class="square question" data-unit data-at="16"><h3>Q</h3></li>' + // nothing to answer
+      sq(20, ' data-move="+90"') + // off the board
+      sq(22, ' data-move="0"') + // goes nowhere
+      sq(40),
+  )
+  const w = mine(bad)
+  for (const starts of [
+    'Square 8 is written more than once',
+    'Square 9 has no data-at',
+    'Square 1 is the start or the finish',
+    'Square 22 has a data-move or data-to that goes nowhere',
+    'Square 20 moves a player off the board',
+    'Square 4 (to 8) sends a player to a square with an effect of its own',
+    'Square 8 does something to a player and says nothing',
+    "The question on square 12 can't be marked",
+    'The question on square 14 marks several options',
+    'The question on square 12 has no <div class="explain">',
+    'The question on square 14: add data-no-narrate',
+    'Square 16 is marked as a question but has no <ol class="options">',
+  ]) {
+    assert.ok(w.some((x) => x.startsWith(starts)), `trail lint: ${starts}\n${w.join('\n')}`)
+  }
+
+  // Too small, nothing on it, no start, no result; then boards the simulation rejects.
+  const bare = lintHtml('<meta name="vizmaya:format" content="trail"><script src="https://vizmaya.fyi/formats/trail@1.js"></script><div class="trail"><ol class="squares">' + sq(1) + sq(12) + '</ol></div>').warnings
+  assert.ok(bare.some((x) => x.startsWith('The board has 12 squares')) && bare.some((x) => x.startsWith('Only 0 of the 12 squares')))
+  assert.ok(bare.some((x) => x.startsWith('No <section class="t-result"')) && bare.some((x) => x.startsWith('No <button data-start>')))
+  assert.ok(lintHtml('<meta name="vizmaya:format" content="trail"><div class="trail" data-unit></div>').warnings.some((x) => x.includes('the game has no board')))
+  const noQuestions = [3, 7, 11, 15, 19, 23].map((n) => sq(n, ' data-move="+2"')).join('') + sq(40)
+  assert.ok(mine(page(noQuestions)).some((x) => x.startsWith('No question squares')))
+  const wall = [34, 35, 36, 37, 38, 39].map((n) => sq(n, ' data-to="2"')).join('') + sq(40)
+  assert.ok(mine(page(wall)).some((x) => x.startsWith('The board can stall')))
+  const slog = [5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 53, 57].map((n) => sq(n, ' data-move="-4"')).join('') + sq(60)
+  assert.ok(mine(page(slog, ' data-exact data-die="3"')).some((x) => /^A simulated game takes about \d+ rolls a player: too long/.test(x)))
+  const dash = [2, 3, 4, 5, 6, 7].map((n) => sq(n, ' data-to="23"')).join('') + sq(24)
+  assert.ok(mine(page(dash)).some((x) => /^A simulated game takes about \d+ rolls a player: over before/.test(x)))
+}
