@@ -107,6 +107,12 @@ export const trackStoryViewerOpened = (props?: {
   group_count?: number;
 }): void => track(AnalyticsEvent.StoryViewerOpened, props);
 
+export const trackPreviewCardOpened = (props: {
+  preview_id: string;
+  entity_id: string;
+  kind: 'team' | 'league' | 'competition';
+}): void => track(AnalyticsEvent.PreviewCardOpened, props);
+
 export const trackSignedUp = (method: AuthMethod): void =>
   track(AnalyticsEvent.SignedUp, { method });
 

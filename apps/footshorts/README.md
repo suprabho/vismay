@@ -116,6 +116,16 @@ pages); the title race, the lead strip and the full table with every result
   the reasons if they fail. Scorers are named only for matches whose goal events
   account for the score. A second failure stores nothing and the page keeps its
   previous edition.
+- **In the feed, for followers.** A signed-in user's Discover feed carries a
+  card for each league or team page they follow whose latest edition was
+  written in the last 48 hours, placed among the articles by when it was
+  written. The card is made of the spread's own parts (headline, crest, story
+  stat, story and the hero chart, shrunk or left out to keep the card one
+  screen tall) and opens the page with the full preview
+  (`preview_card_opened`). The feed only reads editions; it never asks for one
+  to be written. Hooks: `useFollowedPreviews` in `web/lib/usePreview.ts` and
+  `mobile/src/lib/usePreview.ts`; cards: `PreviewFeedCard` beside each
+  `PreviewSpread`.
 - **Ahead of time.** `pnpm --filter @footshorts/worker previews` (or the
   *Footshorts - page previews* workflow) writes the five big leagues, the
   Champions League and each league's top five clubs (most followed first, then

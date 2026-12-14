@@ -26,60 +26,93 @@ function Block({ children, style }: { children: ReactNode; style?: object }) {
   return <View style={[{ paddingHorizontal: 20, paddingVertical: 20 }, style]}>{children}</View>;
 }
 
-export function PreviewSpread({ content, expanded, footer }: { content: PreviewContent; expanded: boolean; footer?: ReactNode }) {
-  const { palette: p, editorial: e, subject } = content;
-  const [statBig, statRest] = statParts(e.storyStat.value);
-  const kicker = `${subject.shortName} / ${content.seasonLabel.replace('/', '-')}`;
-
-  const hero =
-    content.kind === 'team' ? (
-      content.data.climb.length > 1 ? (
-        <View>
-          <SectionHeader icon={TrendUpIcon} title="The climb / League position" palette={p} />
-          <Climb data={content.data} palette={p} />
-        </View>
-      ) : null
-    ) : content.kind === 'league' ? (
+/** The spread's hero chart for the edition's kind (the climb, the race, the field), or null when it has too little to draw. */
+export function previewHero(content: PreviewContent): ReactNode {
+  const p = content.palette;
+  if (content.kind === 'team') {
+    return content.data.climb.length > 1 ? (
+      <View>
+        <SectionHeader icon={TrendUpIcon} title="The climb / League position" palette={p} />
+        <Climb data={content.data} palette={p} />
+      </View>
+    ) : null;
+  }
+  if (content.kind === 'league') {
+    return (
       <View>
         <SectionHeader icon={ChartLineUpIcon} title="The race / League points" palette={p} />
         <Race data={content.data} palette={p} />
       </View>
-    ) : content.data.field.length > 1 ? (
-      <View>
-        <SectionHeader icon={GlobeHemisphereWestIcon} title="The field / Clubs by country" palette={p} />
-        <Field data={content.data.field} palette={p} />
+    );
+  }
+  return content.data.field.length > 1 ? (
+    <View>
+      <SectionHeader icon={GlobeHemisphereWestIcon} title="The field / Clubs by country" palette={p} />
+      <Field data={content.data.field} palette={p} />
+    </View>
+  ) : null;
+}
+
+/**
+ * The spread's masthead: the kicker, the headline and the subject's mark.
+ * `compact` sets the headline a size down, for a feed card that has to hold
+ * the hero chart on one phone screen as well.
+ */
+export function PreviewHeader({ content, compact = false }: { content: PreviewContent; compact?: boolean }) {
+  const { palette: p, editorial: e, subject } = content;
+  const kicker = `${subject.shortName} / ${content.seasonLabel.replace('/', '-')}`;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
+      <View style={{ flex: 1 }}>
+        <T size={11} weight="bold" color={p.highlight} caps>{kicker}</T>
+        <T
+          size={compact ? 31 : 40}
+          weight="extraBold"
+          color={p.text}
+          style={{ marginTop: compact ? 12 : 16, lineHeight: compact ? 30 : 39, letterSpacing: -0.5, textTransform: 'uppercase' }}
+        >
+          {e.headline}
+        </T>
       </View>
-    ) : null;
+      <View style={{ alignItems: 'center' }}>
+        {subject.crestUrl ? (
+          <View style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 6 }}>
+            <Image source={{ uri: subject.crestUrl }} style={{ flex: 1 }} contentFit="contain" />
+          </View>
+        ) : null}
+        <T size={13} weight="extraBold" color={p.text} style={{ marginTop: 6, letterSpacing: 0.8 }}>{subject.code}</T>
+      </View>
+    </View>
+  );
+}
+
+/** The story stat, its label and the 30-word story. */
+export function PreviewStory({ content }: { content: PreviewContent }) {
+  const { palette: p, editorial: e } = content;
+  const [statBig, statRest] = statParts(e.storyStat.value);
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <T size={53} weight="extraBold" color={p.highlight} tabular style={{ lineHeight: 54 }}>{statBig}</T>
+        {statRest ? <T size={22} weight="extraBold" color={p.highlight} opacity={0.9} style={{ marginLeft: 10, marginBottom: 6 }}>{statRest}</T> : null}
+      </View>
+      <T size={10} weight="medium" color={p.text} caps style={{ marginTop: 8 }}>{e.storyStat.label}</T>
+      <T size={14} color={p.text} style={{ marginTop: 12, lineHeight: 20 }}>{e.story}</T>
+    </View>
+  );
+}
+
+export function PreviewSpread({ content, expanded, footer }: { content: PreviewContent; expanded: boolean; footer?: ReactNode }) {
+  const { palette: p, editorial: e, subject } = content;
+  const hero = previewHero(content);
 
   return (
     <View style={{ backgroundColor: p.ground }}>
       <Block>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
-          <View style={{ flex: 1 }}>
-            <T size={11} weight="bold" color={p.highlight} caps>{kicker}</T>
-            <T size={40} weight="extraBold" color={p.text} style={{ marginTop: 16, lineHeight: 39, letterSpacing: -0.5, textTransform: 'uppercase' }}>
-              {e.headline}
-            </T>
-          </View>
-          <View style={{ alignItems: 'center' }}>
-            {subject.crestUrl ? (
-              <View style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: '#FFFFFF', padding: 6 }}>
-                <Image source={{ uri: subject.crestUrl }} style={{ flex: 1 }} contentFit="contain" />
-              </View>
-            ) : null}
-            <T size={13} weight="extraBold" color={p.text} style={{ marginTop: 6, letterSpacing: 0.8 }}>{subject.code}</T>
-          </View>
-        </View>
-
+        <PreviewHeader content={content} />
         <View style={{ marginTop: 28 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-            <T size={53} weight="extraBold" color={p.highlight} tabular style={{ lineHeight: 54 }}>{statBig}</T>
-            {statRest ? <T size={22} weight="extraBold" color={p.highlight} opacity={0.9} style={{ marginLeft: 10, marginBottom: 6 }}>{statRest}</T> : null}
-          </View>
-          <T size={10} weight="medium" color={p.text} caps style={{ marginTop: 8 }}>{e.storyStat.label}</T>
-          <T size={14} color={p.text} style={{ marginTop: 12, lineHeight: 20 }}>{e.story}</T>
+          <PreviewStory content={content} />
         </View>
-
         {hero ? <View style={{ marginTop: 28 }}>{hero}</View> : null}
       </Block>
 

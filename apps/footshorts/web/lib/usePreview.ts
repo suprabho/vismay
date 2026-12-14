@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   PreviewContentSchema,
   type PreviewEdition,
@@ -9,6 +9,7 @@ import {
   type PreviewResponse,
 } from '@footshorts/shared/previews';
 import { supabase } from './supabase';
+import { useFollows } from './useFollows';
 
 /**
  * A page's AI preview (the season spread at the top of a league / team page).
@@ -25,7 +26,7 @@ type Target = { type: 'team' | 'league'; slug: string | undefined; entityId: str
 
 type Row = { id: string; generated_at: string; content: unknown };
 
-function toEdition(row: Row | null | undefined): PreviewEdition | null {
+export function toEdition(row: Row | null | undefined): PreviewEdition | null {
   if (!row) return null;
   const parsed = PreviewContentSchema.safeParse(row.content);
   // An edition written by a newer app version than this bundle: leave it out rather than draw it wrong.
@@ -114,5 +115,68 @@ export function usePreviewEdition(id: string | undefined, known: PreviewEdition 
     staleTime: Infinity,
     // Paging to another edition keeps the current one on screen until the next has loaded.
     placeholderData: (previous) => previous,
+  });
+}
+
+/** How far back a followed page's latest edition still counts as news in the feed. */
+const FEED_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+/**
+ * The previews for the feed: the latest edition of each league / team page
+ * the signed-in user follows, when it was written in the last
+ * {@link FEED_WINDOW_MS}. Newest first. Followers only: nothing is read for a
+ * signed-out visitor or someone who follows nothing.
+ *
+ * Read-only: the feed never asks for an edition to be written (that stays with
+ * the page opens and the worker), so opening the feed costs two small reads.
+ * The first lists recent editions without their content; the second reads the
+ * content of the one per page that is shown.
+ */
+export function useFollowedPreviews() {
+  const qc = useQueryClient();
+  const follows = useFollows();
+  const ids = useMemo(
+    () =>
+      (follows.data ?? [])
+        .filter((f) => f.entity?.type === 'team' || f.entity?.type === 'league')
+        .map((f) => f.entity_id)
+        .sort(),
+    [follows.data],
+  );
+
+  return useQuery({
+    queryKey: ['preview', 'feed', ids],
+    enabled: ids.length > 0,
+    queryFn: async (): Promise<PreviewEdition[]> => {
+      const since = new Date(Date.now() - FEED_WINDOW_MS).toISOString();
+      const { data: recent, error } = await supabase
+        .from('entity_previews')
+        .select('id, entity_id, generated_at')
+        .in('entity_id', ids)
+        .eq('status', 'ready')
+        .gte('generated_at', since)
+        .order('generated_at', { ascending: false })
+        .limit(200);
+      // No table or no access: the feed simply has no previews.
+      if (error || !recent?.length) return [];
+
+      const latest = new Map<string, string>();
+      for (const r of recent) if (!latest.has(r.entity_id)) latest.set(r.entity_id, r.id);
+
+      const { data, error: contentError } = await supabase
+        .from('entity_previews')
+        .select('id, generated_at, content')
+        .in('id', [...latest.values()]);
+      if (contentError) return [];
+
+      const editions = ((data ?? []) as Row[])
+        .map(toEdition)
+        .filter((e): e is PreviewEdition => !!e)
+        .sort((a, b) => b.generatedAt.localeCompare(a.generatedAt));
+      // An edition never changes: the page it opens can show this one without reading it again.
+      for (const e of editions) qc.setQueryData(['preview', 'edition', e.id], e);
+      return editions;
+    },
+    staleTime: 5 * 60_000,
   });
 }

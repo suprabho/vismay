@@ -10,6 +10,7 @@ import { useDiscoverFeed } from '@/lib/useFeed';
 import { useFollowedStories } from '@/lib/useFollowedStories';
 import { useSeenArticles } from '@/lib/useSeenArticles';
 import { useDiscoverShareCards } from '@/lib/useShareCards';
+import { useFollowedPreviews } from '@/lib/usePreview';
 import { CardSwiper, type DiscoverRow } from '@/components/CardSwiper';
 import { StoryRings } from '@/components/StoryRings';
 import { ForYouMatchFeed } from '@/components/ForYouMatchFeed';
@@ -64,6 +65,8 @@ function FeedBody({ tab }: { tab: Tab }) {
   const { theme } = useTheme();
   const discover = useDiscoverFeed();
   const shareCards = useDiscoverShareCards();
+  // Followers only: the latest preview of each page the user follows.
+  const previews = useFollowedPreviews();
   const stories = useFollowedStories();
   const { markSeen, isStorySeen } = useSeenArticles();
 
@@ -72,9 +75,10 @@ function FeedBody({ tab }: { tab: Tab }) {
     [discover.data]
   );
 
-  // Interleave shipped cards with articles, newest-first. Cards are a small,
-  // recent set (last 24h) so they naturally sort near the top; articles drive
-  // pagination as the user scrolls deeper.
+  // Interleave shipped cards and followed pages' previews with articles,
+  // newest-first. Both are small, recent sets (cards from the last 24h,
+  // previews from the last 48h) so they sort among the first pages; articles
+  // drive pagination as the user scrolls deeper.
   const rows = useMemo<DiscoverRow[]>(() => {
     const merged: DiscoverRow[] = [
       ...articles.map((a) => ({ kind: 'article' as const, published_at: a.published_at, article: a })),
@@ -83,10 +87,15 @@ function FeedBody({ tab }: { tab: Tab }) {
         published_at: c.published_at,
         card: c,
       })),
+      ...(previews.data ?? []).map((p) => ({
+        kind: 'preview' as const,
+        published_at: p.generatedAt,
+        preview: p,
+      })),
     ];
     merged.sort((x, y) => y.published_at.localeCompare(x.published_at));
     return merged;
-  }, [articles, shareCards.data]);
+  }, [articles, shareCards.data, previews.data]);
 
   useEffect(() => {
     if (

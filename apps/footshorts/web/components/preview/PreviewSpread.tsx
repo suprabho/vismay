@@ -31,59 +31,86 @@ function Block({ children, className = '' }: { children: ReactNode; className?: 
   return <div className={`px-5 py-5 sm:px-6 ${className}`}>{children}</div>;
 }
 
-export function PreviewSpread({ content, expanded, footer }: { content: PreviewContent; expanded: boolean; footer?: ReactNode }) {
-  const { palette: p, editorial: e, subject } = content;
-  const [statBig, statRest] = statParts(e.storyStat.value);
-  const kicker = `${subject.shortName} / ${content.seasonLabel.replace('/', '-')}`;
-
-  const hero =
-    content.kind === 'team' ? (
-      content.data.climb.length > 1 ? (
-        <div>
-          <SectionHeader icon={TrendUp} title="The climb / League position" palette={p} />
-          <Climb data={content.data} palette={p} />
-        </div>
-      ) : null
-    ) : content.kind === 'league' ? (
+/** The spread's hero chart for the edition's kind (the climb, the race, the field), or null when it has too little to draw. */
+export function previewHero(content: PreviewContent): ReactNode {
+  const p = content.palette;
+  if (content.kind === 'team') {
+    return content.data.climb.length > 1 ? (
+      <div>
+        <SectionHeader icon={TrendUp} title="The climb / League position" palette={p} />
+        <Climb data={content.data} palette={p} />
+      </div>
+    ) : null;
+  }
+  if (content.kind === 'league') {
+    return (
       <div>
         <SectionHeader icon={ChartLineUp} title="The race / League points" palette={p} />
         <Race data={content.data} palette={p} />
       </div>
-    ) : content.data.field.length > 1 ? (
-      <div>
-        <SectionHeader icon={GlobeHemisphereWest} title="The field / Clubs by country" palette={p} />
-        <Field data={content.data.field} palette={p} />
+    );
+  }
+  return content.data.field.length > 1 ? (
+    <div>
+      <SectionHeader icon={GlobeHemisphereWest} title="The field / Clubs by country" palette={p} />
+      <Field data={content.data.field} palette={p} />
+    </div>
+  ) : null;
+}
+
+/**
+ * The spread's masthead: the kicker, the headline and the subject's mark.
+ * `compact` sets the headline a size down, for a feed card that has to hold
+ * the hero chart on one phone screen as well.
+ */
+export function PreviewHeader({ content, compact = false }: { content: PreviewContent; compact?: boolean }) {
+  const { palette: p, editorial: e, subject } = content;
+  const kicker = `${subject.shortName} / ${content.seasonLabel.replace('/', '-')}`;
+  return (
+    <header className="flex items-start justify-between gap-4">
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold uppercase tracking-[0.04em]" style={{ color: p.highlight }}>{kicker}</p>
+        <h2 className={`text-balance font-extrabold uppercase leading-[0.96] tracking-[-0.012em] ${compact ? 'mt-3 text-[clamp(1.75rem,8vw,2.75rem)]' : 'mt-4 text-[clamp(2.25rem,11vw,3.4rem)]'}`}>{e.headline}</h2>
       </div>
-    ) : null;
+      <div className="flex shrink-0 flex-col items-center pt-0.5">
+        {subject.crestUrl ? (
+          <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-white p-1.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={subject.crestUrl} alt="" className="max-h-full max-w-full object-contain" />
+          </span>
+        ) : null}
+        <span className="mt-1.5 text-[13px] font-extrabold tracking-[0.06em]" style={{ fontStretch: '75%' }}>{subject.code}</span>
+      </div>
+    </header>
+  );
+}
+
+/** The story stat, its label and the 30-word story. */
+export function PreviewStory({ content }: { content: PreviewContent }) {
+  const { palette: p, editorial: e } = content;
+  const [statBig, statRest] = statParts(e.storyStat.value);
+  return (
+    <div>
+      <p className="font-extrabold leading-none tabular-nums" style={{ color: p.highlight }}>
+        <span className="text-[3.3rem]">{statBig}</span>
+        {statRest ? <span className="ml-2.5 text-[1.4rem] opacity-90">{statRest}</span> : null}
+      </p>
+      <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.04em]">{e.storyStat.label}</p>
+      <p className="mt-3 max-w-[38ch] text-[14px] leading-[1.45]">{e.story}</p>
+    </div>
+  );
+}
+
+export function PreviewSpread({ content, expanded, footer }: { content: PreviewContent; expanded: boolean; footer?: ReactNode }) {
+  const { palette: p, editorial: e, subject } = content;
+  const hero = previewHero(content);
 
   return (
     <article style={{ background: p.ground, color: p.text, fontFamily: PREVIEW_FONT }}>
       <Block>
-        <header className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.04em]" style={{ color: p.highlight }}>{kicker}</p>
-            <h2 className="mt-4 text-balance text-[clamp(2.25rem,11vw,3.4rem)] font-extrabold uppercase leading-[0.96] tracking-[-0.012em]">{e.headline}</h2>
-          </div>
-          <div className="flex shrink-0 flex-col items-center pt-0.5">
-            {subject.crestUrl ? (
-              <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-white p-1.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={subject.crestUrl} alt="" className="max-h-full max-w-full object-contain" />
-              </span>
-            ) : null}
-            <span className="mt-1.5 text-[13px] font-extrabold tracking-[0.06em]" style={{ fontStretch: '75%' }}>{subject.code}</span>
-          </div>
-        </header>
-
+        <PreviewHeader content={content} />
         <div className={`mt-7 grid gap-x-8 gap-y-7 ${hero ? 'sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : ''}`}>
-          <div>
-            <p className="font-extrabold leading-none tabular-nums" style={{ color: p.highlight }}>
-              <span className="text-[3.3rem]">{statBig}</span>
-              {statRest ? <span className="ml-2.5 text-[1.4rem] opacity-90">{statRest}</span> : null}
-            </p>
-            <p className="mt-2 text-[10px] font-medium uppercase tracking-[0.04em]">{e.storyStat.label}</p>
-            <p className="mt-3 max-w-[38ch] text-[14px] leading-[1.45]">{e.story}</p>
-          </div>
+          <PreviewStory content={content} />
           {hero}
         </div>
       </Block>
