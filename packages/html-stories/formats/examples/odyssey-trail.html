@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race home from Troy: the Odyssey as a dice game</title>
+<meta name="description" content="Odysseus needed ten years for a two-week trip. Roll your way from Troy to Ithaca over 44 squares: every wind that helped him, every mistake that cost him, and four questions on the way. For two to four players.">
+<meta property="og:title" content="Race home from Troy: the Odyssey as a dice game">
+<meta property="og:description" content="A dice race from Troy to Ithaca for two to four players. Every square is a moment of the voyage, and says what it cost.">
+<!-- TODO before publishing: a real 1200×630 share image. -->
+<meta property="og:image" content="https://vizmaya.fyi/og/odyssey-voyage.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="vizmaya:theme" content="background:#0a0910; surface:#100d18; text:#e8ddc9; muted:#9a8f86; line:#2a2636; accent:#c9a24b; accent2:#7c2438; teal:#3f8b7a">
+<meta name="vizmaya:format" content="trail">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
+<!-- The trail format: the board, the dice, the pieces, the cards, the one-column view. -->
+<link rel="stylesheet" href="https://vizmaya.fyi/formats/trail@1.css">
+<style>
+/* ── Tokens ──────────────────────────────────────────────────────────────
+   House type (Fraunces, Inter, JetBrains Mono) in the story's wine-dark
+   palette. The game itself (the board and its layout, the dice, the pieces,
+   a square's card, turns, the result, the one-column view) is trail@1.css
+   and trail@1.js; everything here is this story's design. */
+:root {
+  --ink: #0a0910; --surface: #100d18; --surface-2: #161221; --bone: #e8ddc9; --muted: #9a8f86; --line: #2a2636;
+  --gold: #c9a24b; --wine: #7c2438; --wine-lit: #b4475e; --indigo: #7182d0; --teal: #4fa592;
+  --serif: 'Fraunces', Georgia, serif; --sans: 'Inter', -apple-system, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* the format's tokens */
+  --trail-lift: #4fa592; --trail-slide: #d0714b; --trail-ask: var(--gold); --trail-tile: #17132a; --trail-card: var(--surface-2);
+  --vz-accent: var(--gold);
+  /* the chart's */
+  --c-ink: var(--bone); --c-muted: var(--muted); --c-hi: var(--gold); --c-loss: #d0714b; --font-chart: var(--sans);
+}
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--ink); color: var(--bone) }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased }
+.stage { background: radial-gradient(ellipse 90% 70% at 50% 0%, #1b1426, var(--ink) 70%) }
+a { color: inherit }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+/* also in trail@1.css; here too so a page that can't reach it still reads */
+.chart:empty::before { content: attr(data-alt); display: block; font-style: italic; font-size: 15px; line-height: 1.45; color: var(--muted) }
+html:not(.trail-on) [data-start] { display: none }
+
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -.015em; margin: 0 }
+h1 { font-size: clamp(38px, 7vw, 60px); line-height: 1.02; max-width: 13ch }
+h2 { font-size: clamp(26px, 4.6vw, 34px); line-height: 1.12 }
+h3 { font-size: clamp(21px, 3.6vw, 25px); line-height: 1.16; margin-bottom: 8px }
+p { font-size: 16.5px; line-height: 1.55; margin: 0 0 .7em; color: #d8cebf }
+.kicker { font: 12.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px }
+.dek { font-size: 19px; margin-top: 18px; max-width: 40ch }
+.how { font-size: 15px; color: var(--muted); max-width: 46ch; margin-top: 26px }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 20px 0 0; padding: 0; list-style: none; font: 13.5px/1.4 var(--mono); color: var(--muted) }
+.meta i { margin-right: 6px; color: var(--gold) }
+.players { font: 13.5px/1.4 var(--mono); color: var(--muted) }
+.players::before { content: "Sailing as"; flex: 0 0 100% }
+.players li { color: var(--bone) }
+.start {
+  appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+  padding: 15px 26px; border-radius: 28px; background: var(--gold); color: var(--ink); font: 600 17px/1 var(--sans);
+}
+.start:hover { background: #dab45c }
+.by { font: 13px/1.4 var(--mono); color: var(--muted); margin: 22px 0 0 }
+.src { font: 12.5px/1.5 var(--mono); color: var(--muted); margin: 10px 0 0 }
+.square p:last-child, .explain p:last-child { margin-bottom: 0 }
+
+/* the board: islands on a wine-dark sea */
+.t-tile { font-family: var(--mono) }
+.t-tile[data-kind="plain"] .t-art { color: var(--muted) }
+.t-tile[data-kind="start"], .t-tile[data-kind="finish"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 26%, var(--trail-tile)) }
+.t-tile[data-kind="start"] .t-art, .t-tile[data-kind="finish"] .t-art { color: var(--gold) }
+.t-label { font-family: var(--sans) }
+.t-key { font-family: var(--mono) }
+.t-sq, .t-effect { font-family: var(--mono) }
+.t-winner { font-family: var(--serif); font-weight: 400; font-size: 30px }
+.t-status { font-size: 15px }
+.t-result .after { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line) }
+.t-result .after h3 { font: 600 14px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px }
+.sources { margin: 0; padding-left: 20px; font-size: 14.5px; line-height: 1.5; color: #d8cebf }
+.sources li { margin-bottom: 6px }
+</style>
+</head>
+<body>
+
+<main class="stage" aria-label="Race home from Troy: the Odyssey as a dice game">
+  <div class="trail" data-title="Race home from Troy" data-squares="44" data-players="2">
+
+    <section class="t-intro" data-unit aria-label="Start">
+      <p class="kicker">Game · The Odyssey</p>
+      <h1>Race home from Troy</h1>
+      <p class="dek">Odysseus needed ten years for a two-week trip. Roll your way from Troy to Ithaca over the same water, and find out where the time went.</p>
+      <div class="t-setup"></div>
+      <button type="button" class="start" data-start>Set sail <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+      <p class="how">Roll, move, and do what the square says. A solid line carries you forward, a dotted one back, and four squares ask a question first. Tap any square to read it. First home wins.</p>
+      <ol class="players">
+        <li data-color="#c9a24b"><i class="ph ph-anchor" aria-hidden="true"></i>Odysseus</li>
+        <li data-color="#4fa592"><i class="ph ph-sailboat" aria-hidden="true"></i>Eurylochus</li>
+        <li data-color="#d9668a"><i class="ph ph-boat" aria-hidden="true"></i>Polites</li>
+        <li data-color="#8794ea"><i class="ph ph-compass" aria-hidden="true"></i>Perimedes</li>
+      </ol>
+      <ul class="meta">
+        <li><i class="ph ph-users" aria-hidden="true"></i>2 to 4 players</li>
+        <li><i class="ph ph-timer" aria-hidden="true"></i>About 8 minutes</li>
+        <li><i class="ph ph-seal-check" aria-hidden="true"></i>Every square explained</li>
+      </ul>
+      <p class="by">By Vizmaya, 14 December 2026</p>
+    </section>
+
+    <ol class="squares">
+      <li class="square" data-unit data-at="1" data-label="Troy">
+        <i class="ph ph-flag-pennant sq-art" aria-hidden="true"></i>
+        <h3>Troy</h3>
+        <p>Twelve ships and about 720 men leave the burning city. Ithaca is 565 nautical miles away: a week or two under oar and sail.</p>
+        <p class="src">Fleet from the <i>Odyssey</i>; the headcount is reconstructed at about 60 men a ship.</p>
+      </li>
+
+      <li class="square" data-unit data-at="3" data-label="Ismaros" data-move="-2">
+        <i class="ph ph-sword sq-art" aria-hidden="true"></i>
+        <h3>The raid on Ismaros</h3>
+        <p>The fleet sacks the Cicones’ town. Odysseus says leave; the crews stay on the beach, drinking. At dawn the Cicones are back with their neighbours, and six men from every ship are dead: 72 in all.</p>
+        <p class="src"><i>Odyssey</i>, Book 9.</p>
+      </li>
+
+      <li class="square" data-unit data-at="5" data-label="Cape Malea">
+        <i class="ph ph-compass sq-art" aria-hidden="true"></i>
+        <h3>Cape Malea</h3>
+        <p>As the fleet rounds the cape, a north wind carries it past Cythera and out of the known world. The scholar W. B. Stanford called this and the places before it “the last clearly identifiable places” in the wanderings. Nothing happens to you here: it is only where the map ends.</p>
+        <p class="src"><i>Odyssey</i>, Book 9; Stanford’s commentary, 1947.</p>
+      </li>
+
+      <li class="square" data-unit data-at="7" data-label="Lotus-eaters" data-skip>
+        <i class="ph ph-flower-lotus sq-art" aria-hidden="true"></i>
+        <h3>The Lotus-eaters</h3>
+        <p>Nine days adrift, then a shore where the fruit makes men forget home. Three scouts eat it and want to stay. Odysseus drags them back weeping and ties them under the benches.</p>
+        <p class="src"><i>Odyssey</i>, Book 9.</p>
+      </li>
+
+      <li class="square question" data-unit data-at="9" data-label="The Cyclops" data-right="+3" data-wrong="-1">
+        <i class="ph ph-eye sq-art" aria-hidden="true"></i>
+        <h3>In the Cyclops’s cave, what does Odysseus say his name is?</h3>
+        <ol class="options">
+          <li>Aeolus</li>
+          <li>A merchant from Crete</li>
+          <li data-correct>Nobody</li>
+          <li>Achilles</li>
+        </ol>
+        <div class="explain" data-no-narrate>
+          <p>“Nobody.” When the blinded Polyphemus screams that Nobody is killing him, the other Cyclopes go back to bed. The trick still costs six men, eaten two at a time. Then Odysseus spoils it: from the ship he shouts his real name, and Polyphemus asks his father Poseidon to make the voyage long and lonely. The Cretan merchant is a later lie, told on Ithaca.</p>
+          <p class="src"><i>Odyssey</i>, Book 9.</p>
+        </div>
+      </li>
+
+      <li class="square" data-unit data-at="13" data-label="Aeolus" data-move="+5">
+        <i class="ph ph-wind sq-art" aria-hidden="true"></i>
+        <h3>The bag of winds</h3>
+        <p>Aeolus, keeper of the winds, ties every one of them into an ox-hide bag, all but the west wind, the one that blows towards Ithaca. Nine days of perfect sailing follow.</p>
+        <p class="src"><i>Odyssey</i>, Book 10.</p>
+      </li>
+
+      <li class="square" data-unit data-at="14" data-label="Aeolia, again">
+        <i class="ph ph-hand-waving sq-art" aria-hidden="true"></i>
+        <h3>Aeolia, again</h3>
+        <p>Blown back to the island, Odysseus asks for the winds a second time. Aeolus sends him away: a man the gods hate this much is nobody’s to help.</p>
+        <p class="src"><i>Odyssey</i>, Book 10.</p>
+      </li>
+
+      <li class="square" data-unit data-at="18" data-label="Fair wind"><i class="ph ph-sailboat sq-art" aria-hidden="true"></i></li>
+
+      <li class="square" data-unit data-at="19" data-label="The bag opens" data-to="14">
+        <i class="ph ph-tornado sq-art" aria-hidden="true"></i>
+        <h3>The bag is opened</h3>
+        <p>On the tenth day Ithaca is close enough to see men tending fires ashore. Odysseus, who has held the sheet himself the whole way, falls asleep. The crew decide the bag is full of gold, untie it, and every wind escapes at once.</p>
+        <p class="src"><i>Odyssey</i>, Book 10.</p>
+      </li>
+
+      <li class="square" data-unit data-at="21" data-label="The giants" data-move="-6">
+        <i class="ph ph-skull sq-art" aria-hidden="true"></i>
+        <h3>The Laestrygonians’ harbour</h3>
+        <p>Eleven ships moor inside a cliff-walled harbour; Odysseus ties up outside it. Giants pelt the fleet with boulders and spear the men like fish. Eleven ships and about <span data-count="600">600</span> men are gone in an afternoon. Everything after this happens to one crew.</p>
+        <p class="src"><i>Odyssey</i>, Book 10. The headcount is reconstructed.</p>
+      </li>
+
+      <li class="square" data-unit data-at="23" data-label="Hermes" data-again>
+        <i class="ph ph-feather sq-art" aria-hidden="true"></i>
+        <h3>Hermes’s herb</h3>
+        <p>On the path to Circe’s house Hermes hands Odysseus a herb called moly, black at the root with a milk-white flower. Her drug will not work on him.</p>
+        <p class="src"><i>Odyssey</i>, Book 10.</p>
+      </li>
+
+      <li class="square" data-unit data-at="24" data-label="Circe" data-skip>
+        <i class="ph ph-wine sq-art" aria-hidden="true"></i>
+        <h3>A year with Circe</h3>
+        <p>She turns 22 of the crew into pigs. Odysseus makes her turn them back, and then stays a year at her table, until his own men have to remind him of home.</p>
+        <p class="src"><i>Odyssey</i>, Book 10.</p>
+      </li>
+
+      <li class="square question" data-unit data-at="26" data-label="The dead" data-right="+3" data-wrong="-1">
+        <i class="ph ph-ghost sq-art" aria-hidden="true"></i>
+        <h3>Odysseus sails to the edge of the world to question one ghost. Whose?</h3>
+        <ol class="options">
+          <li>Achilles</li>
+          <li data-correct>The prophet Tiresias</li>
+          <li>Agamemnon</li>
+          <li>His mother, Anticleia</li>
+        </ol>
+        <div class="explain" data-no-narrate>
+          <p>Tiresias, the blind prophet of Thebes, who alone can tell him how the voyage ends. The others come to the blood too: his mother, who died waiting for him; Agamemnon, murdered on his own return; and Achilles, who says he would rather be a living farmhand than king of all the dead.</p>
+          <p class="src"><i>Odyssey</i>, Book 11.</p>
+        </div>
+      </li>
+
+      <li class="square" data-unit data-at="27" data-label="Circe’s chart" data-move="+5">
+        <i class="ph ph-map-trifold sq-art" aria-hidden="true"></i>
+        <h3>Circe’s sailing directions</h3>
+        <p>Back from the dead, he gets the route from Circe, danger by danger: the Sirens first, then the strait. He is the only captain on this board who is told what is coming.</p>
+        <p class="src"><i>Odyssey</i>, Book 12.</p>
+      </li>
+
+      <li class="square question" data-unit data-at="30" data-label="The Sirens" data-right="+3" data-wrong="-1">
+        <i class="ph ph-music-notes sq-art" aria-hidden="true"></i>
+        <h3>The Sirens’ song kills whoever stops to hear it. How does Odysseus listen and live?</h3>
+        <ol class="options">
+          <li>He plugs his own ears with wax</li>
+          <li>Orpheus drowns the song out with his lyre</li>
+          <li>He sails past at night, while they sleep</li>
+          <li data-correct>He is tied to the mast, and the crew’s ears are plugged</li>
+        </ol>
+        <div class="explain" data-no-narrate>
+          <p>He stops the crew’s ears with beeswax and has himself lashed to the mast. When the song starts he begs to be untied, and they bind him tighter. Orpheus and his lyre are how Jason’s Argonauts got past, in a different poem.</p>
+          <p class="src"><i>Odyssey</i>, Book 12; Apollonius, <i>Argonautica</i>, Book 4.</p>
+        </div>
+      </li>
+
+      <li class="square" data-unit data-at="31" data-label="Scylla" data-move="-3">
+        <i class="ph ph-waves sq-art" aria-hidden="true"></i>
+        <h3>Scylla’s cliff</h3>
+        <p>The strait offers a choice: the whirlpool Charybdis, which takes whole ships, or six-headed Scylla, who takes six men. Odysseus steers for the cliff and tells the crew nothing. Six men, one for each head.</p>
+        <p class="src"><i>Odyssey</i>, Book 12.</p>
+      </li>
+
+      <li class="square" data-unit data-at="32" data-label="The strait"><i class="ph ph-spiral sq-art" aria-hidden="true"></i></li>
+
+      <li class="square question" data-unit data-at="34" data-label="Thrinacia" data-right="+3" data-wrong="-5">
+        <i class="ph ph-sun sq-art" aria-hidden="true"></i>
+        <h3>On Thrinacia, the island of the Sun, one thing is forbidden. What?</h3>
+        <ol class="options">
+          <li>Drinking from its springs</li>
+          <li data-correct>Killing the Sun god’s cattle</li>
+          <li>Lighting a fire</li>
+          <li>Staying more than one night</li>
+        </ol>
+        <div class="explain" data-no-narrate>
+          <p>Leave the cattle of Helios alone: he was warned twice. A south wind pins the ship there for a month, the food runs out, and while Odysseus sleeps Eurylochus talks the crew into a feast. Zeus answers with a thunderbolt. The ship is gone, and every man but Odysseus with it.</p>
+          <p class="src"><i>Odyssey</i>, Book 12.</p>
+        </div>
+      </li>
+
+      <li class="square" data-unit data-at="36" data-label="Calypso" data-skip="2">
+        <i class="ph ph-island sq-art" aria-hidden="true"></i>
+        <h3>Seven years on Ogygia</h3>
+        <p>He drifts nine days on the wreckage and washes up with the nymph Calypso, who keeps him seven years. It is most of the voyage, spent in one place, and Homer gives it a few lines.</p>
+        <p class="src"><i>Odyssey</i>, Books 5 and 7.</p>
+      </li>
+
+      <li class="square" data-unit data-at="38" data-label="Zeus’s word" data-move="+3">
+        <i class="ph ph-scroll sq-art" aria-hidden="true"></i>
+        <h3>Zeus sends word</h3>
+        <p>Athena pleads his case, and Zeus sends Hermes to Ogygia: Calypso must let him go. She lends him tools, and in four days he has built a raft.</p>
+        <p class="src"><i>Odyssey</i>, Book 5.</p>
+      </li>
+
+      <li class="square" data-unit data-at="39" data-label="The storm" data-move="-4">
+        <i class="ph ph-cloud-lightning sq-art" aria-hidden="true"></i>
+        <h3>Poseidon’s storm</h3>
+        <p>Seventeen days out, with land in sight, Poseidon notices him. One wave takes the mast, and the raft goes after it.</p>
+        <p class="src"><i>Odyssey</i>, Book 5.</p>
+      </li>
+
+      <li class="square" data-unit data-at="40" data-label="The veil" data-again>
+        <i class="ph ph-lifebuoy sq-art" aria-hidden="true"></i>
+        <h3>Leucothea’s veil</h3>
+        <p>A sea goddess rises beside the wreck and hands him her veil: tie it round your chest and swim. Two days and two nights later he crawls ashore on Scheria.</p>
+        <p class="src"><i>Odyssey</i>, Book 5.</p>
+      </li>
+
+      <li class="square" data-unit data-at="42" data-label="Phaeacians" data-to="44">
+        <i class="ph ph-boat sq-art" aria-hidden="true"></i>
+        <h3>The Phaeacians’ ship</h3>
+        <p>On Scheria he tells the whole story to King Alcinous: the monsters on this board are his own account. Then the Phaeacians row him home in a single night and set him down on the beach, still asleep.</p>
+        <p class="src"><i>Odyssey</i>, Books 8 to 13.</p>
+      </li>
+
+      <li class="square" data-unit data-at="44" data-label="Ithaca">
+        <i class="ph ph-house-line sq-art" aria-hidden="true"></i>
+        <h3>Ithaca</h3>
+        <p>Home, twenty years after he left: ten at the war and ten on the way back. He arrives alone, on a stranger’s ship, to trouble in his own house, which is exactly what the Cyclops asked for.</p>
+        <p class="src"><i>Odyssey</i>, Book 13.</p>
+      </li>
+    </ol>
+
+    <section class="t-result" data-unit data-no-narrate aria-label="The finish">
+      <p class="kicker">The finish</p>
+      <h2>Home, on the beach at Ithaca</h2>
+      <p class="t-winner"></p>
+      <ol class="t-standings"></ol>
+      <p class="t-stats"></p>
+      <p data-when="win">A few dozen rolls for a trip that took him ten years. The board is kinder than the poem: here a setback costs a handful of squares, and there it cost ships.</p>
+      <p data-when="lose">Beaten home, which is in keeping. Odysseus was the last of the Greek captains back, by most of a decade.</p>
+      <div class="after">
+        <h3>What the voyage cost</h3>
+        <div class="chart" data-chart="attrition" style="height:170px" data-alt="Men aboard from Troy to Ithaca: 720, then 648 after the Cicones, then 48 after the Laestrygonians, then 1 after Thrinacia."></div>
+        <p class="src">Loss events from <i>Odyssey</i> Books 9 to 12. The headcount between them is reconstructed.</p>
+      </div>
+      <div class="after">
+        <h3>Sources and method</h3>
+        <ol class="sources">
+          <li>Homer, <i>Odyssey</i>, Books 5 and 9 to 13: every episode, duration, fleet number and loss.</li>
+          <li>The board follows the order of the poem’s events, not the map: places after Cape Malea are traditions, not proven sites.</li>
+          <li>Men aboard are reconstructed at about 60 per ship; the straight-line distance is a great circle from Hisarlik to Ithaki.</li>
+          <li>How far a square moves you is the game’s own judgement of what the episode cost or saved him.</li>
+        </ol>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<!-- The trail runtime (it bundles the story runtime: charts and count-ups play when a card or the result opens). -->
+<script src="https://vizmaya.fyi/formats/trail@1.js"></script>
+<script>
+if (window.Story && window.d3) {
+  var css = function (el, name) { return getComputedStyle(el).getPropertyValue(name).trim() }
+
+  // Men aboard, stop by stop.
+  Story.charts.attrition = function (el) {
+    var size = Story.size(el), W = size[0], H = size[1]
+    var rows = [['Leaving Troy', 720], ['After the Cicones', 648], ['After the Laestrygonians', 48], ['After Thrinacia', 1]]
+    var left = W >= 520 ? 190 : 150, right = 44
+    var x = d3.scaleLinear().domain([0, 720]).range([0, W - left - right])
+    var y = d3.scaleBand().domain(rows.map(function (r) { return r[0] })).range([0, H]).padding(0.28)
+    var svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', el.dataset.alt || '')
+    var g = svg.selectAll('g').data(rows).join('g').attr('transform', function (r) { return 'translate(0,' + y(r[0]) + ')' })
+    g.append('text').text(function (r) { return r[0] }).attr('x', 0).attr('y', y.bandwidth() / 2).attr('dy', '.35em')
+      .attr('fill', css(el, '--c-ink')).attr('font-family', css(el, '--font-chart')).attr('font-size', W >= 520 ? 14 : 12.5)
+    var bars = g.append('rect').attr('x', left).attr('height', y.bandwidth()).attr('rx', 3)
+      .attr('fill', function (r, i) { return i === 2 ? css(el, '--c-loss') : css(el, '--c-hi') })
+      .attr('width', Story.reduced ? function (r) { return Math.max(2, x(r[1])) } : 0)
+    var nums = g.append('text').text(function (r) { return r[1] }).attr('y', y.bandwidth() / 2).attr('dy', '.35em')
+      .attr('x', function (r) { return left + Math.max(2, x(r[1])) + 8 })
+      .attr('fill', css(el, '--c-muted')).attr('font-family', css(el, '--font-chart')).attr('font-size', 13.5)
+      .attr('opacity', Story.reduced ? 1 : 0)
+    return {
+      play: function () {
+        bars.transition().delay(function (r, i) { return Story.dur(i * 160) }).duration(Story.dur(700)).attr('width', function (r) { return Math.max(2, x(r[1])) })
+        nums.transition().delay(function (r, i) { return Story.dur(i * 160 + 500) }).duration(Story.dur(250)).attr('opacity', 1)
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>

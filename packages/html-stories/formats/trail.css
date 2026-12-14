@@ -1,0 +1,302 @@
+/*
+ * vizmaya trail format, v1. Pair with trail@1.js.
+ *
+ * html.trail-on: the game. One screen at a time in a stage the height of the
+ * window: the start screen, then the board (the players above it, the die
+ * and the Roll button under it, a square's card over it), then the result.
+ * Otherwise (no JS, or "Read the whole trail"): every square in one column,
+ * each with what it does, the right options marked and explanations open.
+ *
+ * Everything a page is likely to restyle is at zero specificity (:where), so
+ * the page's own rules for .square, .t-tile, .t-opt, .explain and .t-winner
+ * win without !important.
+ * Tokens: --trail-lift, --trail-slide, --trail-ask (a tile's and a link's
+ * colour by what the square does), --trail-tile (a tile's background),
+ * --trail-card (a card's), --trail-width (the reading column, 720px),
+ * --trail-board (the board's widest, 1180px), --trail-p1 … --trail-p4 (the
+ * pieces, when the page's .players give no data-color).
+ */
+:where(:root) {
+  --trail-lift: #2f9e6b;
+  --trail-slide: #d2553f;
+  --trail-ask: var(--vz-accent, #D85A30);
+  --trail-tile: var(--vz-surface, #111820);
+  --trail-card: var(--vz-surface, #111820);
+  --trail-width: 720px;
+  --trail-board: 1180px;
+  --trail-p1: #e0a43a;
+  --trail-p2: #4fb3a5;
+  --trail-p3: #d9668a;
+  --trail-p4: #8794ea;
+}
+
+/* ── A screen and a square, in every view ────────────────────────────── */
+:where(.trail > [data-unit], .squares > .square) { box-sizing: border-box; width: 100%; max-width: var(--trail-width); margin: 0 auto; padding: 28px 20px 36px }
+/* focused by the runtime when they open, not by Tab: no ring round a whole screen */
+.trail > [data-unit]:is(:focus, :focus-visible), .squares > .square:is(:focus, :focus-visible) { outline: none }
+:where(.squares) { list-style: none; margin: 0; padding: 0 }
+:where(.square .sq-art) { display: none }
+:where(.players) { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px }
+:where(.players > li > :is(i, img, svg)) { margin-right: 6px; vertical-align: -2px }
+
+/* the square's number and what it does */
+.t-head { margin: 0 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums }
+:where(.t-sq) { opacity: .7; letter-spacing: .04em; text-transform: uppercase }
+:where(.t-effect) { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 14px; border: 1px solid currentColor; font-weight: 600 }
+.t-effect .vz-i { width: 15px; height: 15px; stroke-width: 2.2 }
+:where([data-kind="lift"] .t-effect) { color: var(--trail-lift) }
+:where([data-kind="slide"] .t-effect, [data-kind="skip"] .t-effect) { color: var(--trail-slide) }
+:where([data-kind="question"] .t-effect, [data-kind="again"] .t-effect) { color: var(--trail-ask) }
+.t-who { margin: 0 0 12px; font-weight: 600 }
+.t-who:empty { display: none }
+
+/* a question's options, then its marks */
+:where(.square .options) { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px }
+:where(.square .options > li) { margin: 0; padding: 0 }
+:where(.t-opt) {
+  appearance: none; -webkit-appearance: none; box-sizing: border-box; margin: 0; width: 100%;
+  display: flex; align-items: flex-start; gap: 12px; text-align: left; cursor: pointer;
+  padding: 12px 14px; border-radius: 12px; border: 1px solid var(--vz-line, rgba(127, 127, 127, .35));
+  background: color-mix(in srgb, currentColor 5%, transparent); color: inherit; font: inherit; line-height: 1.4;
+  transition: border-color .15s, background-color .15s, transform .15s, opacity .2s;
+}
+:where(.t-opt:hover:not(:disabled)) { border-color: var(--vz-accent, #D85A30) }
+:where(.t-opt:active:not(:disabled)) { transform: scale(.985) }
+.t-opt:disabled { cursor: default; opacity: 1; color: inherit }
+.t-opt:focus-visible, .t-tile:focus-visible, .t-seg button:focus-visible { outline: 2px solid var(--vz-accent, #D85A30); outline-offset: 2px }
+:where(.t-key) {
+  flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  border: 1px solid currentColor; font-size: 13px; line-height: 1; opacity: .65; font-variant-numeric: tabular-nums;
+}
+:where(.t-opt-body) { flex: 1 1 auto; min-width: 0; padding-top: 2px }
+:where(.is-answered .options > li:not(.is-right):not(.is-wrong) .t-opt) { opacity: .5 }
+:where(.is-answered .options > .is-right .t-opt) { border-color: var(--trail-lift); background: color-mix(in srgb, var(--trail-lift) 16%, transparent) }
+:where(.is-answered .options > .is-wrong .t-opt) { border-color: var(--trail-slide); background: color-mix(in srgb, var(--trail-slide) 14%, transparent) }
+:where(.is-answered .is-right .t-key) { background: var(--trail-lift); border-color: var(--trail-lift); color: #fff; opacity: 1 }
+:where(.is-answered .is-wrong .t-key) { background: var(--trail-slide); border-color: var(--trail-slide); color: #fff; opacity: 1 }
+.t-verdict { margin: 16px 0 0; font-weight: 600 }
+:where(.is-right > .t-verdict) { color: var(--trail-lift) }
+:where(.is-wrong > .t-verdict) { color: var(--trail-slide) }
+.t-verdict[hidden] { display: none }
+:where(.square .explain) { margin-top: 12px; padding: 2px 0 2px 16px; border-left: 3px solid var(--vz-accent, #D85A30) }
+.t-card-actions { margin-top: 18px; display: flex; gap: 10px }
+.t-card-actions:empty { display: none }
+
+/* ── The result ──────────────────────────────────────────────────────── */
+:where(.t-winner) { margin: 10px 0 0; font-size: 26px; line-height: 1.15; font-weight: 600; color: var(--vz-accent, #D85A30) }
+:where(.t-standings) { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 8px }
+:where(.t-standings > li) {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 12px;
+  padding: 10px 14px; border-radius: 12px; border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); font-variant-numeric: tabular-nums;
+}
+:where(.t-standings > li:first-child) { border-color: var(--vz-accent, #D85A30) }
+.t-standings .t-dot { grid-row: span 2 }
+.t-st-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.t-st-note { grid-column: 2; font-size: 13px; opacity: .7 }
+.t-standings b { grid-column: 3; grid-row: 1 / span 2 }
+.t-stats { margin: 16px 0 0; opacity: .8 }
+.t-stats:empty { display: none }
+.t-result [data-when] { margin-top: 18px }
+.t-result [data-when][hidden] { display: none }
+:where(.t-actions) { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 10px }
+
+/* a piece, wherever it shows: on the board, by a name */
+.t-dot, .t-token {
+  --p: var(--trail-p1);
+  display: grid; place-items: center; box-sizing: border-box; border-radius: 50%;
+  background: var(--p); color: #14110b; font-weight: 700; line-height: 1; overflow: hidden;
+}
+[data-p="2"]:where(.t-chip, .t-token, .t-standings > li) { --p: var(--trail-p2) }
+[data-p="3"]:where(.t-chip, .t-token, .t-standings > li) { --p: var(--trail-p3) }
+[data-p="4"]:where(.t-chip, .t-token, .t-standings > li) { --p: var(--trail-p4) }
+:where(.t-chip, .t-standings > li) .t-dot { --p: inherit }
+.t-dot { flex: none; width: 26px; height: 26px; font-size: 13px }
+.t-face { display: grid; place-items: center; width: 100%; height: 100% }
+.t-face img, .t-face svg { width: 68%; height: 68%; object-fit: contain }
+
+/* ── The game ────────────────────────────────────────────────────────── */
+html.trail-on .stage {
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box;
+  height: calc(100svh - var(--vz-chrome-h)); min-height: 500px; overflow: hidden;
+  margin: 0; padding: 0; max-width: none;
+}
+html.vz-aura.trail-on .stage { background: transparent !important }
+html.trail-on .stage .trail { position: relative; flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; max-width: none; display: flex; flex-direction: column }
+html.trail-on .trail > [data-unit] { display: none }
+html.trail-on .trail > [data-unit].vz-cur {
+  display: grid; align-content: safe center; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; animation: vz-trail-in .35s cubic-bezier(.2, .7, .2, 1);
+}
+@keyframes vz-trail-in { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+html.trail-on .trail > [data-unit].vz-cur > :where(button, a, .vz-btn) { justify-self: start }
+
+/* who plays, and against whom */
+.t-setup { display: grid; gap: 12px; margin: 22px 0 }
+.t-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px }
+.t-field-label { min-width: 68px; font-size: 14px; opacity: .75 }
+.t-seg { display: inline-flex; flex-wrap: wrap; gap: 6px }
+.t-seg button {
+  appearance: none; -webkit-appearance: none; margin: 0; cursor: pointer; min-width: 44px; height: 40px; padding: 0 14px; border-radius: 20px;
+  border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); background: transparent; color: inherit; font: inherit; font-size: 14.5px; line-height: 1;
+}
+.t-seg button[aria-pressed="true"] { background: var(--vz-text, #e0ddd5); border-color: var(--vz-text, #e0ddd5); color: var(--vz-bg, #0a0e14); font-weight: 600 }
+
+/* the players, above the board */
+.vz-trail-hud {
+  position: relative; z-index: 3; flex: none; box-sizing: border-box; width: 100%; max-width: var(--trail-board); margin: 0 auto;
+  display: none; align-items: center; gap: 10px; padding: 10px 14px 0; font-size: 14px; color: var(--vz-text, #e0ddd5);
+}
+html[data-vz-screen="play"] .vz-trail-hud { display: flex }
+.t-chips { flex: 1 1 auto; min-width: 0; list-style: none; margin: 0; padding: 0; display: flex; gap: 6px }
+.t-chip {
+  flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 5px 12px 5px 6px; border-radius: 20px;
+  border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); font-variant-numeric: tabular-nums; opacity: .72; transition: opacity .2s, border-color .2s, background-color .2s;
+}
+.t-chip.is-turn { opacity: 1; border-color: var(--p); background: color-mix(in srgb, var(--p) 18%, transparent) }
+.t-chip.is-skip .t-chip-name { text-decoration: line-through }
+.t-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
+.t-chip-tag { flex: none; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; opacity: .65 }
+.t-chip-at { flex: none; margin-left: 2px; color: var(--vz-muted, #5a6a70) }
+.t-chip.is-turn .t-chip-at { color: inherit }
+.t-quit { flex: none; height: 34px; min-width: 34px; padding: 0 10px; background: transparent }
+.t-quit { font-size: 13px }
+
+/* the board */
+.t-board-wrap { position: relative; flex: 1 1 auto; min-height: 0; box-sizing: border-box; width: 100%; max-width: var(--trail-board); margin: 0 auto; display: none; place-items: center; overflow: hidden }
+html.trail-on[data-vz-screen="play"] .t-board-wrap { display: grid; margin-top: 10px; margin-bottom: 2px; width: calc(100% - 20px) }
+.t-board { --t: 64px; --tok: 28px; position: relative; display: grid; gap: 0; animation: vz-trail-in .35s cubic-bezier(.2, .7, .2, 1) }
+:where(.t-tile) {
+  appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; min-width: 0; min-height: 0; margin: 2px; padding: 0;
+  display: grid; place-items: center; overflow: hidden; cursor: pointer; border-radius: calc(var(--t) * .16);
+  border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); background: var(--trail-tile); color: inherit; font: inherit;
+  transition: opacity .3s, border-color .2s;
+}
+:where(.t-tile[data-odd]) { background: color-mix(in srgb, var(--trail-tile) 86%, var(--vz-text, #e0ddd5)) }
+:where(.t-tile[data-kind="lift"]) { border-color: var(--trail-lift); background: color-mix(in srgb, var(--trail-lift) 20%, var(--trail-tile)) }
+:where(.t-tile[data-kind="slide"], .t-tile[data-kind="skip"]) { border-color: var(--trail-slide); background: color-mix(in srgb, var(--trail-slide) 18%, var(--trail-tile)) }
+:where(.t-tile[data-kind="question"], .t-tile[data-kind="again"]) { border-color: var(--trail-ask); background: color-mix(in srgb, var(--trail-ask) 16%, var(--trail-tile)) }
+:where(.t-tile[data-kind="start"], .t-tile[data-kind="finish"]) { border-color: var(--vz-text, #e0ddd5) }
+:where(.t-tile:hover) { border-color: var(--vz-text, #e0ddd5) }
+/* a question already asked this game */
+:where(.t-tile.is-spent) { opacity: .5; border-style: dashed }
+.t-num { position: absolute; top: calc(var(--t) * .06); left: calc(var(--t) * .1); font-size: clamp(9.5px, calc(var(--t) * .16), 13px); line-height: 1; opacity: .7; font-variant-numeric: tabular-nums }
+:where(.t-art) { display: grid; place-items: center; font-size: calc(var(--t) * .36); line-height: 1 }
+.t-art .vz-i { width: calc(var(--t) * .34); height: calc(var(--t) * .34); stroke-width: 2 }
+.t-art img, .t-art > svg:not(.vz-i) { width: calc(var(--t) * .5); height: calc(var(--t) * .5); object-fit: contain }
+.t-art .sq-art { display: block }
+:where(.t-tile[data-kind="lift"] .t-art .vz-i) { color: var(--trail-lift) }
+:where(.t-tile[data-kind="slide"] .t-art .vz-i, .t-tile[data-kind="skip"] .t-art .vz-i) { color: var(--trail-slide) }
+:where(.t-tile[data-kind="question"] .t-art .vz-i, .t-tile[data-kind="again"] .t-art .vz-i) { color: var(--trail-ask) }
+:where(.t-label) {
+  position: absolute; left: 3px; right: 3px; bottom: calc(var(--t) * .05); text-align: center; font-size: clamp(9.5px, calc(var(--t) * .13), 12.5px); line-height: 1.15;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .85;
+}
+.t-board.is-small .t-label { display: none }
+.t-board:not(.is-small) .t-tile:has(.t-label) .t-art { transform: translateY(-8%) }
+
+/* lifts and slides: a solid line up, a dotted line down */
+.t-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2 }
+.t-link, .t-link-halo { fill: none; stroke-linecap: round }
+.t-link-halo { stroke: var(--vz-bg, #0a0e14); stroke-width: calc(var(--t) * .09 + 4px); opacity: .5 }
+.t-link { stroke-width: max(2.5px, calc(var(--t) * .06)); opacity: .95 }
+.t-link.is-lift { stroke: var(--trail-lift) }
+.t-link.is-slide { stroke: var(--trail-slide); stroke-dasharray: 1 calc(var(--t) * .13 + 3px) }
+.t-link-head.is-lift { fill: var(--trail-lift) }
+.t-link-head.is-slide { fill: var(--trail-slide) }
+
+.t-token {
+  position: absolute; left: 0; top: 0; z-index: 3; width: var(--tok); height: var(--tok); margin: calc(var(--tok) / -2) 0 0 calc(var(--tok) / -2);
+  border: 2px solid var(--vz-bg, #0a0e14); box-shadow: 0 2px 7px rgba(0, 0, 0, .5); font-size: calc(var(--tok) * .5); pointer-events: none;
+  transition: transform .17s cubic-bezier(.3, .6, .3, 1);
+}
+.t-token.is-glide { transition-duration: .72s; transition-timing-function: cubic-bezier(.5, 0, .2, 1) }
+.t-token.is-still { transition: none }
+.t-token.is-turn { z-index: 4; box-shadow: 0 0 0 2px var(--vz-text, #e0ddd5), 0 2px 7px rgba(0, 0, 0, .5) }
+.t-token.is-hop .t-face { animation: vz-trail-hop .17s ease-out }
+@keyframes vz-trail-hop { 40% { transform: translateY(-22%) scale(1.08) } }
+
+/* a square's card, over the board */
+html.trail-on .squares {
+  position: absolute; inset: 0; z-index: 6; box-sizing: border-box; display: grid; place-items: center; padding: 12px; pointer-events: none;
+  background: transparent; transition: background-color .25s;
+}
+html.trail-on .squares.is-open { pointer-events: auto; background: color-mix(in srgb, var(--vz-bg, #0a0e14) 62%, transparent) }
+html.trail-on .squares > .square { display: none }
+html.trail-on .squares > .square.vz-cur {
+  display: block; width: 100%; max-width: 560px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 20px 20px 22px;
+  border-radius: 16px; border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); background: var(--trail-card); box-shadow: 0 18px 50px rgba(0, 0, 0, .45);
+  animation: vz-trail-in .3s cubic-bezier(.2, .7, .2, 1);
+}
+html.trail-on .square[data-kind="lift"].vz-cur { border-color: var(--trail-lift) }
+html.trail-on .square[data-kind="slide"].vz-cur, html.trail-on .square[data-kind="skip"].vz-cur { border-color: var(--trail-slide) }
+html.trail-on .square[data-kind="question"].vz-cur, html.trail-on .square[data-kind="again"].vz-cur { border-color: var(--trail-ask) }
+html.trail-on .question:not(.is-answered) .explain { display: none }
+html.trail-on .is-answered .explain { animation: vz-trail-in .35s cubic-bezier(.2, .7, .2, 1) }
+
+/* the die, the Roll button and what just happened */
+.vz-trail-controls { gap: 8px 12px }
+.t-status { flex: 1 1 100%; order: -1; margin: 0; min-height: 1.35em; text-align: center; line-height: 1.35; color: var(--vz-text, #e0ddd5) }
+html:not([data-vz-screen="play"]) :is(.t-status, .t-die, .t-roll) { display: none }
+.t-die {
+  position: relative; flex: none; box-sizing: border-box; width: 44px; height: 44px; padding: 8px; border-radius: 10px;
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 2px; background: var(--vz-text, #e0ddd5); color: var(--vz-bg, #0a0e14);
+}
+.t-die i { border-radius: 50%; background: currentColor; opacity: 0 }
+.t-die[data-v="1"] i:nth-child(5),
+.t-die[data-v="2"] i:is(:nth-child(1), :nth-child(9)),
+.t-die[data-v="3"] i:is(:nth-child(1), :nth-child(5), :nth-child(9)),
+.t-die[data-v="4"] i:is(:nth-child(1), :nth-child(3), :nth-child(7), :nth-child(9)),
+.t-die[data-v="5"] i:is(:nth-child(1), :nth-child(3), :nth-child(5), :nth-child(7), :nth-child(9)),
+.t-die[data-v="6"] i:is(:nth-child(1), :nth-child(3), :nth-child(4), :nth-child(6), :nth-child(7), :nth-child(9)) { opacity: 1 }
+.t-die-num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; font-variant-numeric: tabular-nums }
+.t-die.is-rolling { animation: vz-trail-roll .42s linear }
+@keyframes vz-trail-roll { 25% { transform: rotate(-14deg) translateY(-4px) } 50% { transform: rotate(10deg) } 75% { transform: rotate(-6deg) translateY(-2px) } }
+html.trail-on .t-roll { min-width: 150px; height: 44px; border-radius: 22px; font-size: 16px }
+.t-roll .vz-i { display: none }
+/* Roll and the reading switch keep their words on phones */
+.vz-controls .t-roll .vz-label, .vz-controls .vz-trail-mode .vz-label { position: static; width: auto; height: auto; overflow: visible; clip: auto }
+
+/* ── One column: no JS, or the whole trail once it is asked for ──────── */
+html:not(.trail-on) [data-start] { display: none }
+:where(html:not(.trail-on)) :where(.squares > .square + .square, .trail > .t-result) { border-top: 1px solid var(--vz-line, rgba(127, 127, 127, .35)) }
+/* a tile nobody wrote anything on is only a name: nothing to read */
+:where(html:not(.trail-on)) :where(.squares > .square[data-kind="plain"]:not(:has(> :not(.t-head, .sq-art)))) { display: none }
+html:not(.trail-on) .options > [data-correct] .t-opt { border-color: var(--trail-lift); font-weight: 600 }
+html:not(.trail-on) .options > [data-correct] .t-key { background: var(--trail-lift); border-color: var(--trail-lift); color: #fff; opacity: 1 }
+html:not(.trail-on) .t-opt { cursor: default }
+/* no script: the number and the effect come from the attributes */
+html:not(.js) .square[data-at]::before { content: "Square " attr(data-at); display: block; margin-bottom: 8px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; opacity: .7 }
+html:not(.js) .square[data-move]::before { content: "Square " attr(data-at) " · move " attr(data-move) }
+html:not(.js) .square[data-to]::before { content: "Square " attr(data-at) " · go to square " attr(data-to) }
+html:not(.js) .square[data-skip]::before { content: "Square " attr(data-at) " · miss a turn" }
+html:not(.js) .square[data-again]::before { content: "Square " attr(data-at) " · roll again" }
+html:not(.js) .square.question::before { content: "Square " attr(data-at) " · a question" }
+:where(html:not(.js)) :where(.square .options) { gap: 6px }
+:where(html:not(.js)) :where(.square .options > li) { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)) }
+html:not(.js) .square .options > [data-correct] { border-color: var(--trail-lift); font-weight: 600 }
+html:not(.js) .square .options > [data-correct]::after { content: " ✓"; color: var(--trail-lift) }
+html:not(.js) :is(.t-winner, .t-standings, .t-stats):empty { display: none }
+/* a tile with only a name and a picture has nothing to read */
+html:not(.js) .square:not(:has(> :not(.sq-art))) { display: none }
+
+@media (max-width: 560px) {
+  :where(.trail > [data-unit], .squares > .square) { padding: 20px 16px 28px }
+  .vz-trail-hud { padding: 8px 8px 0; gap: 6px }
+  .t-chips { gap: 4px }
+  .t-chip { padding: 4px 8px 4px 4px; gap: 5px; font-size: 13px }
+  .t-chip-tag { display: none }
+  /* four players don't fit by name: only whoever is to roll is named */
+  .t-chip:not(.is-turn) .t-chip-name { display: none }
+  .t-chip:not(.is-turn) { padding-right: 9px }
+  .t-quit .vz-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  .t-dot { width: 22px; height: 22px; font-size: 11.5px }
+  html.trail-on[data-vz-screen="play"] .t-board-wrap { width: calc(100% - 8px); margin-top: 8px }
+  html.trail-on .squares { place-items: end center; padding: 8px }
+  html.trail-on .squares > .square.vz-cur { padding: 16px 16px 18px; max-height: 88% }
+  .t-status { font-size: 14px }
+  .vz-trail-controls { padding-top: 6px; padding-bottom: 10px }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.trail-on .trail > [data-unit].vz-cur, html.trail-on .squares > .square.vz-cur, html.trail-on .is-answered .explain, .t-board, .t-die.is-rolling, .t-token.is-hop .t-face { animation: none }
+  .t-token, .t-opt, .t-chip, .t-tile, html.trail-on .squares { transition: none }
+}

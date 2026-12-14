@@ -8,6 +8,7 @@
  */
 
 import type { HtmlStoryApp } from './apps'
+import { parseTrail, simulateTrail, trailConfig, type ParsedTrailSquare } from './trailSim'
 import {
   AUTHORABLE_HTML_STORY_FORMATS,
   FORMAT_META_NAME,
@@ -239,6 +240,105 @@ function lintFormat(html: string, tags: Record<string, string>[], warnings: stri
   if (format === 'recap') lintRecap(html, warnings)
   if (format === 'collage') lintCollage(html, warnings)
   if (format === 'quiz') lintQuiz(html, warnings)
+  if (format === 'trail') lintTrail(html, warnings)
+}
+
+/**
+ * A trail game needs a board that can be played: squares that say why they
+ * move a player, questions that can be marked, a start and a result, and
+ * rules that let someone reach the finish in a sensible number of rolls (the
+ * board is played a few hundred times to find out: ./trailSim).
+ */
+function lintTrail(html: string, warnings: string[]): void {
+  const markup = html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<!--[\s\S]*?-->/g, '')
+  const parsed = parseTrail(html)
+  if (!parsed) {
+    warnings.push('No <li class="square" data-unit> elements inside <div class="trail">: the game has no board.')
+    return
+  }
+  const cfg = trailConfig(parsed.raw)
+  const list = (n: number[]) => n.join(', ')
+  const which = (test: (s: ParsedTrailSquare) => boolean) => parsed.squares.filter(test).map((s) => s.at)
+  if (parsed.duplicates.length) {
+    warnings.push(`Square ${list(parsed.duplicates)} is written more than once (the same data-at): only the first is played.`)
+  }
+  const unnumbered = which((s) => !s.numbered)
+  if (unnumbered.length) {
+    warnings.push(
+      `Square ${list(unnumbered)} has no data-at: number every square you write, so it stays where you put it when one is added before it and reads as "Square N" without the runtime.`,
+    )
+  }
+  if (cfg.size < 24) {
+    warnings.push(`The board has ${cfg.size} squares: a game is over in a few rolls. Aim for 30 to 50 (data-squares on .trail, or the last square's data-at).`)
+  } else if (cfg.size > 72) {
+    warnings.push(`The board has ${cfg.size} squares: tiles get too small to read on a phone and a game runs long. Aim for 30 to 50.`)
+  }
+  const effect = (s: ParsedTrailSquare) => s.question || s.move !== null || s.to !== null || s.skip > 0 || s.again
+  const onEnds = which((s) => (s.at === 1 || s.at === cfg.size) && effect(s))
+  if (onEnds.length) {
+    warnings.push(`Square ${list(onEnds)} is the start or the finish and can't have an effect: nobody lands on the first, and the game ends on the last.`)
+  }
+  const dead = which((s) => s.at > 1 && s.at < cfg.size && !s.question && (s.move !== null || s.to !== null) && cfg.squares[s.at]?.kind !== 'move')
+  if (dead.length) warnings.push(`Square ${list(dead)} has a data-move or data-to that goes nowhere.`)
+  const off = which((s) => {
+    if (s.question || s.at <= 1 || s.at >= cfg.size) return false
+    const to = s.to !== null ? s.to : s.move !== null ? s.at + s.move : null
+    return to !== null && (to < 1 || to > cfg.size)
+  })
+  if (off.length) warnings.push(`Square ${list(off)} moves a player off the board (it has ${cfg.size} squares): they stop at the start or the finish instead.`)
+  const chained = Object.entries(cfg.squares)
+    .filter(([, sq]) => sq.kind === 'move' && cfg.squares[sq.to])
+    .map(([at, sq]) => `${at} (to ${sq.kind === 'move' ? sq.to : ''})`)
+  if (chained.length) {
+    warnings.push(
+      `Square ${chained.join(', ')} sends a player to a square with an effect of its own, which won't happen: only a square reached by the dice triggers. Move one of them so the landing square is plain.`,
+    )
+  }
+  const playable = parsed.squares.filter((s) => cfg.squares[s.at])
+  const silent = playable.filter((s) => !/<(?:h[1-6]|p)\b/i.test(s.html)).map((s) => s.at)
+  if (silent.length) {
+    warnings.push(`Square ${list(silent)} does something to a player and says nothing: give it a heading and a line on what happened there. The squares are where the story is told.`)
+  }
+  const questions = playable.filter((s) => s.question)
+  const keys = (s: ParsedTrailSquare) => (s.html.match(/<li\b[^>]*\sdata-correct\b/gi) ?? []).length
+  const unkeyed = questions.filter((s) => keys(s) === 0).map((s) => s.at)
+  if (unkeyed.length) warnings.push(`The question on square ${list(unkeyed)} can't be marked: mark the right option <li data-correct> inside its <ol class="options">.`)
+  const many = questions.filter((s) => keys(s) > 1).map((s) => s.at)
+  if (many.length) warnings.push(`The question on square ${list(many)} marks several options data-correct: a trail question has one right answer.`)
+  const unexplained = questions.filter((s) => !/\sclass="(?:[^"]*\s)?explain(?:\s[^"]*)?"/i.test(s.html)).map((s) => s.at)
+  if (unexplained.length) warnings.push(`The question on square ${list(unexplained)} has no <div class="explain">: the explanation shown after the answer is where its part of the story is told.`)
+  const spoken = questions
+    .filter((s) => /<[^>]*\sclass="(?:[^"]*\s)?explain(?:\s[^"]*)?"[^>]*>/i.test(s.html) && !/<[^>]*\sclass="(?:[^"]*\s)?explain(?:\s[^"]*)?"[^>]*\sdata-no-narrate\b|<[^>]*\sdata-no-narrate\b[^>]*\sclass="(?:[^"]*\s)?explain(?:\s[^"]*)?"/i.test(s.html))
+    .map((s) => s.at)
+  if (spoken.length) warnings.push(`The question on square ${list(spoken)}: add data-no-narrate to its .explain, or the Listen player reads the answer out before anyone has chosen.`)
+  const asked = which((s) => /\sclass="(?:[^"]*\s)?question(?:\s[^"]*)?"/i.test(s.tag) && !s.question)
+  if (asked.length) warnings.push(`Square ${list(asked)} is marked as a question but has no <ol class="options">: there is nothing to answer.`)
+
+  const kinds = Object.values(cfg.squares).map((sq) => sq.kind)
+  if (kinds.length < 6) {
+    warnings.push(`Only ${kinds.length} of the ${cfg.size} squares do anything: the game is dice and nothing else. Give about a third of them an effect, each a real moment of the story.`)
+  } else if (!kinds.includes('question')) {
+    warnings.push('No question squares (<li class="square question"> with <ol class="options">): nothing a player knows changes the race. Add three to five.')
+  }
+  if (!/\sclass="(?:[^"]*\s)?t-result(?:\s[^"]*)?"/i.test(markup)) {
+    warnings.push('No <section class="t-result" data-unit>: write the result screen (the runtime fills .t-winner and .t-standings; you write what the journey meant, and the sources).')
+  }
+  if (!/\sdata-start\b/i.test(markup)) {
+    warnings.push('No <button data-start> on the start screen (.t-intro): the reader has nothing to press to begin.')
+  }
+
+  // Play it: can the game be finished, and how long does it take?
+  const run = simulateTrail(cfg)
+  const rolls = Math.round(run.medianRolls)
+  if (run.finished < 0.98) {
+    warnings.push(
+      `The board can stall: ${Math.round((1 - run.finished) * 100)}% of ${run.games} simulated games never reached square ${cfg.size}. Look for setbacks stacked just before the finish${cfg.exact ? ', or drop data-exact' : ''}.`,
+    )
+  } else if (rolls > 28) {
+    warnings.push(`A simulated game takes about ${rolls} rolls a player: too long to hold a table. Shorten the board or the setbacks, or add lifts (aim for 9 to 18).`)
+  } else if (rolls < 6) {
+    warnings.push(`A simulated game takes about ${rolls} rolls a player: over before the story is told. Lengthen the board or shorten the lifts (aim for 9 to 18).`)
+  }
 }
 
 /**

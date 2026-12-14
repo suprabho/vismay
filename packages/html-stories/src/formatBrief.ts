@@ -1,6 +1,6 @@
 /**
  * The brief's sections for the runtime-driven story formats (./formats): book,
- * board, deck, collage, quiz and recap. In a brief for one of them, the scroll format's "Motion and
+ * board, deck, collage, quiz, trail and recap. In a brief for one of them, the scroll format's "Motion and
  * scroll animation" section and its Mapbox sticky-map pattern are replaced by
  * the format's section here: what the reader does, what the hosted runtime
  * does, the page skeleton with the runtime's URLs, the authoring rules and
@@ -28,6 +28,7 @@ const TITLES: Record<PagedHtmlStoryFormat, string> = {
   deck: 'a deck',
   collage: 'a cut-out collage',
   quiz: 'a quiz',
+  trail: 'a trail game',
   recap: 'a race recap',
 }
 
@@ -714,6 +715,209 @@ ${skeleton(
   stylesheet can't load.`
 }
 
+function trailSection(app: HtmlStoryApp): string {
+  return `The story is a board game the reader plays: a dice race along a trail of
+numbered squares, from where the story starts to where it ends, for two to
+four players on one device (friends passing a phone round, or one reader
+against the computer). The story is in the squares. A square can carry a
+player forward, send them back, cost them a turn, give them another roll or
+ask them a question, and every one of those is a real moment of the story
+with a line on what happened and why. A game takes five to ten minutes, and
+the players should finish knowing how the journey went: what helped, what it
+cost, and in what order.
+
+A hosted runtime does the game: the start screen's player picker (2 to 4,
+against the computer or friends), the board (it lays your squares out as a
+grid that winds from bottom left to the top, sized to the screen), a solid
+line for every move forward and a dotted one for every move back, the pieces
+and their hops, the die and the Roll button, whose turn it is, a square's
+card over the board when someone lands on it, the question buttons and their
+marking, missed turns and extra rolls, the result screen (who got home first,
+the standings, Play again, Share), reading any square by tapping its tile,
+and "Read the whole trail" (every square in one column, which is also what
+readers without JavaScript get). You write the squares, the start and result
+screens, their design and their charts.
+
+${skeleton(
+  'trail',
+  app,
+  `<main class="stage" aria-label="<headline>, a game">
+  <div class="trail" data-title="<short title, used when the result is shared>" data-squares="44">
+    <section class="t-intro" data-unit>
+      <p class="kicker">Game · <subject></p>
+      <h1>…the headline, as a race…</h1>
+      <p class="dek">…what the journey is, in a sentence…</p>
+      <div class="t-setup"></div>   <!-- the runtime's player picker goes here -->
+      <button type="button" data-start>Play</button>
+      <p class="how">Roll, move, and do what the square says. First home wins.</p>
+      <ol class="players">
+        <li data-color="#c9a24b"><i class="ph ph-anchor" aria-hidden="true"></i>Odysseus</li>
+        <li data-color="#4fa592"><i class="ph ph-sailboat" aria-hidden="true"></i>Eurylochus</li>
+        …up to four…
+      </ol>
+    </section>
+
+    <ol class="squares">
+      <li class="square" data-unit data-at="1" data-label="Troy">
+        <i class="ph ph-flag-pennant sq-art" aria-hidden="true"></i>
+        <h3>Troy</h3>
+        <p>…where everyone starts, and what is at stake…</p>
+      </li>
+      <li class="square" data-unit data-at="13" data-label="Aeolus" data-move="+5">
+        <i class="ph ph-wind sq-art" aria-hidden="true"></i>
+        <h3>The bag of winds</h3>
+        <p>…what happened here and why it carries a player forward…</p>
+        <p class="src">Source: …</p>
+      </li>
+      <li class="square" data-unit data-at="19" data-label="The bag opens" data-to="14">…a setback, back to square 14…</li>
+      <li class="square" data-unit data-at="24" data-label="Circe" data-skip>…miss a turn…</li>
+      <li class="square" data-unit data-at="23" data-label="Hermes" data-again>…roll again…</li>
+      <li class="square question" data-unit data-at="30" data-label="The Sirens" data-right="+3" data-wrong="-1">
+        <i class="ph ph-music-notes sq-art" aria-hidden="true"></i>
+        <h3>…the question…</h3>
+        <ol class="options">
+          <li>…</li>
+          <li data-correct>…</li>
+          <li>…</li>
+        </ol>
+        <div class="explain" data-no-narrate>
+          <p>…the answer, why, and what the tempting wrong option really is…</p>
+          <p class="src">Source: …</p>
+        </div>
+      </li>
+      <li class="square" data-unit data-at="32" data-label="The strait"><i class="ph ph-spiral sq-art" aria-hidden="true"></i></li>
+      …
+      <li class="square" data-unit data-at="44" data-label="Ithaca">…the finish…</li>
+    </ol>
+
+    <section class="t-result" data-unit data-no-narrate>
+      <h2>…</h2>
+      <p class="t-winner"></p>
+      <ol class="t-standings"></ol>
+      <p class="t-stats"></p>
+      <p data-when="win">…shown to a reader who beat the computer, and after any game between friends…</p>
+      <p data-when="lose">…shown to a reader the computer beat…</p>
+      <div class="after"><h3>Sources and method</h3><ol>…</ol></div>
+    </section>
+  </div>
+</main>`,
+)}
+
+- **The board is the story's spine.** Pick a story with a start, an end and
+  an order between them: a voyage, a career, a campaign, a season, a
+  project, a life. Square 1 is where it begins and the last square where it
+  ends; everything between is in the order it happened. If the story has no
+  order, it isn't a trail: write a quiz or a deck.
+- **30 to 50 squares** (\`data-squares\` on \`.trail\`; 44 is a good default).
+  You only write the squares that say something: give each a \`data-at\` (its
+  number), and the ones you leave out are plain tiles. Number every square
+  you write, so adding one later doesn't shift the rest.
+- **About a third of the squares do something**, one effect each:
+  - \`data-move="+5"\` or \`data-move="-6"\` moves whoever lands there forward
+    or back; \`data-to="14"\` sends them to a square by number (use it when the
+    destination means something: blown back to the island you just left).
+  - \`data-skip\` costs the next turn (\`data-skip="2"\`: two): a delay, a
+    detention, a winter.
+  - \`data-again\` gives another roll: a small piece of luck.
+  - \`class="square question"\` with \`<ol class="options">\` asks a question;
+    \`data-right="+3"\` and \`data-wrong="-2"\` (the defaults) say what each
+    answer does. Use \`data-wrong="0"\` for a question that can only help.
+  A good board has 5 to 8 moves forward, 5 to 8 back, 2 or 3 missed turns or
+  extra rolls and 3 to 5 questions, spread along the whole trail, with a few
+  plain squares between any two.
+- **The size of a move is your judgement of the moment.** A small mistake is
+  2 or 3 squares, a disaster 5 to 8, and nothing sends a player back more
+  than a quarter of the board. Say in "Sources and method" that the distances
+  are the game's judgement, not data. Never invent an event to fill a gap:
+  a plain square is fine.
+- **Only a square reached by the dice triggers.** A move never chains, so
+  send every \`data-move\` and \`data-to\` to a plain square (and have a right
+  answer land on one too). Put a named, plain square where a big move lands
+  (\`data-label="Aeolia, again"\`), with a line of its own: it is read when a
+  player taps it.
+- **Every square that does something says why.** A heading (the moment, not
+  "Go back 5") and two or three sentences: what happened, what it cost or
+  saved, and a source line. The card opens over the board when a player lands
+  there and stays until they press Continue, so the whole table reads it.
+  Keep it short enough to fit a phone screen without scrolling; give the two
+  or three biggest moments a big number (\`<span data-count="600">600</span>\`)
+  or a small chart, which plays when the card opens. The runtime adds the
+  square's number and what it does ("Back 5 to square 14") above your heading
+  and says who landed; don't write either.
+- **Questions** are the one place knowing the story changes the race. One
+  right answer, marked \`data-correct\`, among 3 or 4 plausible options (best
+  of all, options that are true of something else, which the explanation then
+  says). Ask about the moment the square stands for, and place the question
+  on the trail where that moment happens. A question is asked once a game:
+  whoever lands there first answers it, in front of everyone, and after that
+  the square is spent. Its \`.explain\` opens once it is answered and reads the
+  same whoever answered and however; put \`data-no-narrate\` on it.
+- **Don't give the answers away.** Nothing a player can read before a
+  question may contain its answer: not the start screen, not the
+  \`<meta name="description">\`, and not the card of an earlier square (players
+  read those as the game goes, and can tap any tile).
+- **Tiles.** \`data-label\` is the square's name on its tile: one to three
+  short words, 14 characters at most (phones hide it and show only the
+  picture). A child with class \`sq-art\` is the tile's picture: a Phosphor
+  icon (\`<i class="ph ph-wind sq-art" aria-hidden="true">\`), an emoji, or a
+  small \`<img>\`; it shows on the tile and nowhere else. A square that does
+  something and has no picture gets an arrow, a question mark or an hourglass.
+  A square can be only a name and a picture (\`<li class="square" data-unit
+  data-at="32" data-label="The strait">…</li>\`): scenery that makes the board
+  a place. Label the start, the finish, every square with an effect and a few
+  plain ones.
+- **The pieces.** \`<ol class="players">\` on the start screen names up to four
+  pieces, in order: \`<li data-color="#hex">Name</li>\`, with an \`<i>\`,
+  \`<img>\` or \`<svg>\` inside as the piece's face (else its initial). Name
+  them from the story (four captains, four parties, four cars), give them
+  four colours that read against your tiles, and make their faces differ, so
+  nobody tells them apart by colour alone. The reader plays the first.
+  Without the list the pieces are Player 1 to 4.
+- **The start screen** is the story's first screen and its share image: the
+  headline as a race, the journey in a sentence, then
+  \`<div class="t-setup"></div>\` and \`<button data-start>\` (keep both on the
+  first phone screen), then how to play in two sentences and the pieces.
+- **The result.** The runtime fills \`.t-winner\` (who got home first),
+  \`.t-standings\` (everyone, with their square, rolls and questions) and
+  \`.t-stats\`, and adds Play again and Share. Write a \`data-when="win"\` and
+  a \`data-when="lose"\` line (one is shown: a reader beaten by the computer
+  gets "lose", everyone else "win"), then what holds for every player: what
+  the journey really cost or took, with a chart if one says it best, and the
+  sources and method. Put \`data-no-narrate\` on the section.
+- **Rules you can change** on \`.trail\`: \`data-die="6"\` (the die's sides),
+  \`data-exact\` (the finish needs an exact roll; leave it off unless the
+  story is about a hard landing), \`data-players="2"\` (how many the picker
+  starts on), \`data-bot="0.6"\` (how often the computer answers a question
+  right).
+- **Design.** The board is yours to dress. Style \`.t-tile\` (a tile: it gets
+  \`data-kind\` = \`plain\`, \`lift\`, \`slide\`, \`skip\`, \`again\`,
+  \`question\`, \`start\` or \`finish\`, and \`.is-spent\` once its question is
+  asked), \`.t-num\`, \`.t-art\`, \`.t-label\`, \`.t-board\` (give it a
+  background: a sea, a map, a pitch), a square's card (\`.square\`, with the
+  same \`data-kind\`), \`.t-opt\` (a question's option), \`.explain\`,
+  \`.t-winner\` and \`.t-standings\`; the format's defaults are plain and at
+  zero specificity, so your rules win. Don't position tiles or size the
+  board: the runtime lays it out for the screen. Tokens for your \`:root\`:
+  \`--trail-lift\` (moves forward: tiles, lines, chips), \`--trail-slide\`
+  (moves back and missed turns), \`--trail-ask\` (questions and extra rolls),
+  \`--trail-tile\`, \`--trail-card\`, \`--trail-p1\` to \`--trail-p4\` (the
+  pieces, when \`.players\` gives no colour). Forward and back must not rely on
+  colour alone; the runtime's solid and dotted lines and its arrows stay.
+- **Nothing is stored, and nobody is online.** The site's sandbox has no
+  storage and the game is played on one device, so a reload starts again and
+  there is no leaderboard or room to join; don't promise either. To react to
+  the game, listen on \`.trail\` for \`trail:move\` (\`event.detail.events\`:
+  each \`roll\`, \`move\`, \`skip\`, \`again\`, \`ask\`, \`answer\`, \`win\` and
+  \`turn\`, with the player \`p\` and the squares) and \`trail:complete\`
+  (\`winner\`, \`rolls\`, \`players\`).
+- **The one-column view.** Without the runtime the start screen, every
+  square you wrote (with its number and what it does), and the result stack
+  into one page, right options marked and explanations open: the story in
+  order. Read it top to bottom; it must stand as an article. Add
+  \`html:not(.trail-on) [data-start] { display: none }\` to your own CSS, so
+  the start button is gone even if the format's stylesheet can't load.`
+}
+
 function enterSection(format: PagedHtmlStoryFormat, app: HtmlStoryApp): string {
   const unit = HTML_STORY_FORMAT_META[format].unit
   const travelBoard = isTravelBoard(format, app)
@@ -739,6 +943,11 @@ function enterSection(format: PagedHtmlStoryFormat, app: HtmlStoryApp): string {
       ? `Nothing here is scroll-triggered. A chart in a question's prompt builds and
 plays once, when the question is shown; a chart inside its \`.explain\` waits
 for the answer and plays when the explanation opens`
+      : format === 'trail'
+      ? `Nothing here is scroll-triggered. A chart on the start or result screen builds
+and plays once, when that screen is shown; a chart in a square builds and
+plays when its card opens (inside a question's \`.explain\`: when it is
+answered)`
       : format === 'recap'
       ? `Charts aren't tied to scroll position. A chart builds and plays once, when its
 chapter becomes the one being read`
@@ -805,10 +1014,10 @@ Story.charts.attrition = function (el, opts) {
 - Read colours from CSS custom properties on an ancestor (\`var(--c-ink)\`,
   \`var(--c-hi)\`) rather than hex in the chart code, so one chart reads on
   paper, on a card and on a dark slide.
-- A big number counts up the first time its ${unit} is ${verb}${format === 'quiz' ? ' (inside\n  an explanation: when the answer is revealed)' : ''}:
+- A big number counts up the first time its ${unit} is ${verb}${format === 'quiz' ? ' (inside\n  an explanation: when the answer is revealed)' : format === 'trail' ? ' (when its\n  card opens over the board)' : ''}:
   \`<span data-count="565">565</span>\`. The final value stays in the markup.
 - For anything else on arrival (a highlight, a video), listen for
-  \`story:enter\` on the ${unit}${format === 'quiz' ? ' (or on its `.explain`, for the reveal)' : ''}.
+  \`story:enter\` on the ${unit}${format === 'quiz' || format === 'trail' ? ' (or on its `.explain`, for the reveal)' : ''}.
 ${maps}${board}
 
 The runtime's controls take your \`vizmaya:theme\` colours. To restyle them,
@@ -926,7 +1135,9 @@ export function storyFormatSection(
             ? collageSection(app)
             : format === 'quiz'
               ? quizSection(app)
-              : deckSection(app)
+              : format === 'trail'
+                ? trailSection(app)
+                : deckSection(app)
   return `## ${formatHeading(format)}
 
 ${body}
@@ -978,6 +1189,16 @@ export function formatChecks(format: PagedHtmlStoryFormat, app?: HtmlStoryApp): 
       'an explanation that only repeats the right option: it must say why, and carry its source',
       'bands that don\'t start at data-min="0", and a result you haven\'t seen at a low, a middle and a full score (play it three times)',
       'the page with scripts off: every screen stacked, the right options marked, the explanations open, no start button',
+    ]
+  }
+  if (format === 'trail') {
+    return [
+      'a board you haven\'t played: play a whole game against the computer and one with four players, at both sizes, and read every card that opens',
+      'a square that moves a player onto another square with an effect (only a square reached by the dice triggers), or off the board',
+      'a card that scrolls on a phone, or a move that says "back 5" and not what happened',
+      'a question whose answer an earlier card, the start screen or the meta description gives away, or with two defensible answers; check every data-correct against your source',
+      'a lint warning about the simulated game (it can stall, or runs too long or too short): fix the board, don\'t ignore it',
+      'the page with scripts off: the start screen, every square with its number and effect, the right options marked, the result, no start button',
     ]
   }
   return [
