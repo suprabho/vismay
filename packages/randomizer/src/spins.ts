@@ -605,7 +605,36 @@ export const FOOTSHORTS_NEWS_RULES = {
   maxPages: 10,
 } as const
 
-const UPCOMING = new Set(['SCHEDULED', 'TIMED', 'IN_PLAY', 'PAUSED', 'LIVE'])
+/**
+ * fixtures.status as the footshorts worker stores it (normalizeStatus in
+ * apps/footshorts/worker/src/fixtures.ts): football-data.org's statuses
+ * folded to lower case, never the upper-case originals. 'finished' has a
+ * result; 'scheduled' (SCHEDULED, TIMED) and 'live' (IN_PLAY, PAUSED) are
+ * still to come. 'postponed', 'cancelled' and the rare status the worker
+ * passes through as it is ('awarded') land in neither list.
+ */
+const PLAYED = 'finished'
+const UPCOMING = new Set(['scheduled', 'live'])
+
+/**
+ * A team's fixtures split the way the news snapshot keeps them: the three
+ * newest finished ones, newest first, and the next two still to be played,
+ * soonest first. A match stays "upcoming" until three hours after kickoff,
+ * so one under way is not dropped before its result lands.
+ */
+export function splitTeamFixtures<T extends { status: string; kickoff_at: string }>(list: T[], nowMs: number): { recent: T[]; upcoming: T[] } {
+  const status = (f: T) => f.status.toLowerCase()
+  return {
+    recent: list
+      .filter((f) => status(f) === PLAYED)
+      .sort((a, b) => b.kickoff_at.localeCompare(a.kickoff_at))
+      .slice(0, 3),
+    upcoming: list
+      .filter((f) => UPCOMING.has(status(f)) && Date.parse(f.kickoff_at) >= nowMs - 3 * 3600e3)
+      .sort((a, b) => a.kickoff_at.localeCompare(b.kickoff_at))
+      .slice(0, 2),
+  }
+}
 
 async function readPages<T>(
   read: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { code?: string; message: string } | null }>,
@@ -755,6 +784,7 @@ export async function loadFootshortsNews(now: Date = new Date()): Promise<Footsh
   const teams: FootshortsTeamNews[] = [...byTeam.entries()]
     .map(([id, list]) => {
       const e = entityById.get(id)!
+      const { recent, upcoming } = splitTeamFixtures(list, t)
       return {
         id,
         slug: e.slug,
@@ -765,16 +795,8 @@ export async function loadFootshortsNews(now: Date = new Date()): Promise<Footsh
         heat: heatScale(score.get(id) ?? 0, maxTeam),
         articles: count.get(id) ?? 0,
         headlines: headlines.get(id) ?? [],
-        recent: list
-          .filter((f) => f.status === 'FINISHED')
-          .sort((a, b) => b.kickoff_at.localeCompare(a.kickoff_at))
-          .slice(0, 3)
-          .map(ref),
-        upcoming: list
-          .filter((f) => UPCOMING.has(f.status) && Date.parse(f.kickoff_at) >= t - 3 * 3600e3)
-          .sort((a, b) => a.kickoff_at.localeCompare(b.kickoff_at))
-          .slice(0, 2)
-          .map(ref),
+        recent: recent.map(ref),
+        upcoming: upcoming.map(ref),
       }
     })
     .sort((a, b) => a.slug.localeCompare(b.slug))
