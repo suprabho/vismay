@@ -6,6 +6,7 @@ import {
   HEADLINE_MAX_CHARS,
   MOMENT_MAX_CHARS,
   MOMENTS_MAX,
+  STORY_HARD_MAX_WORDS,
   STORY_MAX_WORDS,
   type CompetitionPreviewData,
   type LeaguePreviewData,
@@ -400,12 +401,19 @@ function numbersIn(text: string): string[] {
   return (text.match(NUMBER) ?? []).map((n) => n.replace(',', '.'));
 }
 
+export type CheckedEditorial =
+  | { editorial: PreviewEditorial; problems: []; notes: string[] }
+  | { editorial: null; problems: string[]; notes: string[] };
+
 /**
  * Applies the house limits and checks the answer against the brief. Returns
  * the editorial when it holds, otherwise what to tell the model to fix.
+ * `notes` are soft misses (a story a few words long): worth one more try, but
+ * the editorial still stands if that try does no better.
  */
-export function checkEditorial(answer: EditorialAnswer, brief: EditorialBrief): { editorial: PreviewEditorial; problems: [] } | { editorial: null; problems: string[] } {
+export function checkEditorial(answer: EditorialAnswer, brief: EditorialBrief): CheckedEditorial {
   const problems: string[] = [];
+  const notes: string[] = [];
   const headline = answer.headline.trim().replace(/[.!]+$/, '').replace(/\s+/g, ' ');
   const story = answer.story.trim().replace(/\s+/g, ' ');
 
@@ -414,7 +422,8 @@ export function checkEditorial(answer: EditorialAnswer, brief: EditorialBrief): 
   if (/[:"“”?!]/.test(headline)) problems.push('The headline has a colon, a quotation mark or a question or exclamation mark.');
   const words = story.split(' ').filter(Boolean).length;
   if (!story) problems.push('The story is empty.');
-  if (words > STORY_MAX_WORDS) problems.push(`The story is ${words} words; the limit is ${STORY_MAX_WORDS}.`);
+  if (words > STORY_HARD_MAX_WORDS) problems.push(`The story is ${words} words; the limit is ${STORY_MAX_WORDS}.`);
+  else if (words > STORY_MAX_WORDS) notes.push(`The story is ${words} words; the limit is ${STORY_MAX_WORDS}.`);
 
   const stat = brief.stats.find((s) => s.id === answer.statId);
   if (!stat) problems.push(`statId "${answer.statId}" is not one of the candidates: ${brief.stats.map((s) => s.id).join(', ')}.`);
@@ -457,6 +466,6 @@ export function checkEditorial(answer: EditorialAnswer, brief: EditorialBrief): 
 
   if (/[—–]/.test(`${headline} ${story}`)) problems.push('Do not use dashes as punctuation in the headline or story.');
 
-  if (problems.length || !stat) return { editorial: null, problems };
-  return { editorial: { headline, storyStat: { id: stat.id, value: stat.value, label: stat.label }, story, moments }, problems: [] };
+  if (problems.length || !stat) return { editorial: null, problems, notes };
+  return { editorial: { headline, storyStat: { id: stat.id, value: stat.value, label: stat.label }, story, moments }, problems: [], notes };
 }

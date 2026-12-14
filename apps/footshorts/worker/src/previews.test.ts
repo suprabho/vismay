@@ -200,12 +200,21 @@ test('an answer that strays from the brief is sent back with what broke', () => 
   assert.match(problems({ statId: 'xg' }), /not one of the candidates/);
   assert.match(problems({ headline: 'The Longest Possible Headline That Does Not Fit Two Lines' }), /limit is 40/);
   assert.match(problems({ headline: 'Arsenal: Perfect' }), /colon/);
-  assert.match(problems({ story: Array.from({ length: 31 }, () => 'won').join(' ') }), /31 words/);
+  assert.match(problems({ story: Array.from({ length: 41 }, () => 'won').join(' ') }), /41 words/);
   assert.match(problems({ moments: [{ fixtureId: 'nope', text: 'Something happened' }] }), /not a match in the facts/);
   assert.match(problems({ moments: [{ fixtureId: mine[0]!.id, text: 'x'.repeat(80) }] }), /limit is 72/);
   assert.match(problems({ story: 'Arsenal have won all 3 games — a perfect start.' }), /dashes/);
   // A sentence's first word is capitalised whatever it is; it isn't mistaken for a name.
   assert.equal(problems({ story: 'Nobody has scored against them. Brighton are 2nd.' }), '');
+});
+
+test('a story a few words long is a soft miss: kept, with a note to tighten it', () => {
+  const { brief } = arsenalBrief();
+  const story = Array.from({ length: 33 }, () => 'won').join(' ');
+  const checked = checkEditorial({ headline: 'Three From Three', statId: 'points', story, moments: [] }, brief);
+  assert.deepEqual(checked.problems, []);
+  assert.equal(checked.editorial?.story, story);
+  assert.match(checked.notes.join(' '), /33 words; the limit is 30/);
 });
 
 test('league brief: the gap, the leaders and the matches to cite', () => {
@@ -415,6 +424,21 @@ test('an answer that fails its checks is retried once with the reasons, then giv
   assert.equal(failed.state, 'unavailable');
   assert.equal(failed.preview, null);
   assert.equal(w2.tables.entity_previews!.length, 0, 'the claim is given back so the next opener can try');
+});
+
+test('a story still a little long after the retry is kept, not given up', async () => {
+  const w = world();
+  const prompts: string[] = [];
+  const long = `Arsenal have won all 3 league games ${Array.from({ length: 26 }, () => 'and').join(' ')}`;
+  const alwaysLong: GenerateEditorial = async (opts) => {
+    prompts.push(opts.prompt);
+    return { result: { headline: 'Three From Three', statId: 'points', story: long, moments: [] }, modelUsed: 'test/model', usage: null };
+  };
+  const res = await ensurePreview({ db: w.db, generateText: alwaysLong, now: at('2026-09-01T10:00:00Z') }, ARSENAL);
+  assert.equal(res.state, 'generated');
+  assert.equal(res.preview?.content.editorial.story, long);
+  assert.equal(prompts.length, 2, 'asked once to tighten it');
+  assert.match(prompts[1]!, /33 words; the limit is 30/);
 });
 
 test('nothing is written past the daily cap, for a page that has not played, or for an unknown page', async () => {
