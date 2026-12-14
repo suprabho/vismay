@@ -8,7 +8,6 @@ import {
   formatSeason,
   groupFixturesByRound,
 } from '@vismay/footshorts-viz/web';
-import { EntityShareCards } from '@/components/EntityShareCards';
 import { EntityPreview } from '@/components/preview/EntityPreview';
 import { useEntity } from '@/lib/useEntity';
 import { useCurrentSeason, useLeagueFixtures, type FixtureRow } from '@/lib/useFixtures';
@@ -162,8 +161,6 @@ export default function LeaguePage() {
       </header>
 
       <EntityPreview type="league" slug={slug} entityId={league.data.id} />
-
-      <EntityShareCards entityId={league.data.id} />
 
       <TabBar tabs={availableTabs} active={activeTab} onChange={setTab} />
 
