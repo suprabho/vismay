@@ -27,6 +27,80 @@ or draft story and can ask for it to be published.
 - Publishing needs a better author system. The access dashboard in admin is a
   start.
 
+## Decided
+
+| Date | Decision |
+|---|---|
+| 2026-12-14 | Swipe card by card, not a whole prompt. |
+| 2026-12-14 | The Footshorts mobile app first. |
+| 2026-12-14 | Stories are shared: one story per set of picks, for everyone who builds that set. |
+| 2026-12-14 | The third card is the hook. |
+| 2026-12-14 | The author system means reader bylines and profiles. |
+
+## What the decisions bring with them
+
+**Mobile first.** The app has `react-native-gesture-handler` and
+`react-native-reanimated`, so a swipe deck needs no new library. The existing
+`CardSwiper` is a vertical pager for the feed, not a deck. No push library is
+installed (`expo-notifications` is absent), so "your story is ready" is a new
+dependency or an in-app state at first.
+
+**Shared stories.** `entity_previews` (migration
+`supabase/footshorts/migrations/20261214000000_entity_previews.sql`) already
+does the hard part for season previews and is the pattern to copy:
+- One row per key; the key is also the claim that stops two readers starting
+  the same write at once.
+- `generating` then `ready`; a failed writer deletes its claim; a claim left by
+  a crashed writer is taken over after a few minutes.
+- The app polls while another reader's edition is being written
+  (`apps/footshorts/mobile/src/lib/usePreview.ts`).
+- An AI-written block (headline, one stat, a 30-word story) sits over a frozen
+  copy of the data that native widgets draw
+  (`apps/footshorts/shared/src/previews/types.ts`,
+  `apps/footshorts/mobile/src/components/preview/`). That is close to the
+  cheap three-slide preview.
+
+**Hook as the third card.** A hook can come from what the news snapshot
+already holds per team: a coming fixture, a recent result, a running headline.
+Players are entities too (`entities.type`, `team_slug`), so a player in the
+news can be a hook later. The hook settles two existing reels at once:
+- a coming fixture means Freshness is Matchday and the Opponent is that
+  fixture's other team (the draw already takes an opponent from the team's
+  fixtures in the window, `drawFootshorts` in `draw.ts`);
+- a running headline means Running story;
+- no hook worth a card means Evergreen.
+So the reader's three cards (Team, Angle, Hook) still come out as the same
+`FootshortsPicks` the brief already reads, and the brief needs no change.
+The story key is team, angle, hook and matchweek.
+
+**Reader bylines and profiles.** What is there today:
+- `profiles` (footshorts init migration): `id`, `display_name`,
+  `onboarded_at`. Row security lets a reader read and change only their own
+  row, so no profile is public.
+- The profile screen shows the email, the follow count, the theme, sign out and
+  delete account. No name, no picture.
+- `randomizer_spins.created_by` is text, default `'admin'`, not a reader.
+  `html_stories.created_by` is the staff member or agent who saved it.
+
+What it needs:
+- A public handle and a public view of a few profile columns.
+- A picture without uploads to moderate: the crest of the team they follow, or
+  initials.
+- A table of who built which story and in what order, separate from
+  `created_by`. Deleting an account must leave the story and drop the name.
+- A profile page: the stories this reader built.
+- Rules for names shown in public: unique, no club or player impersonation, a
+  report path. App stores expect report and block tools once readers' names
+  appear in public (to confirm against the current store rules).
+- Honest wording. The reader chose the picks; a model wrote the story; an
+  editor checked it. "Built by", not "By".
+
+**One database?** The football draw reads `fixtures` and `articles` and writes
+`randomizer_spins` through one client, and `docs/auth.md` says auth is shared
+with the consumer apps, so reader ids look usable next to spins and stories.
+`supabase/README.md` says the projects are separate. Confirm before designing
+tables.
+
 ## What already exists
 
 The second version is close to the Football Desk randomizer with the reels
@@ -98,20 +172,27 @@ dealt one at a time.
 
 ## Open questions
 
-- Which app first? Assumed the Footshorts mobile app. Vizmaya's desks have
-  reels too.
-- Is a story the reader's own, or shared by everyone who built the same set?
-  Point 7 assumes shared.
-- What is the third card?
+- On a shared story, whose name is on it: the first reader to build the set,
+  or everyone who built it ("Built by Asha and 41 others")?
+- When is the full story written: on the first build, or once enough readers
+  have built the same set? And does one request send it to an editor, or does
+  the count order the editor's queue?
+- Which hooks in the first version: fixture and headline only, or players too?
+- Handles or real names? Who may change a name after it has been on a story?
 - What does "publish" mean to a reader: a public page with their name on it, or
   a link they can share?
-- "A better author system": reader bylines and profiles, or more for staff
-  authors?
 - What may one story cost?
-- Can the app's existing preview components (`apps/footshorts/mobile/src/components/preview/`)
-  draw the data slides? Not read yet.
+- Can the preview widgets draw slides one and two as they are, or do they need
+  new ones?
+- Is it one database (see above)?
 
 ## Log
 
 - **2026-12-14.** Idea told in two versions; the second replaced the first.
   Repo read for what exists. Take above written. Nothing built.
+- **2026-12-14, later.** Four answers: Footshorts mobile first, shared
+  stories, hook as the third card, reader bylines and profiles. Read the
+  preview system, the profile table and screen, and the draw's opponent and
+  freshness rules. Point 4 of the take is now settled; the first two open
+  questions and the author-system one are answered and replaced by narrower
+  ones.
