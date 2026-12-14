@@ -53,6 +53,9 @@ create policy "entity_previews: public read ready"
   on entity_previews for select using (status = 'ready');
 
 -- PostgREST exposure (the auto-grant trigger doesn't always fire for
--- SQL-editor migrations). Readers get select only.
+-- SQL-editor migrations). Readers get select only: the project's default
+-- privileges hand anon / authenticated everything on a new table, and RLS does
+-- not govern TRUNCATE, so the extras are taken away first.
+revoke all   on public.entity_previews from anon, authenticated;
 grant select on public.entity_previews to anon, authenticated;
 grant all    on public.entity_previews to service_role;
