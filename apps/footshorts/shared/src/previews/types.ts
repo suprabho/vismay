@@ -55,6 +55,8 @@ export type PreviewSubject = z.infer<typeof PreviewSubjectSchema>;
 
 export const HEADLINE_MAX_CHARS = 40;
 export const STORY_MAX_WORDS = 30;
+/** Past `STORY_MAX_WORDS` a story is sent back once to be tightened, but kept if it is still a little long; past this it is rejected. */
+export const STORY_HARD_MAX_WORDS = 40;
 export const MOMENT_MAX_CHARS = 72;
 export const MOMENTS_MAX = 4;
 

@@ -278,6 +278,8 @@ export async function writeEditorial(
 ): Promise<{ editorial: PreviewEditorial; model: string; usage: { input: number; output: number; total: number } | null }> {
   if (!brief.stats.length) throw new Error('No story stat candidates for this subject');
   let problems: string[] | undefined;
+  /** The best answer so far that only missed soft limits: used if no later attempt does better. */
+  let fallback: { editorial: PreviewEditorial; model: string } | null = null;
   const usage = { input: 0, output: 0, total: 0 };
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     const res = await deps.generateText({
@@ -290,9 +292,19 @@ export async function writeEditorial(
     });
     if (res.usage) { usage.input += res.usage.input; usage.output += res.usage.output; usage.total += res.usage.total; }
     const checked = checkEditorial(res.result, brief);
-    if (checked.editorial) return { editorial: checked.editorial, model: res.modelUsed, usage: usage.total ? usage : null };
-    problems = checked.problems;
-    deps.log?.(`[previews] ${brief.subject.slug}: attempt ${attempt} rejected: ${problems.join(' | ')}`);
+    if (checked.editorial && !checked.notes.length) return { editorial: checked.editorial, model: res.modelUsed, usage: usage.total ? usage : null };
+    if (checked.editorial) {
+      fallback = { editorial: checked.editorial, model: res.modelUsed };
+      problems = checked.notes;
+      deps.log?.(`[previews] ${brief.subject.slug}: attempt ${attempt} kept, asking to tighten: ${problems.join(' | ')}`);
+    } else {
+      problems = [...checked.problems, ...checked.notes];
+      deps.log?.(`[previews] ${brief.subject.slug}: attempt ${attempt} rejected: ${problems.join(' | ')}`);
+    }
+  }
+  if (fallback) {
+    deps.log?.(`[previews] ${brief.subject.slug}: keeping an answer over a soft limit: ${problems?.join(' | ')}`);
+    return { ...fallback, usage: usage.total ? usage : null };
   }
   throw new Error(`Editorial failed its checks: ${problems?.join(' | ')}`);
 }
