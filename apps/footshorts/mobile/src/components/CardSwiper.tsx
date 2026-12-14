@@ -2,17 +2,21 @@ import { useRef, useState } from 'react';
 import { FlatList, useWindowDimensions, View, type ViewToken } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { FeedCard as FeedCardType } from '@footshorts/shared/schemas';
+import type { PreviewEdition } from '@footshorts/shared/previews';
 import { trackArticleSeen } from '@/lib/analytics';
 import type { ShareCardItem } from '@/lib/useShareCards';
 import { FeedCard } from './FeedCard';
 import { ShareCardFeedItem } from './ShareCardFeedItem';
+import { PreviewFeedCard } from './preview/PreviewFeedCard';
 
 export type DiscoverRow =
   | { kind: 'article'; published_at: string; article: FeedCardType }
-  | { kind: 'card'; published_at: string; card: ShareCardItem };
+  | { kind: 'card'; published_at: string; card: ShareCardItem }
+  | { kind: 'preview'; published_at: string; preview: PreviewEdition };
 
 function rowKey(row: DiscoverRow): string {
-  return row.kind === 'article' ? `a:${row.article.article_id}` : `c:${row.card.id}`;
+  if (row.kind === 'article') return `a:${row.article.article_id}`;
+  return row.kind === 'card' ? `c:${row.card.id}` : `p:${row.preview.id}`;
 }
 
 type Props = {
@@ -72,7 +76,9 @@ export function CardSwiper({ rows, onEndReached, ListFooterComponent, topGap: to
       renderItem={({ item }) => (
         <View style={{ height: cardHeight, paddingTop: topGap, paddingHorizontal: 12 }}>
           <View className="flex-1 rounded-t-3xl overflow-hidden bg-surface border border-b-0 border-border">
-            {item.kind === 'article' ? (
+            {item.kind === 'preview' ? (
+              <PreviewFeedCard edition={item.preview} />
+            ) : item.kind === 'article' ? (
               <FeedCard
                 headline={item.article.headline}
                 summary={item.article.summary}

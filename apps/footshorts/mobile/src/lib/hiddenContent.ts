@@ -13,6 +13,8 @@
  * editorial magazine.
  */
 
+import type { PreviewContent } from '@footshorts/shared/previews'
+
 /** Competition slugs (fixtures.competition_slug / entities.slug) to hide. */
 export const HIDDEN_COMPETITION_SLUGS: ReadonlySet<string> = new Set(['world-cup'])
 
@@ -47,4 +49,15 @@ export function filterHiddenFixtures<T extends { competition_slug: string | null
  */
 export function hiddenCompetitionInList(): string {
   return `(${[...HIDDEN_COMPETITION_SLUGS].join(',')})`
+}
+
+/**
+ * True for a page preview that is about a hidden competition, or that counts a
+ * club's games in one. A preview is written once for every surface, so the
+ * mobile binary leaves such an edition out wherever it would be shown.
+ */
+export function isHiddenPreview(content: PreviewContent): boolean {
+  return content.kind === 'team'
+    ? content.data.games.some((g) => isHiddenCompetition(g.competition))
+    : isHiddenCompetition(content.subject.slug)
 }

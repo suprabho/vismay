@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { CaretDownIcon, CaretLeftIcon, CaretRightIcon, CaretUpIcon } from 'phosphor-react-native';
 import { formatDay, type PreviewEditionRef } from '@footshorts/shared/previews';
-import { isHiddenCompetition } from '@/lib/hiddenContent';
+import { isHiddenPreview } from '@/lib/hiddenContent';
 import { useEntityPreview, usePreviewEdition } from '@/lib/usePreview';
 import { PreviewSpread } from './PreviewSpread';
 import { T } from './widgets';
@@ -35,12 +35,8 @@ export function EntityPreview({ type, slug, entityId }: { type: 'team' | 'league
   if (!edition.data) return null;
   const content = edition.data.content;
   const p = content.palette;
-  // The mobile binary hides some competitions outright (see hiddenContent.ts). A preview is written once for
-  // every surface, so one that is about such a competition, or counts a club's games in it, isn't shown here.
-  const hidden =
-    (content.kind !== 'team' && isHiddenCompetition(content.subject.slug)) ||
-    (content.kind === 'team' && content.data.games.some((g) => isHiddenCompetition(g.competition)));
-  if (hidden) return null;
+  // The mobile binary hides some competitions outright (see hiddenContent.ts).
+  if (isHiddenPreview(content)) return null;
 
   return (
     <View className="mx-5 mt-2 overflow-hidden rounded-2xl" accessibilityLabel={`Season preview: ${content.subject.shortName}`}>

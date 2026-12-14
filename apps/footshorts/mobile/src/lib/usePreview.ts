@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   PreviewContentSchema,
   type PreviewEdition,
   type PreviewEditionRef,
   type PreviewResponse,
 } from '@footshorts/shared/previews';
+import { isHiddenPreview } from './hiddenContent';
 import { FOOTSHORTS_WEB_ORIGIN } from './links';
 import { supabase } from './supabase';
+import { useFollows } from './useFollows';
 
 /**
  * A page's AI preview (the season spread at the top of a league / team
@@ -112,5 +114,61 @@ export function usePreviewEdition(id: string | undefined, known: PreviewEdition 
     staleTime: Infinity,
     // Paging to another edition keeps the current one on screen until the next has loaded.
     placeholderData: (previous) => previous,
+  });
+}
+
+/** How far back a followed page's latest edition still counts as news in the feed. */
+const FEED_WINDOW_MS = 48 * 60 * 60 * 1000;
+
+/**
+ * The previews for the feed: the latest edition of each league / team page the
+ * signed-in user follows, written in the last {@link FEED_WINDOW_MS}, newest
+ * first. Mirrors web/lib/usePreview.ts (read-only: the feed never asks for an
+ * edition to be written), and leaves out editions the mobile binary hides.
+ */
+export function useFollowedPreviews() {
+  const qc = useQueryClient();
+  const follows = useFollows();
+  const ids = useMemo(
+    () =>
+      (follows.data ?? [])
+        .filter((f) => f.entity?.type === 'team' || f.entity?.type === 'league')
+        .map((f) => f.entity_id)
+        .sort(),
+    [follows.data],
+  );
+
+  return useQuery({
+    queryKey: ['preview', 'feed', ids],
+    enabled: ids.length > 0,
+    queryFn: async (): Promise<PreviewEdition[]> => {
+      const since = new Date(Date.now() - FEED_WINDOW_MS).toISOString();
+      const { data: recent, error } = await supabase
+        .from('entity_previews')
+        .select('id, entity_id, generated_at')
+        .in('entity_id', ids)
+        .eq('status', 'ready')
+        .gte('generated_at', since)
+        .order('generated_at', { ascending: false })
+        .limit(200);
+      if (error || !recent?.length) return [];
+
+      const latest = new Map<string, string>();
+      for (const r of recent) if (!latest.has(r.entity_id)) latest.set(r.entity_id, r.id);
+
+      const { data, error: contentError } = await supabase
+        .from('entity_previews')
+        .select('id, generated_at, content')
+        .in('id', [...latest.values()]);
+      if (contentError) return [];
+
+      const editions = ((data ?? []) as Row[])
+        .map(toEdition)
+        .filter((e): e is PreviewEdition => !!e && !isHiddenPreview(e.content))
+        .sort((a, b) => b.generatedAt.localeCompare(a.generatedAt));
+      for (const e of editions) qc.setQueryData(['preview', 'edition', e.id], e);
+      return editions;
+    },
+    staleTime: 5 * 60_000,
   });
 }

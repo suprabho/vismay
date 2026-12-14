@@ -8,17 +8,21 @@ import { ShareCardFeedItem } from '@/components/ShareCardFeedItem';
 import { ForYouMatchFeed } from '@/components/ForYouMatchFeed';
 import { StoryRings } from '@/components/StoryRings';
 import { EditorialMagazine } from '@/components/EditorialMagazine';
+import { PreviewFeedCard } from '@/components/preview/PreviewFeedCard';
 import { useAuth } from '@/lib/AuthProvider';
 import { useAuthModal } from '@/lib/AuthModalProvider';
 import { useDiscoverFeed } from '@/lib/useFeed';
 import { useDiscoverShareCards, type ShareCardItem } from '@/lib/useShareCards';
+import { useFollowedPreviews } from '@/lib/usePreview';
 import { useSeenArticles } from '@/lib/useSeenArticles';
 import { trackFeedTabSelected } from '@/lib/analytics';
 import type { FeedCard as FeedCardType } from '@footshorts/shared/schemas';
+import type { PreviewEdition } from '@footshorts/shared/previews';
 
 type DiscoverRow =
   | { kind: 'article'; published_at: string; article: FeedCardType }
-  | { kind: 'card'; published_at: string; card: ShareCardItem };
+  | { kind: 'card'; published_at: string; card: ShareCardItem }
+  | { kind: 'preview'; published_at: string; preview: PreviewEdition };
 
 type Tab = 'forYou' | 'discover' | 'editorial';
 
@@ -60,6 +64,8 @@ function PillTabs({ active, onChange }: { active: Tab; onChange: (t: Tab) => voi
 function DiscoverStack() {
   const discover = useDiscoverFeed();
   const shareCards = useDiscoverShareCards();
+  // Followers only: the latest preview of each page they follow (none for a signed-out visitor).
+  const previews = useFollowedPreviews();
   const { markSeen } = useSeenArticles();
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -89,9 +95,10 @@ function DiscoverStack() {
     [discover.data]
   );
 
-  // Interleave shipped cards with articles, newest-first. Cards are a small,
-  // recent set (last 24h) so they naturally sort near the top; articles drive
-  // pagination as the user scrolls deeper.
+  // Interleave shipped cards and followed pages' previews with articles,
+  // newest-first. Both are small, recent sets (cards from the last 24h,
+  // previews from the last 48h) so they sort among the first pages; articles
+  // drive pagination as the user scrolls deeper.
   const rows = useMemo<DiscoverRow[]>(() => {
     const merged: DiscoverRow[] = [
       ...articles.map((a) => ({ kind: 'article' as const, published_at: a.published_at, article: a })),
@@ -100,10 +107,15 @@ function DiscoverStack() {
         published_at: c.published_at,
         card: c,
       })),
+      ...(previews.data ?? []).map((p) => ({
+        kind: 'preview' as const,
+        published_at: p.generatedAt,
+        preview: p,
+      })),
     ];
     merged.sort((x, y) => y.published_at.localeCompare(x.published_at));
     return merged;
-  }, [articles, shareCards.data]);
+  }, [articles, shareCards.data, previews.data]);
 
   useEffect(() => {
     if (
@@ -160,7 +172,11 @@ function DiscoverStack() {
       style={{ scrollbarWidth: 'none' }}
     >
       {rows.map((row) =>
-        row.kind === 'article' ? (
+        row.kind === 'preview' ? (
+          <div key={`p:${row.preview.id}`} className={`${FEED_HEIGHT} snap-start`}>
+            <PreviewFeedCard edition={row.preview} />
+          </div>
+        ) : row.kind === 'article' ? (
           <div key={`a:${row.article.article_id}`} className={`${FEED_HEIGHT} snap-start`}>
             <div className="h-full">
               <FeedCard

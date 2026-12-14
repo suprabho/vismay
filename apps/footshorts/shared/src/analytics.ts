@@ -30,6 +30,8 @@ export const AnalyticsEvent = {
   OnboardingCompleted: 'onboarding_completed',
   /** The stories (rings) viewer was opened. */
   StoryViewerOpened: 'story_viewer_opened',
+  /** A page preview's card in the feed was tapped through to its page. */
+  PreviewCardOpened: 'preview_card_opened',
   /** Mobile-only: a router screen became active (web uses autocaptured page views). */
   ScreenViewed: 'screen_viewed',
   /** Auth lifecycle. `method` is password | google | apple. */
@@ -62,6 +64,7 @@ export type AnalyticsEventProps = {
   [AnalyticsEvent.OnboardingLeaguesSelected]: { leagues_count: number };
   [AnalyticsEvent.OnboardingCompleted]: { teams_count: number };
   [AnalyticsEvent.StoryViewerOpened]: { start_index?: number; group_count?: number };
+  [AnalyticsEvent.PreviewCardOpened]: { preview_id: string; entity_id: string; kind: 'team' | 'league' | 'competition' };
   [AnalyticsEvent.ScreenViewed]: { pathname: string };
   [AnalyticsEvent.SignedUp]: { method: AuthMethod };
   [AnalyticsEvent.SignedIn]: { method?: AuthMethod; is_new_user?: boolean };
