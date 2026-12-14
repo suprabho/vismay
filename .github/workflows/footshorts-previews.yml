@@ -1,0 +1,87 @@
+name: Footshorts - page previews
+
+# Writes page previews ahead of time (worker/src/previews.ts): the season spread
+# at the top of a league / team / competition page. Previews are normally
+# written on demand, the first time a page is opened after its subject has
+# played (GET /api/previews on the web app). This run has them ready for the
+# pages most people open: the five big leagues, the Champions League, and each
+# league's top clubs.
+#
+# Manual only. It follows the same rules as the on-demand path: one edition per
+# page per games-played, nothing rewritten, nothing written while a match in
+# scope is being played. Re-running it is safe; pages whose edition is current
+# are left alone and cost no model call.
+#
+# Needs migration supabase/footshorts/migrations/20261214000000_entity_previews.sql.
+#
+# Required repo secrets (in `Production`, shared project-wide):
+#   NEXT_PUBLIC_SUPABASE_URL
+#   SUPABASE_SERVICE_ROLE_KEY
+#   AI_GATEWAY_API_KEY           - Vercel AI Gateway key, for the editorial (Claude Sonnet)
+
+on:
+  workflow_dispatch:
+    inputs:
+      teams:
+        description: 'Top clubs per league (most followed first, then by the table). Blank = 5.'
+        required: false
+        type: string
+        default: ''
+      league:
+        description: 'One league slug (e.g. premier-league) and its top clubs. Blank = the five big leagues and the Champions League.'
+        required: false
+        type: string
+        default: ''
+      only:
+        description: 'Exact pages instead, comma-separated: team:arsenal,league:champions-league. Blank = use the two inputs above.'
+        required: false
+        type: string
+        default: ''
+
+concurrency:
+  # One run at a time: two would race each other for the same editions (harmless, but wasted model calls).
+  group: footshorts-previews
+  cancel-in-progress: false
+
+jobs:
+  previews:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: Production
+    defaults:
+      run:
+        working-directory: apps/footshorts/worker
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # No `version:`: pnpm/action-setup@v4 picks it up from the root
+      # package.json's `packageManager` field and rejects having both.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Node 22+: @supabase/realtime-js needs native WebSocket which Node 20 doesn't have.
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+        working-directory: .
+
+      - name: Write previews
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          # Read inputs via env (not direct ${{ }} interpolation) to avoid shell injection.
+          INPUT_TEAMS: ${{ inputs.teams }}
+          INPUT_LEAGUE: ${{ inputs.league }}
+          INPUT_ONLY: ${{ inputs.only }}
+        run: |
+          ARGS=()
+          [ -n "$INPUT_TEAMS" ] && ARGS+=("--teams=$INPUT_TEAMS")
+          [ -n "$INPUT_LEAGUE" ] && ARGS+=("--league=$INPUT_LEAGUE")
+          [ -n "$INPUT_ONLY" ] && ARGS+=("--only=$INPUT_ONLY")
+          echo "previews args: ${ARGS[*]}"
+          pnpm previews:ci -- "${ARGS[@]}"

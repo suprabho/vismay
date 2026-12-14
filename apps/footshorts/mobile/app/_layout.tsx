@@ -11,6 +11,12 @@ import {
 import type { ThemeName } from '@footshorts/brand';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
+import {
+  Archivo_400Regular,
+  Archivo_500Medium,
+  Archivo_700Bold,
+  Archivo_800ExtraBold,
+} from '@expo-google-fonts/archivo';
 import { Forum_400Regular } from '@expo-google-fonts/forum';
 import {
   SpaceGrotesk_400Regular,
@@ -54,6 +60,11 @@ void SplashScreen.preventAutoHideAsync();
  * since React Native doesn't synthesise weights for custom fonts.
  */
 const BRAND_FONTS = {
+  // The season-book spread face, used by the page previews (src/components/preview).
+  Archivo_400Regular,
+  Archivo_500Medium,
+  Archivo_700Bold,
+  Archivo_800ExtraBold,
   Forum_400Regular,
   SpaceGrotesk_400Regular,
   SpaceGrotesk_500Medium,

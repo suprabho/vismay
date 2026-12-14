@@ -17,7 +17,12 @@
     "./historicalEvents": "./src/historicalEvents.ts",
     "./historicalCrests": "./src/historicalCrests.ts",
     "./entityKeys": "./src/entityKeys.ts",
-    "./nationalTeams": "./src/nationalTeams.ts"
+    "./nationalTeams": "./src/nationalTeams.ts",
+    "./previews": "./src/previews/index.ts",
+    "./previews/server": "./src/previews/server.ts",
+    "./previews/editorial": "./src/previews/editorial.ts",
+    "./previews/build": "./src/previews/build.ts",
+    "./previews/palette": "./src/previews/palette.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
