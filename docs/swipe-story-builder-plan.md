@@ -196,3 +196,20 @@ dealt one at a time.
   freshness rules. Point 4 of the take is now settled; the first two open
   questions and the author-system one are answered and replaced by narrower
   ones.
+- **2026-12-14, prototype.** A clickable phone prototype of the loop (team,
+  angle, hook, three-slide preview, shared-story status, profile):
+  https://claude.ai/artifact/6zWYhU5UvBEg2vumxuK2D1 (private to its owner).
+  Real: five teams with their heat, story counts and headlines from the
+  football news snapshot of that day. Picked by hand: which angle each
+  headline supports. Simulated: the written hook, the writing wait, other
+  readers and their counts. What building it showed:
+  - The snapshot gave no fixtures for any of its 187 teams, so there are no
+    fixture hooks. Cause: `loadFootshortsNews()` compares fixture status in
+    capitals (`FINISHED`, `SCHEDULED`) and the table stores lower case. A fix
+    is suggested as a separate task; fixture hooks depend on it.
+  - The snapshot keeps three headlines per team. That is thin for hooks, and
+    some are poor ones (a newspaper's front-page roundup, a women's-team
+    result or a gossip column tagged to the club). Hooks need more headlines
+    per team and a filter for what counts as one.
+  - Nothing in the data says which angle a headline supports. That matching
+    is a new step (a model call or rules), not something the snapshot gives.
