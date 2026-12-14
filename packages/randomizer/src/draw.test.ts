@@ -29,6 +29,7 @@ import { commonsFilePage, completeMonths, formatWikidataTime, loadHundredProfile
 import { enrichedOcwCourse, loadOcwPool, ocwFileFromHit, ocwPageOffset, type OcwHit } from './ocwPool'
 import { assignmentSection, deliverablesSection, formatSection, researchAppendix } from './spinBrief'
 import { CURIOUS_LENS_METRICS, curiousCreditLine, EVIDENCE_LENS_METRICS, FRONTIER_LENS_METRICS, HUNDRED_LENS_METRICS, evidenceCreditLine, frontierCreditLine, LANDMARK_CONTRIBUTION_LENS, LANDMARK_CONTRIBUTION_LENS_METRICS, LANDMARK_LENS_METRICS, landmarkFocus, landmarkLensDescription, OCW_LENS_METRICS, extractHeroInsight, gameSummary, hundredCreditLine, hundredLife, hundredYear, landmarkAwardLabel, landmarkBackgroundLabel, landmarkCreditLine, landmarkLicenceNote, ocwCourseLabel, ocwCreditLine, researchFileName, researchStub } from './stub'
+import { splitTeamFixtures } from './spins'
 import { hasEmDash } from './text'
 import { LEDGER_LEGAL_MEANING } from './stub'
 import type { LedgerPicks, LedgerSubject } from './types'
@@ -286,7 +287,7 @@ const fx = (id: string, comp: string, home: FootshortsTeamNews | string, away: F
   id,
   competition: comp,
   kickoff: daysAgo(d),
-  status: done ? 'FINISHED' : 'TIMED',
+  status: done ? 'finished' : 'scheduled',
   homeId: typeof home === 'string' ? `id-${home}` : home.id,
   awayId: typeof away === 'string' ? `id-${away}` : away.id,
   home: typeof home === 'string' ? home : home.name,
@@ -369,6 +370,33 @@ assert.throws(() => draw({ randomizer: 'footshorts', seed: 1, now: NOW }), /news
   assert.ok(h2h.reels.pair && h2h.summary.includes(' v '))
   assert.ok(h2h.subject.randomizer === 'footshorts' && h2h.subject.fixtureIds[0] === 'f-ars-che')
   assert.ok(h2h.rules.some((x) => x.tag === 'pair' && x.kind === 'good'))
+}
+{
+  // The snapshot's fixture lists: fixtures.status is stored lower case
+  // (scheduled, live, finished, postponed, cancelled), so those are the
+  // values that must land a fixture in recent / upcoming.
+  const row = (id: string, status: string, hoursAgo: number) => ({ id, status, kickoff_at: new Date(NOW.getTime() - hoursAgo * 3600e3).toISOString() })
+  const rows = [
+    row('old', 'finished', 24 * 20),
+    row('older', 'finished', 24 * 27),
+    row('oldest', 'finished', 24 * 34),
+    row('last', 'finished', 24 * 3),
+    row('under-way', 'live', 1),
+    row('stale', 'scheduled', 5),
+    row('off', 'postponed', -24 * 2),
+    row('scrapped', 'cancelled', -24 * 3),
+    row('walkover', 'awarded', 24 * 10),
+    row('later', 'scheduled', -24 * 11),
+    row('next', 'scheduled', -24 * 4),
+  ]
+  const { recent, upcoming } = splitTeamFixtures(rows, NOW.getTime())
+  assert.deepEqual(recent.map((f) => f.id), ['last', 'old', 'older'], 'the three newest finished fixtures, newest first')
+  assert.deepEqual(upcoming.map((f) => f.id), ['under-way', 'next'], 'the next two still to be played, soonest first')
+  assert.deepEqual(splitTeamFixtures([row('a', 'finished', 48), row('b', 'scheduled', -48)], NOW.getTime()), {
+    recent: [row('a', 'finished', 48)],
+    upcoming: [row('b', 'scheduled', -48)],
+  })
+  assert.deepEqual(splitTeamFixtures([], NOW.getTime()), { recent: [], upcoming: [] })
 }
 
 // VizNBA: all 30 franchises, the Celtics and Knicks busy and meeting in the

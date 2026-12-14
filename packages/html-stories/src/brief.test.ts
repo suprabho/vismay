@@ -185,7 +185,7 @@ for (const randomizer of ['desk', 'atlas', 'epics'] as const) {
 // A Football Desk spin on footshorts: its sections, the footshorts posting target, and the match-context rules.
 {
   const now = new Date('2026-10-05T12:00:00Z')
-  const fixture = { id: 'fx-1', competition: 'premier-league', kickoff: '2026-10-02T15:00:00Z', status: 'FINISHED', homeId: 't1', awayId: 't2', home: 'Arsenal', away: 'Everton', homeScore: 2, awayScore: 0 }
+  const fixture = { id: 'fx-1', competition: 'premier-league', kickoff: '2026-10-02T15:00:00Z', status: 'finished', homeId: 't1', awayId: 't2', home: 'Arsenal', away: 'Everton', homeScore: 2, awayScore: 0 }
   const team = { id: 't1', slug: 'arsenal', name: 'Arsenal', country: 'England', crestUrl: null, competitions: ['premier-league'], heat: 80, articles: 5, headlines: [], recent: [fixture], upcoming: [] }
   const news = { asOf: now.toISOString(), windowDays: 14, competitions: [{ slug: 'premier-league', heat: 100, articles: 9, headlines: [], teams: 1 }], teams: [team] }
   const spin = {

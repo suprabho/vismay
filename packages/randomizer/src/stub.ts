@@ -196,7 +196,7 @@ function epicsTemplate(s: EpicsSubject): string[] {
   ]
 }
 
-/** "Arsenal 2-1 Chelsea · Premier League · 2026-10-04 · FINISHED" */
+/** "Arsenal 2-1 Chelsea · 2026-10-04 · finished" */
 export function fixtureSummary(f: FootshortsFixtureRef): string {
   const score = f.homeScore !== null && f.awayScore !== null ? ` ${f.homeScore}-${f.awayScore} ` : ' v '
   return `${f.home}${score}${f.away} · ${f.kickoff.slice(0, 10)} · ${f.status}`

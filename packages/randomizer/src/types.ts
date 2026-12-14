@@ -1682,7 +1682,7 @@ export interface FootshortsFixtureRef {
   id: string
   competition: string
   kickoff: string
-  /** football-data.org status: FINISHED, SCHEDULED, TIMED, IN_PLAY, POSTPONED… */
+  /** fixtures.status as the footshorts worker stores it, lower case: scheduled, live, finished, postponed, cancelled. */
   status: string
   homeId: string | null
   awayId: string | null
