@@ -99,6 +99,9 @@ export function groundOf(colour: string | null | undefined): string {
   let [h, s, l] = toHsl(rgb);
   // A grey crest (Juventus, Tottenham) makes a slate ground, not a muddy one.
   if (s < 0.12) return toHex(fromHsl(220, 0.14, 0.2));
+  // A near-black one (Newcastle, a crest sampled off its outline) has a hue only in name: lifting it to the
+  // usual lightness at full saturation would paint the club a colour it doesn't wear. Keep it charcoal.
+  if (l < 0.1) return toHex(fromHsl(h, Math.min(s, 0.25), 0.15));
   s = Math.min(s, 0.82);
   l = Math.min(Math.max(l, 0.2), 0.34);
   let out = toHex(fromHsl(h, s, l));

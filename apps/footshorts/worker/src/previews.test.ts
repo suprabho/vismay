@@ -239,6 +239,8 @@ test('every ground carries white text, whatever colour the crest gave', () => {
     const p = previewPalette(colour);
     assert.ok(contrast(p.ground, p.highlight) >= 3, `${colour} highlight on ${p.ground}`);
   }
+  // A near-black crest colour stays charcoal rather than being lifted into a vivid version of its nominal hue.
+  assert.equal(groundOf('#03021F'), '#1D1D30');
 });
 
 // ── the edition lifecycle ──────────────────────────────────────────────────
