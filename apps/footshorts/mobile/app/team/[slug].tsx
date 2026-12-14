@@ -8,6 +8,7 @@ import { useTeamStanding } from '@/lib/useStandings';
 import { useTeamFixtures } from '@/lib/useFixtures';
 import { MatchRow, TeamFormStrip } from '@vismay/footshorts-viz/native';
 import { EntityShareCards } from '@/components/EntityShareCards';
+import { EntityPreview } from '@/components/preview/EntityPreview';
 
 // Match web's `max-w-2xl` so team hubs sit in a readable column on wider
 // devices and bleed-to-edge on phones.
@@ -101,6 +102,10 @@ export default function TeamScreen() {
             <TeamFormStrip fixtures={formItems} teamId={teamId} />
           </View>
         ) : null}
+
+        <View className="mt-4">
+          <EntityPreview type="team" slug={slug} entityId={teamId} />
+        </View>
 
         <EntityShareCards entityId={teamId} />
 

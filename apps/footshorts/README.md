@@ -86,6 +86,53 @@ notes in [`apps/vizmaya-fyi/CLAUDE.md`](../vizmaya-fyi/CLAUDE.md#html-stories-ss
   `HTML_STORIES_MAPBOX_TOKEN` (a public `pk.` token for story maps; falls back
   to `NEXT_PUBLIC_MAPBOX_TOKEN`), injected into served stories that use Mapbox.
 
+## Page previews (AI, on demand)
+
+The card at the top of a league, team or competition page: a **season spread**
+in the visual language of the season-book spreads (admin › Books). An
+AI-written headline, one story stat, a 30-word story and up to four key
+moments, over widgets drawn from our own fixtures and standings: the position
+climb, the results calendar, the season record, the table around the club (team
+pages); the title race, the lead strip and the full table with every result
+(leagues); the clubs by country, the knockout ties and the league-phase table
+(Champions League and other cups).
+
+- **On demand.** A page asks `GET /api/previews?type=team|league&slug=…` on
+  every open (web and mobile both call the web deployment). The route answers
+  with the latest edition; when the subject has played since it was written, or
+  there is none yet, the request writes the next one first. Nothing is written
+  while a match in scope is being played, and a league waits for the day's
+  later kickoffs.
+- **Kept forever.** Editions live in `entity_previews` (migration
+  `20261214000000_entity_previews.sql`): one row per page, season and
+  games-played, inserted once and never rewritten. A page shows the latest and
+  pages back through the earlier ones (the arrows in the card's footer). The
+  unique key is also the claim that stops two openers writing the same edition;
+  the second is answered `pending` and looks again a few seconds later.
+- **Grounded.** The model supplies no number that is drawn. It picks the story
+  stat from candidates worked out in code and the moments from matches listed
+  in its brief; its headline, story and moment lines are then checked (length
+  limits, every figure and name present in the brief) and sent back once with
+  the reasons if they fail. Scorers are named only for matches whose goal events
+  account for the score. A second failure stores nothing and the page keeps its
+  previous edition.
+- **Ahead of time.** `pnpm --filter @footshorts/worker previews` (or the
+  *Footshorts - page previews* workflow) writes the five big leagues, the
+  Champions League and each league's top five clubs (most followed first, then
+  by the table) with the same code and rules. `--only=team:arsenal`,
+  `--league=serie-a`, `--teams=8`; `--dry` builds and prints each brief without
+  calling the model or writing.
+- **Code.** Shape, data builders, brief, checks and the edition lifecycle:
+  [`shared/src/previews`](shared/src/previews) (`server.ts` is the server half).
+  Renderers: [`web/components/preview`](web/components/preview) and
+  [`mobile/src/components/preview`](mobile/src/components/preview), which share
+  the chart geometry in `shared/src/previews/layout.ts`; keep the two in step.
+  Tests: `pnpm --filter @footshorts/worker previews:test`.
+- **Env (web):** `SUPABASE_SERVICE_ROLE_KEY` (already set for HTML stories)
+  and the AI gateway (`AI_GATEWAY_API_KEY` locally, the OIDC token on Vercel).
+  Optional: `PREVIEW_MODEL` (default `text.sonnet`), `PREVIEW_DAILY_CAP`
+  (editions the app may write in 24 hours, default 600).
+
 ## Phase status
 
 - [x] Phase 0: Foundations

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { MatchRow } from '@vismay/footshorts-viz/web';
 import { EntityShareCards } from '@/components/EntityShareCards';
+import { EntityPreview } from '@/components/preview/EntityPreview';
 import { useEntity, usePlayersInTeam } from '@/lib/useEntity';
 import { useTeamFixtures, type FixtureRow } from '@/lib/useFixtures';
 import { useTeamStanding } from '@/lib/useStandings';
@@ -134,6 +135,8 @@ export default function TeamPage() {
           ) : null}
         </div>
       ) : null}
+
+      <EntityPreview type="team" slug={slug} entityId={teamId} />
 
       <EntityShareCards entityId={teamId} />
 
