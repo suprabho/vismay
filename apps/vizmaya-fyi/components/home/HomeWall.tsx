@@ -18,6 +18,7 @@ import {
 import { schemeVars } from '@/lib/home/logoPalette'
 import { HOME_SECTIONS } from '@/lib/home/sections'
 import CategorySections from './CategorySections'
+import GamesSection from './GamesSection'
 import SiteBar from './SiteBar'
 import { PenroseMark, REVEAL, useReveal } from './bits'
 import LivePreview from './LivePreview'
@@ -27,7 +28,7 @@ import StoryTile, { COVER_LINK } from './StoryTile'
  * The vizmaya.fyi home page: a wall of what we publish and nothing else. The
  * newest stories as tiles, each showing the story itself, live (LivePreview),
  * over a caption in the story's own colours; today's Doom v Boom score beside
- * the lead; a section per story category, each laid out its own way
+ * the lead; the games (GamesSection); a section per story category, each laid out its own way
  * (CategorySections); and the epics as bands, each previewing its landing
  * page. Every link is in the server-rendered HTML; the previews arrive with JS.
  */
@@ -42,10 +43,11 @@ const TOKENS = {
 
 // ── the bar ───────────────────────────────────────────────────────────────
 
-function Bar({ daily, sections, epics }: { daily: boolean; sections: boolean; epics: boolean }) {
+function Bar({ daily, games, sections, epics }: { daily: boolean; games: boolean; sections: boolean; epics: boolean }) {
   const links = [
     { href: '#stories', label: 'Stories', on: true },
     { href: '#daily', label: 'Doom v Boom', on: daily },
+    { href: '#games', label: 'Games', on: games },
     { href: '#sections', label: 'Subjects', on: sections },
     { href: '#epics', label: 'Epics', on: epics },
   ].filter((l) => l.on)
@@ -221,7 +223,7 @@ function EpicBand({ epic, index }: { epic: HomeEpic; index: number }) {
 export default function HomeWall({ data, fontVars = '' }: { data: HomeData; fontVars?: string }) {
   const root = useRef<HTMLDivElement>(null)
   useReveal(root)
-  const { stories, epics, dailyEditions, dailyVars, fontUrls } = data
+  const { stories, games, epics, dailyEditions, dailyVars, fontUrls } = data
   const sections = data.sections.flatMap((x) => {
     const def = HOME_SECTIONS.find((d) => d.category === x.category)
     return def ? [{ def, stories: x.stories, total: x.total }] : []
@@ -237,10 +239,10 @@ export default function HomeWall({ data, fontVars = '' }: { data: HomeData; font
     >
       {/* each epic band renders in its own typefaces */}
       <StoryGridFonts fontUrls={fontUrls} />
-      <Bar daily={daily} sections={sections.length > 0} epics={epics.length > 0} />
+      <Bar daily={daily} games={games.stories.length > 0} sections={sections.length > 0} epics={epics.length > 0} />
 
       <main className="px-3 pb-16 pt-16 sm:px-4">
-        <h1 className="sr-only">vizmaya: visual stories, Doom v Boom, stories by subject and the epics</h1>
+        <h1 className="sr-only">vizmaya: visual stories, Doom v Boom, games, stories by subject and the epics</h1>
 
         <section id="stories" aria-labelledby="stories-h" className="scroll-mt-16">
           <h2 id="stories-h" className="sr-only">
@@ -256,6 +258,8 @@ export default function HomeWall({ data, fontVars = '' }: { data: HomeData; font
             <ArchiveTile total={stories.length} />
           </div>
         </section>
+
+        <GamesSection games={games} />
 
         <CategorySections sections={sections} />
 
@@ -285,6 +289,9 @@ export default function HomeWall({ data, fontVars = '' }: { data: HomeData; font
         <span className="flex items-center gap-5">
           <Link href="/stories" className="transition-colors hover:text-(--text)">
             All stories
+          </Link>
+          <Link href="/games" className="transition-colors hover:text-(--text)">
+            Games
           </Link>
           <Link href="/about" className="transition-colors hover:text-(--text)">
             About

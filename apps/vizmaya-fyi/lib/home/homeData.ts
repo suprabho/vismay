@@ -6,13 +6,14 @@ import { getFontImportUrl } from '@vismay/content-source/getFontImports'
 import { getHtmlStoryCards } from '@/lib/htmlStoryListing'
 import { boomScore, editionHref } from '@/app/ai-daily/doom-v-boom/components/editionUtils'
 import { EDITION_CSS_VARS, resolveAiDataCentersTheme, type AiDataCentersTheme } from '@/app/ai-data-centers/theme'
-import { FRONT_PAGE_LIMIT, type HomeData, type HomeDailyEdition, type HomeEpic, type HomeSection, type HomeStory } from './homeShape'
+import { FRONT_PAGE_LIMIT, GAMES_LIMIT, type HomeData, type HomeGames, type HomeDailyEdition, type HomeEpic, type HomeSection, type HomeStory } from './homeShape'
+import { groupGames } from './games'
 import { HOME_SECTIONS, SECTION_LIMIT, SECTION_MIN } from './sections'
 import { VIZ_STORY_CATEGORIES } from './vizStoryCategories'
 
 type FontSet = { serif?: string; sans?: string; mono?: string }
 
-/** Everything the home page shows: the stories, their category sections, the epics and the last three Doom v Boom editions. */
+/** Everything the home page shows: the stories, the games, their category sections, the epics and the last three Doom v Boom editions. */
 export async function loadHomeData(): Promise<HomeData> {
   const [stories, htmlStories, epics, editions, dcEpic] = await Promise.all([
     getAllStories('vizmaya-fyi'),
@@ -53,6 +54,15 @@ export async function loadHomeData(): Promise<HomeData> {
     total: homeStories.filter((s) => s.category === d.category).length,
   })).filter((x) => x.stories.length >= SECTION_MIN)
 
+  // The games: every quiz, trail game and card duel, newest first (the
+  // listing's order), whether or not the wall already shows it.
+  const { all: allGames, kinds } = groupGames(htmlStories)
+  const games: HomeGames = {
+    stories: allGames.slice(0, GAMES_LIMIT),
+    counts: kinds.map((k) => ({ format: k.format, label: k.label, count: k.stories.length })),
+    total: allGames.length,
+  }
+
   const homeEpics: HomeEpic[] = epics.map((e) => ({
     slug: e.slug,
     name: e.name,
@@ -92,5 +102,5 @@ export async function loadHomeData(): Promise<HomeData> {
     new Set(fontSets.map((f) => getFontImportUrl(f)).filter((u): u is string => Boolean(u)))
   )
 
-  return { stories: homeStories, epics: homeEpics, sections, dailyEditions, dailyVars, fontUrls }
+  return { stories: homeStories, games, epics: homeEpics, sections, dailyEditions, dailyVars, fontUrls }
 }

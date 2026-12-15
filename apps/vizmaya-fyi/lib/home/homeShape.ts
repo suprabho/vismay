@@ -1,6 +1,7 @@
 import type { StoryCategoryId } from '@vismay/html-stories/categories'
 import { storyCategoryLabel } from '@vismay/html-stories/categories'
 import type { StoryCardData } from '@vismay/ui'
+import type { HtmlStoryFormat } from '@vismay/html-stories/formats'
 import { LOGO, logoScheme, type Scheme } from './logoPalette'
 
 /**
@@ -12,6 +13,8 @@ import { LOGO, logoScheme, type Scheme } from './logoPalette'
 export type HomeStory = StoryCardData & {
   /** The subject area the story is filed under (@vismay/html-stories/categories). */
   category?: StoryCategoryId
+  /** An HTML story's format id ('quiz', 'trail', …); viz-engine stories have none. */
+  formatId?: HtmlStoryFormat
 }
 
 /** One category's section under the wall (./sections): its newest stories not already on the wall. */
@@ -48,8 +51,17 @@ export interface HomeDailyEdition {
   tone: 'boom' | 'doom' | 'mid'
 }
 
+/** The games section (components/home/GamesSection.tsx): the newest playable stories and how many of each kind there are. */
+export interface HomeGames {
+  stories: HomeStory[]
+  /** Every published game, by format, in GAME_FORMATS order; formats with none are left out. */
+  counts: { format: GameFormat; label: string; count: number }[]
+  total: number
+}
+
 export interface HomeData {
   stories: HomeStory[]
+  games: HomeGames
   epics: HomeEpic[]
   /** The categories with enough stories to show, in page order. */
   sections: HomeSection[]
@@ -72,6 +84,44 @@ export const MARK = LOGO
 
 /** How many stories the wall shows; the rest are in the archive. */
 export const FRONT_PAGE_LIMIT = 12
+
+/** The HTML story formats that are played rather than read, in the order the games section lists them. */
+export const GAME_FORMATS = ['quiz', 'trail', 'duel'] as const satisfies readonly HtmlStoryFormat[]
+export type GameFormat = (typeof GAME_FORMATS)[number]
+
+export function isGameFormat(format: string | undefined): format is GameFormat {
+  return (GAME_FORMATS as readonly string[]).includes(format ?? '')
+}
+
+/** What the home page's games section and /games say about each kind of game. */
+export const GAME_KINDS: Record<GameFormat, { plural: string; players: string; line: string; accent: 'signal' | 'second' | 'third' }> = {
+  quiz: {
+    plural: 'Quizzes',
+    players: 'One player',
+    line: 'One question at a time. Every answer is marked and explained, and the score at the end says how well you know the topic.',
+    accent: 'signal',
+  },
+  trail: {
+    plural: 'Trail games',
+    players: '1 to 4 players',
+    line: 'A dice race along a board of numbered squares. Each square is a moment of the story that carries you forward, sets you back or asks a question.',
+    accent: 'second',
+  },
+  duel: {
+    plural: 'Card duels',
+    players: '1 to 4 players',
+    line: 'A stat-card game. Each card is one row of real data: call the stat you think your card wins on, and the best number takes the table.',
+    accent: 'third',
+  },
+}
+
+/** How many games the section shows: one large, four beside it. */
+export const GAMES_LIMIT = 5
+
+/** A kind of game on the /games page. */
+export function gameKindHref(format: GameFormat): string {
+  return `/games#${format}`
+}
 
 // ── stories ───────────────────────────────────────────────────────────────
 

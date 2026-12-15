@@ -1,7 +1,7 @@
 import type { Theme } from '@vismay/viz-engine'
 import type { StoryCardData } from '@vismay/ui'
 import type { StoryCategoryId } from '@vismay/html-stories/categories'
-import { HTML_STORY_FORMAT_META } from '@vismay/html-stories/formats'
+import { HTML_STORY_FORMAT_META, type HtmlStoryFormat } from '@vismay/html-stories/formats'
 import { listPublishedHtmlStories } from '@vismay/html-stories/htmlStories'
 
 /**
@@ -11,7 +11,7 @@ import { listPublishedHtmlStories } from '@vismay/html-stories/htmlStories'
  * Best-effort: a listing failure (no service env, migration 086 not applied
  * yet) leaves the pages with their viz-engine stories rather than a 500.
  */
-export async function getHtmlStoryCards(): Promise<(StoryCardData & { category?: StoryCategoryId })[]> {
+export async function getHtmlStoryCards(): Promise<(StoryCardData & { category?: StoryCategoryId; formatId?: HtmlStoryFormat })[]> {
   const stories = await listPublishedHtmlStories('vizmaya-fyi').catch((err) => {
     console.error('[html-stories] listing failed:', err)
     return []
@@ -50,6 +50,8 @@ export async function getHtmlStoryCards(): Promise<(StoryCardData & { category?:
       // A book, board or deck says so on its card; a scrolling page needs no badge.
       category: s.category ?? undefined,
       format: s.format !== 'scroll' ? HTML_STORY_FORMAT_META[s.format].label : undefined,
+      // The format's id, for the home page's games section.
+      formatId: s.format,
     }
   })
 }
