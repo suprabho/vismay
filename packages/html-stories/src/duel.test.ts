@@ -35,13 +35,15 @@ const engine = sandbox.module.exports as Engine
 assert.ok(engine && typeof engine.apply === 'function', 'duel.js exports its engine when there is no window')
 
 const example = readFileSync(join(formats, 'examples', 'solar-system-duel.html'), 'utf8')
+const odyssey = readFileSync(join(formats, 'examples', 'odyssey-duel.html'), 'utf8')
 const stat = (key: string, low = false) => ({ key, low })
 // A deck from a formula: card c's number on stat s.
 const deck = (cards: number, stats: number, at: (c: number, s: number) => number | null) =>
   Array.from({ length: cards }, (_, c) => Array.from({ length: stats }, (_, s) => at(c, s)))
 const decks: DuelRaw[] = [
-  // the reference deck
+  // the reference deck, and the Odyssey's cast
   parseDuel(example)!.raw,
+  parseDuel(odyssey)!.raw,
   // scattered numbers, one stat where the lower wins, a short game, a weak bot
   { stats: [stat('a'), stat('b', true), stat('c'), stat('d')], cards: deck(23, 4, (c, s) => ((c * 37 + s * 11) % 23) + (s === 2 ? c % 3 : 0)), rounds: 9, skill: 0.4 },
   // few distinct numbers (ties and a pot), holes in the data, a perfect bot
@@ -139,8 +141,30 @@ for (const [d, raw] of decks.entries()) {
     assert.ok(run.draws < 0.2 && run.tieRounds < 0.05)
   }
   // …and the deck above with one card that beats everything is caught.
-  const rigged = simulateDuel(duelConfig(decks[3]!))
+  const rigged = simulateDuel(duelConfig(decks[4]!))
   assert.ok(rigged.cardWins[0]! > 0.95)
+}
+
+// The Odyssey deck: 32 of Homer's cast, every number counted from the Greek
+// (examples/odyssey-duel.html, Sources and method). Spotlight is the call
+// most often, since it is the one stat the poem's constants lose on.
+{
+  const parsed = parseDuel(odyssey)!
+  const cfg = duelConfig(parsed.raw)
+  assert.equal(parsed.cards.length, 32)
+  assert.deepEqual(parsed.stats.map((s) => `${s.key}${s.low ? ' (low)' : ''}`), ['lines', 'absence', 'enters (low)', 'exits', 'spotlight'])
+  assert.ok(parsed.cards.every((c) => c.named && parsed.stats.every((s) => typeof c.values[s.key] === 'number')))
+  const odysseus = parsed.cards.find((c) => c.name === 'Odysseus')!
+  // named in 598 lines, never more than 485 apart, first at 1.21 (line 21), last at 24.542
+  assert.deepEqual(odysseus.values, { lines: 598, absence: 485, enters: 21, exits: 12101, spotlight: 10.4 })
+  for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) assert.ok(statAgreement(cfg, a, b) < 0.9, `odyssey: stats ${a} and ${b} rank the deck alike`)
+  for (const players of [2, 3, 4]) {
+    const run = simulateDuel(cfg, { players })
+    assert.ok(Math.max(...run.calls) < 0.5 && Math.min(...run.calls) > 0.05, `odyssey, ${players} players: calls ${run.calls.map((c) => c.toFixed(2))}`)
+    assert.ok(Math.max(...run.cardWins.map((w) => w ?? 0)) < 0.8, `odyssey, ${players} players: a card wins too often`)
+    assert.ok(Math.min(...run.cardWins.map((w) => w ?? 0)) > 0.05, `odyssey, ${players} players: a card never wins`)
+    assert.ok(run.draws < 0.2 && run.tieRounds < 0.05)
+  }
 }
 
 console.log('duel: ok')

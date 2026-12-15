@@ -76,6 +76,18 @@ for (const f of PAGED_HTML_STORY_FORMATS) {
   assert.deepEqual(lint.warnings.filter((w) => !w.startsWith('No photographs or video')), [], `${path}: lint`)
 }
 
+// Examples beside the reference pages: served the same way and as clean.
+for (const [path, f] of [['examples/odyssey-duel.html', 'duel']] as const) {
+  assert.equal(serveFormatAsset(path).status, 200)
+  const html = FORMAT_ASSETS[path]!
+  assert.equal(extractFormatMeta(html), f)
+  const { css, js } = formatRuntimeUrls('vizmaya-fyi', f)
+  assert.ok(html.includes(`href="${css}"`) && html.includes(`src="${js}"`), `${path}: loads its runtime`)
+  const lint = lintHtml(html)
+  assert.deepEqual(lint.errors, [], `${path}: lint errors`)
+  assert.deepEqual(lint.warnings.filter((w) => !w.startsWith('No photographs or video')), [], `${path}: lint`)
+}
+
 // Travel's board example is a trip's own story (private, so not under /formats):
 // the git copy the brief points at. It names its trip, loads travel's runtime,
 // lints clean, and every string and tour step points at something real.

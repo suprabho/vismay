@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Odyssey, dealt: Homer’s cast as a card duel</title>
+<meta name="description" content="Thirty-two gods, monsters, kings and suitors from the Odyssey, one card each. Every number is counted from the Greek: how often the poem names them, in how many books, where they enter and leave. Call the stat you think yours wins on.">
+<meta property="og:title" content="The Odyssey, dealt: Homer’s cast as a card duel">
+<meta property="og:description" content="Thirty-two of Homer’s cast, five numbers a card, every one counted from the Greek. Call the stat you think yours wins on.">
+<!-- TODO before publishing: a real 1200×630 share image. -->
+<meta property="og:image" content="https://vizmaya.fyi/og/odyssey-voyage.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="vizmaya:theme" content="background:#0a0910; surface:#100d18; text:#e8ddc9; muted:#9a8f86; line:#2a2636; accent:#c9a24b; accent2:#7c2438; teal:#3f8b7a">
+<meta name="vizmaya:format" content="duel">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
+<!-- The duel format: the deal, the table, the rounds, a card's own words, the deck as one page. -->
+<link rel="stylesheet" href="https://vizmaya.fyi/formats/duel@1.css">
+<style>
+/* ── Tokens ──────────────────────────────────────────────────────────────
+   House type (Fraunces, Inter, JetBrains Mono) in the voyage's wine-dark
+   palette, as in the other Odyssey examples. The game itself (the shuffle
+   and the deal, the table, a round and who takes it, the pot, the result,
+   the deck as one page) is duel@1.css and duel@1.js; everything here is
+   this story's design. */
+:root {
+  --ink: #0a0910; --surface: #100d18; --surface-2: #161221; --bone: #e8ddc9; --muted: #9a8f86; --line: #2a2636;
+  --gold: #c9a24b; --wine: #7c2438; --wine-lit: #b4475e; --indigo: #7182d0; --teal: #4fa592;
+  --serif: 'Fraunces', Georgia, serif; --sans: 'Inter', -apple-system, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* the format's tokens */
+  --duel-win: #4fa592; --duel-lose: #d0714b; --duel-tie: var(--gold); --duel-card: var(--surface-2); --duel-back: var(--wine-lit);
+  --vz-accent: var(--gold);
+  /* the chart's */
+  --c-ink: var(--bone); --c-muted: var(--muted); --c-line: var(--line); --font-chart: var(--sans);
+}
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--ink); color: var(--bone) }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased }
+.stage { background: radial-gradient(ellipse 90% 70% at 50% 0%, #1b1426, var(--ink) 70%) }
+a { color: inherit }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+/* also in duel@1.css; here too so a page that can't reach it still reads */
+.chart:empty::before { content: attr(data-alt); display: block; font-style: italic; font-size: 15px; line-height: 1.45; color: var(--muted) }
+html:not(.duel-on) [data-start] { display: none }
+
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -.015em; margin: 0 }
+h1 { font-size: clamp(38px, 7vw, 60px); line-height: 1.02; max-width: 12ch }
+h2 { font-size: clamp(26px, 4.6vw, 34px); line-height: 1.12 }
+h3 { font-size: 24px; line-height: 1.16 }
+p { font-size: 16.5px; line-height: 1.55; margin: 0 0 .7em; color: #d8cebf }
+.kicker { font: 12.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px }
+.dek { font-size: 19px; margin-top: 18px; max-width: 40ch }
+.how { font-size: 15px; color: var(--muted); max-width: 48ch; margin-top: 26px }
+.d-stats { font-size: 14.5px; color: #d8cebf; max-width: 54ch }
+.d-stats b { color: var(--bone) }
+.d-dir { font-family: var(--mono); font-weight: 400; color: var(--gold) }
+.players { font: 13.5px/1.4 var(--mono); color: var(--muted) }
+.players::before { content: "Playing as"; flex: 0 0 100% }
+.players li { color: var(--bone) }
+.start {
+  appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+  padding: 15px 26px; border-radius: 28px; background: var(--gold); color: var(--ink); font: 600 17px/1 var(--sans);
+}
+.start:hover { background: #dab45c }
+.by { font: 13px/1.4 var(--mono); color: var(--muted); margin: 22px 0 0 }
+.src { font: 12.5px/1.5 var(--mono); color: var(--muted); margin: 10px 0 0 }
+.greek { font-family: var(--serif); font-style: italic }
+
+/* a card's picture: its icon on a band of Greek key in the card's colour */
+.d-face-art {
+  color: var(--c);
+  background:
+    linear-gradient(180deg, transparent 0 calc(100% - 7px), color-mix(in srgb, var(--c) 45%, transparent) calc(100% - 7px) calc(100% - 5px), transparent calc(100% - 5px)),
+    radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--c) 24%, transparent), transparent 70%), #0e0b15;
+}
+.card .c-art { text-shadow: 0 0 24px color-mix(in srgb, var(--c) 45%, transparent) }
+.card h3 { margin-bottom: 4px }
+.card .c-kicker, .d-face-kicker { font-family: var(--mono); color: var(--muted); opacity: 1 }
+.card .c-stats, .d-row { font-family: var(--mono); font-size: 13.5px }
+.card .c-stats > dt { font-family: var(--sans) }
+.d-row-label { font-family: var(--sans) }
+.d-face-name { font-family: var(--serif); font-weight: 400; font-size: 22px }
+.c-note { font-size: 14.5px; line-height: 1.5; margin: 0 }
+.d-winner { font-family: var(--serif); font-weight: 400; font-size: 30px }
+.d-round, .d-pot { font-family: var(--mono) }
+.d-result .after { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line) }
+.d-result .after h3 { font: 600 14px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px }
+.sources { margin: 0; padding-left: 20px; font-size: 14.5px; line-height: 1.5; color: #d8cebf }
+.sources li { margin-bottom: 6px }
+@media (max-width: 640px) {
+  .d-face-name { font-size: 17px }
+  .d-row { font-size: 12px }
+}
+</style>
+</head>
+<body>
+
+<main class="stage" aria-label="The Odyssey, dealt: Homer’s cast as a card duel">
+  <div class="duel" data-title="The Odyssey, dealt" data-players="2">
+
+    <section class="d-intro" data-unit aria-label="Start">
+      <p class="kicker">Card game · The Odyssey</p>
+      <h1>The Odyssey, dealt</h1>
+      <p class="dek">Thirty-two of Homer’s cast, from Zeus to the swineherd, one card each. Every number on a card is counted from the Greek: how often the poem names them, and where.</p>
+      <div class="d-setup"></div>
+      <button type="button" class="start" data-start>Deal the cards <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+      <p class="how">The deck is shuffled and dealt. Whoever has the call sees their top card and picks one of its numbers; every top card is turned over, and the best one on that number wins them all and calls next. Tap a card to read it. Most cards at the end wins.</p>
+      <ul class="d-stats" aria-label="The five numbers on every card">
+        <li data-stat="lines"><b>Lines</b> Lines of the Greek that name them, out of 12,107.</li>
+        <li data-stat="absence"><b>Absence</b> The longest the poem goes without naming them, in lines, between one naming and the next.</li>
+        <li data-stat="enters" data-low><b>Enters</b> The first line that names them, as book.line: 1.021 is Book 1, line 21. The earlier wins.</li>
+        <li data-stat="exits"><b>Exits</b> The last line that names them. The later wins.</li>
+        <li data-stat="spotlight"><b>Spotlight</b> The share of their lines that fall in a single book, and which book. The more of them in one place, the better.</li>
+      </ul>
+      <ol class="players">
+        <li data-color="#c9a24b"><i class="ph ph-house-line" aria-hidden="true"></i>Ithaca</li>
+        <li data-color="#7182d0"><i class="ph ph-crown-simple" aria-hidden="true"></i>Pylos</li>
+        <li data-color="#b4475e"><i class="ph ph-crown" aria-hidden="true"></i>Sparta</li>
+        <li data-color="#4fa592"><i class="ph ph-castle-turret" aria-hidden="true"></i>Scheria</li>
+      </ol>
+      <p class="by">By Vizmaya, 15 December 2026. Counted from the Greek text of the Perseus Digital Library.</p>
+    </section>
+
+    <ol class="cards">
+      <li class="card" data-unit data-id="odysseus" data-color="#c9a24b">
+        <i class="c-art ph ph-compass" aria-hidden="true"></i>
+        <p class="c-kicker">The hero</p>
+        <h3>Odysseus</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="598">598</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="485">485 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="21">1.021</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="12101">24.542</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="10.4">10% · Book 19</dd>
+        </dl>
+        <p class="c-note">The poem’s first line calls him only “the man”; his name waits until line 21. After that he is in every one of the 24 books, and no single book holds more than a tenth of his 598 lines.</p>
+      </li>
+
+      <li class="card" data-unit data-id="telemachus" data-color="#c9a24b">
+        <i class="c-art ph ph-sailboat" aria-hidden="true"></i>
+        <p class="c-kicker">His son</p>
+        <h3>Telemachus</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="246">246</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="2939">2,939 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="113">1.113</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="12069">24.510</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="11.0">11% · Book 15</dd>
+        </dl>
+        <p class="c-note">Second only to his father, in 18 books. Book 15, where he slips past the suitors’ ambush on the way home from Sparta, names him most.</p>
+      </li>
+
+      <li class="card" data-unit data-id="penelope" data-color="#c9a24b">
+        <i class="c-art ph ph-yarn" aria-hidden="true"></i>
+        <p class="c-kicker">His wife</p>
+        <h3>Penelope</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="83">83</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="3126">3,126 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="223">1.223</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11963">24.404</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="15.7">16% · Book 17</dd>
+        </dl>
+        <p class="c-note">Named in 17 books but in only 83 lines. For three years she put the suitors off by unpicking at night the shroud she wove by day.</p>
+      </li>
+
+      <li class="card" data-unit data-id="laertes" data-color="#c9a24b">
+        <i class="c-art ph ph-plant" aria-hidden="true"></i>
+        <p class="c-kicker">His father</p>
+        <h3>Laertes</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="31">31</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="2150">2,150 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="189">1.189</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="12072">24.513</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="32.3">32% · Book 24</dd>
+        </dl>
+        <p class="c-note">Named in 11 books, mostly as someone missing. Book 24 finds him in his orchard and holds 10 of his 31 lines.</p>
+      </li>
+
+      <li class="card" data-unit data-id="eumaeus" data-color="#c9a24b">
+        <i class="c-art ph ph-house-line" aria-hidden="true"></i>
+        <p class="c-kicker">The swineherd</p>
+        <h3>Eumaeus</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="42">42</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="1228">1,228 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="6706">14.055</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="10966">22.279</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="31.0">31% · Book 17</dd>
+        </dl>
+        <p class="c-note">Not named until Book 14. In 26 of his 42 lines the name is spoken to him, and 15 of those are Homer himself turning to him: “and you answered him, Eumaeus, swineherd”.</p>
+      </li>
+
+      <li class="card" data-unit data-id="eurycleia" data-color="#c9a24b">
+        <i class="c-art ph ph-footprints" aria-hidden="true"></i>
+        <p class="c-kicker">His old nurse</p>
+        <h3>Eurycleia</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="25">25</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="6135">6,135 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="429">1.429</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11364">23.177</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="24.0">24% · Book 22</dd>
+        </dl>
+        <p class="c-note">Named nowhere between 4.742 and 17.031: 6,135 lines, the longest absence in the deck. Washing a beggar’s feet in Book 19 she finds the scar on his leg and knows him.</p>
+      </li>
+
+      <li class="card" data-unit data-id="nestor" data-color="#7182d0">
+        <i class="c-art ph ph-crown-simple" aria-hidden="true"></i>
+        <p class="c-kicker">King of Pylos</p>
+        <h3>Nestor</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="41">41</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="3541">3,541 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="284">1.284</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11611">24.052</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="58.5">59% · Book 3</dd>
+        </dl>
+        <p class="c-note">The old king of sandy Pylos. Book 3, where Telemachus comes asking for news, holds 24 of his 41 lines.</p>
+      </li>
+
+      <li class="card" data-unit data-id="menelaus" data-color="#7182d0">
+        <i class="c-art ph ph-crown" aria-hidden="true"></i>
+        <p class="c-kicker">King of Sparta</p>
+        <h3>Menelaus</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="60">60</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="3307">3,307 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="285">1.285</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11675">24.116</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="43.3">43% · Book 4</dd>
+        </dl>
+        <p class="c-note">Back from Troy by way of Egypt, eight years late. Book 4 holds 26 of his 60 lines.</p>
+      </li>
+
+      <li class="card" data-unit data-id="helen" data-color="#7182d0">
+        <i class="c-art ph ph-wine" aria-hidden="true"></i>
+        <p class="c-kicker">Queen of Sparta</p>
+        <h3>Helen</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="20">20</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="3612">3,612 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="1387">4.012</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11405">23.218</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="40.0">40% · Book 4</dd>
+        </dl>
+        <p class="c-note">Home in Sparta, mixing a drug from Egypt into the wine so nobody weeps. Not named until Book 4, line 12.</p>
+      </li>
+
+      <li class="card" data-unit data-id="alcinous" data-color="#7182d0">
+        <i class="c-art ph ph-castle-turret" aria-hidden="true"></i>
+        <p class="c-kicker">Phaeacian king</p>
+        <h3>Alcinous</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="71">71</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="1483">1,483 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="2727">6.012</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="6382">13.171</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="36.6">37% · Book 8</dd>
+        </dl>
+        <p class="c-note">Hears the whole tale of the wanderings at his own table. 71 lines in 6 books, and none after his ship takes Odysseus home in Book 13.</p>
+      </li>
+
+      <li class="card" data-unit data-id="arete" data-color="#7182d0">
+        <i class="c-art ph ph-hand-heart" aria-hidden="true"></i>
+        <p class="c-kicker">Phaeacian queen</p>
+        <h3>Arete</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="14">14</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="1622">1,622 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="3100">7.054</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="6277">13.066</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="57.1">57% · Book 7</dd>
+        </dl>
+        <p class="c-note">Nausicaa tells Odysseus to pass her father by and clasp her mother’s knees. 14 lines, from Book 7 to Book 13.</p>
+      </li>
+
+      <li class="card" data-unit data-id="nausicaa" data-color="#7182d0">
+        <i class="c-art ph ph-volleyball" aria-hidden="true"></i>
+        <p class="c-kicker">Phaeacian princess</p>
+        <h3>Nausicaa</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="11">11</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="792">792 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="2732">6.017</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="3857">8.464</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="72.7">73% · Book 6</dd>
+        </dl>
+        <p class="c-note">Out washing clothes when a shipwrecked man walks out of the bushes. 8 of her 11 lines are in Book 6, the tightest spotlight in the deck after the three sea monsters.</p>
+      </li>
+
+      <li class="card" data-unit data-id="agamemnon" data-color="#9a8fb8">
+        <i class="c-art ph ph-knife" aria-hidden="true"></i>
+        <p class="c-kicker">Among the dead</p>
+        <h3>Agamemnon</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="20">20</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="4431">4,431 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="1021">3.143</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11745">24.186</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="25.0">25% · Book 3</dd>
+        </dl>
+        <p class="c-note">Killed at his own homecoming by his wife and her lover: the warning that runs under the whole poem. Last named in Book 24, among the dead.</p>
+      </li>
+
+      <li class="card" data-unit data-id="achilles" data-color="#9a8fb8">
+        <i class="c-art ph ph-shield" aria-hidden="true"></i>
+        <p class="c-kicker">Among the dead</p>
+        <h3>Achilles</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="16">16</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="5899">5,899 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="984">3.106</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11653">24.094</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="37.5">38% · Book 11</dd>
+        </dl>
+        <p class="c-note">Met in the Underworld, where he would rather be a living labourer than king of all the dead. 16 lines in 5 books.</p>
+      </li>
+
+      <li class="card" data-unit data-id="tiresias" data-color="#9a8fb8">
+        <i class="c-art ph ph-eye-closed" aria-hidden="true"></i>
+        <p class="c-kicker">Seer of the dead</p>
+        <h3>Tiresias</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="16">16</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="5408">5,408 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="5036">10.492</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11510">23.323</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="50.0">50% · Book 11</dd>
+        </dl>
+        <p class="c-note">The blind prophet Odysseus crosses to the dead to ask the way home. First named in Book 10, when Circe sends him there.</p>
+      </li>
+
+      <li class="card" data-unit data-id="eurylochus" data-color="#6f9fb4">
+        <i class="c-art ph ph-cow" aria-hidden="true"></i>
+        <p class="c-kicker">Of the crew</p>
+        <h3>Eurylochus</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="14">14</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="812">812 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="4750">10.205</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="6110">12.352</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="50.0">50% · Book 10</dd>
+        </dl>
+        <p class="c-note">Talks the starving crew into eating the Sun’s cattle. All 14 of his lines are in Books 10 to 12, and the crew is lost with him.</p>
+      </li>
+
+      <li class="card" data-unit data-id="antinous" data-color="#b4475e">
+        <i class="c-art ph ph-wine" aria-hidden="true"></i>
+        <p class="c-kicker">Suitor</p>
+        <h3>Antinous</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="56">56</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="5955">5,955 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="383">1.383</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11983">24.424</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="26.8">27% · Book 17</dd>
+        </dl>
+        <p class="c-note">The loudest of the suitors and the first to die: the first arrow of Book 22 takes him as he lifts his cup. The poem drops him for 5,955 lines, from Book 4 to Book 16.</p>
+      </li>
+
+      <li class="card" data-unit data-id="eurymachus" data-color="#b4475e">
+        <i class="c-art ph ph-coins" aria-hidden="true"></i>
+        <p class="c-kicker">Suitor</p>
+        <h3>Eurymachus</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="30">30</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="5198">5,198 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="399">1.399</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="10756">22.069</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="30.0">30% · Book 18</dd>
+        </dl>
+        <p class="c-note">Offers to pay for everything the suitors ate once Antinous is dead. He is the second to fall.</p>
+      </li>
+
+      <li class="card" data-unit data-id="amphinomus" data-color="#b4475e">
+        <i class="c-art ph ph-hand-palm" aria-hidden="true"></i>
+        <p class="c-kicker">Suitor</p>
+        <h3>Amphinomus</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="12">12</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="852">852 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="8091">16.351</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="10783">22.096</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="41.7">42% · Book 18</dd>
+        </dl>
+        <p class="c-note">The suitor Odysseus warns to go home in Book 18. He stays, and dies in Book 22.</p>
+      </li>
+
+      <li class="card" data-unit data-id="melanthius" data-color="#b4475e">
+        <i class="c-art ph ph-key" aria-hidden="true"></i>
+        <p class="c-kicker">The goatherd</p>
+        <h3>Melanthius</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="17">17</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="1442">1,442 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="8433">17.212</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11161">22.474</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="47.1">47% · Book 22</dd>
+        </dl>
+        <p class="c-note">Kicks the disguised king on the road to town, then fetches the suitors arms from the storeroom. Not named until Book 17.</p>
+      </li>
+
+      <li class="card" data-unit data-id="zeus" data-color="#4fa592">
+        <i class="c-art ph ph-lightning" aria-hidden="true"></i>
+        <p class="c-kicker">King of the gods</p>
+        <h3>Zeus</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="222">222</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="804">804 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="10">1.010</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="12106">24.547</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="9.0">9% · Book 14</dd>
+        </dl>
+        <p class="c-note">Named in the tenth line of the poem and the second-to-last, and in every book but Book 10.</p>
+      </li>
+
+      <li class="card" data-unit data-id="athena" data-color="#4fa592">
+        <i class="c-art ph ph-bird" aria-hidden="true"></i>
+        <p class="c-kicker">Goddess</p>
+        <h3>Athena</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="160">160</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="1369">1,369 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="44">1.044</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="12106">24.547</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="12.5">12% · Book 3</dd>
+        </dl>
+        <p class="c-note">Odysseus’s patron, in 22 books (all but Books 10 and 12). She and her father share the poem’s second-to-last line.</p>
+      </li>
+
+      <li class="card" data-unit data-id="poseidon" data-color="#4fa592">
+        <i class="c-art ph ph-waves" aria-hidden="true"></i>
+        <p class="c-kicker">God of the sea</p>
+        <h3>Poseidon</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="42">42</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="4869">4,869 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="20">1.020</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11668">24.109</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="14.3">14% · Book 13</dd>
+        </dl>
+        <p class="c-note">Named in line 20, the one god against the homecoming: Odysseus blinded his son.</p>
+      </li>
+
+      <li class="card" data-unit data-id="hermes" data-color="#4fa592">
+        <i class="c-art ph ph-sneaker-move" aria-hidden="true"></i>
+        <p class="c-kicker">Messenger god</p>
+        <h3>Hermes</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="22">22</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="2166">2,166 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="38">1.038</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11569">24.010</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="27.3">27% · Book 5</dd>
+        </dl>
+        <p class="c-note">Carries Zeus’s orders to Calypso and gives Odysseus the herb that beats Circe. 22 lines across 11 books.</p>
+      </li>
+
+      <li class="card" data-unit data-id="calypso" data-color="#4fa592">
+        <i class="c-art ph ph-island" aria-hidden="true"></i>
+        <p class="c-kicker">Nymph</p>
+        <h3>Calypso</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="24">24</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="3156">3,156 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="14">1.014</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11520">23.333</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="54.2">54% · Book 5</dd>
+        </dl>
+        <p class="c-note">Keeps him seven years on her island. Named in line 14, before Odysseus is.</p>
+      </li>
+
+      <li class="card" data-unit data-id="circe" data-color="#4fa592">
+        <i class="c-art ph ph-flask" aria-hidden="true"></i>
+        <p class="c-kicker">Witch goddess</p>
+        <h3>Circe</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="46">46</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="5448">5,448 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="3841">8.448</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11508">23.321</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="65.2">65% · Book 10</dd>
+        </dl>
+        <p class="c-note">Turns his men into pigs, then keeps them all a year. Book 10 holds 30 of her 46 lines.</p>
+      </li>
+
+      <li class="card" data-unit data-id="helios" data-color="#4fa592">
+        <i class="c-art ph ph-sun" aria-hidden="true"></i>
+        <p class="c-kicker">The Sun god</p>
+        <h3>Helios</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="26">26</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="3375">3,375 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="8">1.008</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11571">24.012</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="53.8">54% · Book 12</dd>
+        </dl>
+        <p class="c-note">Named in the poem’s eighth line, where the crew are already lost for eating his cattle. The earliest name in the deck.</p>
+      </li>
+
+      <li class="card" data-unit data-id="apollo" data-color="#4fa592">
+        <i class="c-art ph ph-target" aria-hidden="true"></i>
+        <p class="c-kicker">Archer god</p>
+        <h3>Apollo</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="28">28</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="3249">3,249 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="1157">3.279</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11935">24.376</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="21.4">21% · Book 8</dd>
+        </dl>
+        <p class="c-note">The bow contest falls on his feast day. Named in 14 books, the most of any god after Zeus and Athena.</p>
+      </li>
+
+      <li class="card" data-unit data-id="polyphemus" data-color="#d0714b">
+        <i class="c-art ph ph-eye" aria-hidden="true"></i>
+        <p class="c-kicker">The Cyclops</p>
+        <h3>Polyphemus</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="25">25</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="3911">3,911 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="69">1.069</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11499">23.312</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="68.0">68% · Book 9</dd>
+        </dl>
+        <p class="c-note">Counted here by name and as “the Cyclops”. Zeus brings him up in Book 1; Book 9, the cave, holds 17 of his 25 lines.</p>
+      </li>
+
+      <li class="card" data-unit data-id="scylla" data-color="#d0714b">
+        <i class="c-art ph ph-skull" aria-hidden="true"></i>
+        <p class="c-kicker">Sea monster</p>
+        <h3>Scylla</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="12">12</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="5312">5,312 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="5843">12.085</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11515">23.328</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="91.7">92% · Book 12</dd>
+        </dl>
+        <p class="c-note">Six heads, six men taken from the ship. 11 of her 12 lines are in Book 12; the last is Odysseus retelling it in bed in Book 23.</p>
+      </li>
+
+      <li class="card" data-unit data-id="charybdis" data-color="#d0714b">
+        <i class="c-art ph ph-tornado" aria-hidden="true"></i>
+        <p class="c-kicker">Whirlpool</p>
+        <h3>Charybdis</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="9">9</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="5315">5,315 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="5862">12.104</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11514">23.327</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="88.9">89% · Book 12</dd>
+        </dl>
+        <p class="c-note">Sucks the sea down three times a day and spouts it up three times. Named in only two books, like Scylla and the Sirens.</p>
+      </li>
+
+      <li class="card" data-unit data-id="sirens" data-color="#d0714b">
+        <i class="c-art ph ph-music-notes" aria-hidden="true"></i>
+        <p class="c-kicker">Singers</p>
+        <h3>Sirens</h3>
+        <dl class="c-stats">
+          <dt>Lines</dt><dd data-stat="lines" data-value="8">8</dd>
+          <dt>Absence</dt><dd data-stat="absence" data-value="5557">5,557 lines</dd>
+          <dt>Enters</dt><dd data-stat="enters" data-value="5797">12.039</dd>
+          <dt>Exits</dt><dd data-stat="exits" data-value="11513">23.326</dd>
+          <dt>Spotlight</dt><dd data-stat="spotlight" data-value="87.5">88% · Book 12</dd>
+        </dl>
+        <p class="c-note">Odysseus hears them tied to the mast while his crew row with wax in their ears. 8 lines, the fewest in the deck.</p>
+      </li>
+    </ol>
+
+    <section class="d-result" data-unit data-no-narrate aria-label="The result">
+      <p class="kicker">The result</p>
+      <h2>The hall is cleared</h2>
+      <p class="d-winner"></p>
+      <ol class="d-standings"></ol>
+      <p class="d-recap"></p>
+      <p data-when="win">No card in this deck is safe. Zeus and Odysseus are named in nearly every book, so they have the weakest Spotlight of all; Scylla, named in two books, has the strongest.</p>
+      <p data-when="lose">Beaten, which is no disgrace: even Odysseus loses on Enters. Helios, Zeus, Calypso and Poseidon are all named before he is.</p>
+      <p data-when="draw">Level, like Zeus and Athena on Exits: the poem’s second-to-last line names them both, “Pallas Athena, daughter of Zeus who bears the aegis”.</p>
+      <div class="after">
+        <h3>Who the poem names, book by book</h3>
+        <div class="chart" data-chart="books" style="height:640px" data-alt="A grid of the 32 cards against the 24 books, in the order the poem first names them. Odysseus, Zeus and Athena run through almost every book. Telemachus fills Books 1 to 4 and 15 to 24. Nausicaa, Alcinous and Arete sit in Books 6 to 8 and 13; Circe, Eurylochus, Scylla, Charybdis and the Sirens in Books 10 to 12; the suitors in 16 to 22."></div>
+        <p class="src">Each row is a card, from the earliest named down. The bigger the dot, the more lines in that book name them.</p>
+      </div>
+      <div class="after">
+        <h3>Sources and method</h3>
+        <ol class="sources">
+          <li>Homer, <i>Odyssey</i>, Greek text edited by A. T. Murray (Heinemann, 1919), from the <a href="https://www.perseus.tufts.edu/" target="_blank" rel="noopener">Perseus Digital Library</a> (<a href="https://github.com/PerseusDL/canonical-greekLit" target="_blank" rel="noopener">canonical-greekLit</a>, <span class="greek">tlg0012.tlg002.perseus-grc2</span>), read on 15 December 2026: 12,107 lines.</li>
+          <li>A line counts when it holds any form of the name: <span class="greek">Ὀδυσσεύς, Ὀδυσῆος, Ὀδυσσεῦ…</span>; for Zeus also <span class="greek">Διός, Διί, Ζηνός</span>. A line that names someone twice counts once. Patronymics and titles don’t count: “son of Laertes” is not Odysseus’s name, nor “son of Agamemnon” Agamemnon’s.</li>
+          <li>Athena counts as <span class="greek">Ἀθήνη, Ἀθηναίη</span> and <span class="greek">Παλλάς</span>, without the city of Athens (3.307, 7.080, 11.323). Polyphemus counts as his name and as “the Cyclops”, in the singular. Helios counts as <span class="greek">Ἠέλιος</span> and <span class="greek">Ὑπερίων</span>.</li>
+          <li>Enters and Exits are line numbers in the whole poem, shown as book.line. Absence is the biggest difference between two of those numbers in a row. Spotlight is the lines in their busiest book over all their lines.</li>
+          <li>Which way a number wins is the game’s choice, not a judgement of the characters.</li>
+        </ol>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<!-- The duel runtime (it bundles the story runtime: charts and count-ups play when a card or the result opens). -->
+<script src="https://vizmaya.fyi/formats/duel@1.js"></script>
+<script>
+if (window.Story && window.d3) {
+  var css = function (el, name) { return getComputedStyle(el).getPropertyValue(name).trim() }
+
+  // Lines naming each card in each of the 24 books, counted as the cards are
+  // (see Sources and method); rows in the order the poem first names them.
+  var ROWS = [{"id":"odysseus","name":"Odysseus","c":"#c9a24b","first":20,"per":[20,22,9,20,27,16,19,24,6,8,12,5,22,30,16,32,40,25,62,32,31,53,21,46]},{"id":"telemachus","name":"Telemachus","c":"#c9a24b","first":112,"per":[14,25,22,18,1,0,0,0,0,0,2,0,1,2,27,27,26,9,8,15,11,22,8,8]},{"id":"penelope","name":"Penelope","c":"#c9a24b","first":222,"per":[2,2,0,10,1,0,0,0,0,0,1,0,1,2,2,8,13,8,13,1,5,2,8,4]},{"id":"laertes","name":"Laertes","c":"#c9a24b","first":188,"per":[2,1,0,3,0,0,0,1,2,0,0,0,0,3,2,3,0,0,1,0,0,3,0,10]},{"id":"eumaeus","name":"Eumaeus","c":"#c9a24b","first":6705,"per":[0,0,0,0,0,0,0,0,0,0,0,0,0,7,5,8,13,0,0,2,4,3,0,0]},{"id":"eurycleia","name":"Eurycleia","c":"#c9a24b","first":428,"per":[1,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,5,3,2,6,4,0]},{"id":"nestor","name":"Nestor","c":"#7182d0","first":283,"per":[1,0,24,8,0,0,0,0,0,0,2,0,0,0,4,0,1,0,0,0,0,0,0,1]},{"id":"menelaus","name":"Menelaus","c":"#7182d0","first":284,"per":[1,0,8,26,0,0,0,1,0,0,1,0,1,1,16,0,4,0,0,0,0,0,0,1]},{"id":"helen","name":"Helen","c":"#7182d0","first":1386,"per":[0,0,0,8,0,0,0,0,0,0,1,0,0,1,7,0,1,0,0,0,0,1,1,0]},{"id":"alcinous","name":"Alcinous","c":"#7182d0","first":2726,"per":[0,0,0,0,0,7,21,26,1,0,5,0,11,0,0,0,0,0,0,0,0,0,0,0]},{"id":"arete","name":"Arete","c":"#7182d0","first":3099,"per":[0,0,0,0,0,0,8,3,0,0,1,0,2,0,0,0,0,0,0,0,0,0,0,0]},{"id":"nausicaa","name":"Nausicaa","c":"#7182d0","first":2731,"per":[0,0,0,0,0,8,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"id":"agamemnon","name":"Agamemnon","c":"#9a8fb8","first":1020,"per":[0,0,5,2,0,0,0,1,1,0,3,0,1,3,0,0,0,0,0,0,0,0,0,4]},{"id":"achilles","name":"Achilles","c":"#9a8fb8","first":983,"per":[0,0,3,1,0,0,0,1,0,0,6,0,0,0,0,0,0,0,0,0,0,0,0,5]},{"id":"tiresias","name":"Tiresias","c":"#9a8fb8","first":5035,"per":[0,0,0,0,0,0,0,0,0,4,8,2,0,0,0,0,0,0,0,0,0,0,2,0]},{"id":"eurylochus","name":"Eurylochus","c":"#6f9fb4","first":4749,"per":[0,0,0,0,0,0,0,0,0,7,1,6,0,0,0,0,0,0,0,0,0,0,0,0]},{"id":"antinous","name":"Antinous","c":"#b4475e","first":382,"per":[2,5,0,6,0,0,0,0,0,0,0,0,0,0,0,3,15,9,0,2,10,2,0,2]},{"id":"eurymachus","name":"Eurymachus","c":"#b4475e","first":398,"per":[2,2,0,1,0,0,0,0,0,0,0,0,0,0,2,2,1,9,0,2,6,3,0,0]},{"id":"amphinomus","name":"Amphinomus","c":"#b4475e","first":8090,"per":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,5,0,2,0,2,0,0]},{"id":"melanthius","name":"Melanthius","c":"#b4475e","first":8432,"per":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,2,4,8,0,0]},{"id":"zeus","name":"Zeus","c":"#4fa592","first":9,"per":[8,7,9,15,14,7,7,9,14,0,13,9,14,20,10,5,10,3,8,13,5,4,3,15]},{"id":"athena","name":"Athena","c":"#4fa592","first":43,"per":[13,11,20,7,6,11,10,5,1,0,2,0,14,2,4,10,3,6,5,5,2,6,5,12]},{"id":"poseidon","name":"Poseidon","c":"#4fa592","first":19,"per":[5,0,5,3,3,0,3,5,4,0,5,0,6,0,0,0,0,0,0,0,0,0,2,1]},{"id":"hermes","name":"Hermes","c":"#4fa592","first":37,"per":[3,0,0,0,6,0,0,3,0,2,1,1,0,1,1,1,0,0,1,0,0,0,0,2]},{"id":"calypso","name":"Calypso","c":"#4fa592","first":13,"per":[1,0,0,1,13,0,3,1,1,0,0,2,0,0,0,0,1,0,0,0,0,0,1,0]},{"id":"circe","name":"Circe","c":"#4fa592","first":3840,"per":[0,0,0,0,0,0,0,1,1,30,4,9,0,0,0,0,0,0,0,0,0,0,1,0]},{"id":"helios","name":"Helios","c":"#4fa592","first":7,"per":[2,0,1,0,0,0,0,1,0,1,1,14,0,0,0,0,0,0,3,0,0,1,1,1]},{"id":"apollo","name":"Apollo","c":"#4fa592","first":1156,"per":[0,0,1,1,0,1,2,6,2,0,0,0,0,0,4,0,3,1,1,1,3,1,0,1]},{"id":"polyphemus","name":"Polyphemus","c":"#d0714b","first":68,"per":[2,1,0,0,0,0,0,0,17,2,0,1,0,0,0,0,0,0,0,1,0,0,1,0]},{"id":"scylla","name":"Scylla","c":"#d0714b","first":5842,"per":[0,0,0,0,0,0,0,0,0,0,0,11,0,0,0,0,0,0,0,0,0,0,1,0]},{"id":"charybdis","name":"Charybdis","c":"#d0714b","first":5861,"per":[0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,1,0]},{"id":"sirens","name":"Sirens","c":"#d0714b","first":5796,"per":[0,0,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,1,0]}]
+
+  Story.charts.books = function (el) {
+    var size = Story.size(el), W = size[0], H = size[1]
+    var rows = ROWS.slice().sort(function (a, b) { return a.first - b.first })
+    var narrow = W < 520
+    var m = { t: 22, r: 6, b: 6, l: narrow ? 84 : 112 }
+    var x = d3.scaleBand().domain(d3.range(1, 25)).range([m.l, W - m.r])
+    var y = d3.scaleBand().domain(rows.map(function (d) { return d.id })).range([m.t, H - m.b])
+    var most = d3.max(rows, function (d) { return d3.max(d.per) })
+    var r = d3.scaleSqrt().domain([0, most]).range([0, Math.min(x.bandwidth(), y.bandwidth()) * 0.62])
+    var ink = css(el, '--c-ink'), muted = css(el, '--c-muted'), line = css(el, '--c-line'), font = css(el, '--font-chart')
+    var fs = narrow ? 10 : 11.5
+    var svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', el.dataset.alt || '')
+    svg.append('g').selectAll('text').data(d3.range(1, 25)).join('text')
+      .attr('x', function (b) { return x(b) + x.bandwidth() / 2 }).attr('y', m.t - 8).attr('text-anchor', 'middle')
+      .attr('fill', muted).attr('font-family', font).attr('font-size', fs)
+      .text(function (b) { return narrow && b % 2 === 0 ? '' : b })
+    var row = svg.append('g').selectAll('g').data(rows).join('g')
+      .attr('transform', function (d) { return 'translate(0,' + (y(d.id) + y.bandwidth() / 2) + ')' })
+    row.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('stroke', line)
+    row.append('text').attr('x', m.l - 8).attr('dy', '.35em').attr('text-anchor', 'end')
+      .attr('fill', ink).attr('font-family', font).attr('font-size', fs).text(function (d) { return d.name })
+    var dots = row.selectAll('circle').data(function (d) { return d.per.map(function (n, i) { return { n: n, b: i + 1, c: d.c } }).filter(function (o) { return o.n }) })
+      .join('circle')
+      .attr('cx', function (o) { return x(o.b) + x.bandwidth() / 2 })
+      .attr('r', function (o) { return Story.reduced ? r(o.n) : 0 })
+      .attr('fill', function (o) { return o.c }).attr('fill-opacity', 0.85)
+    return {
+      play: function () {
+        dots.transition().delay(function (o) { return Story.dur(o.b * 30) }).duration(Story.dur(320)).attr('r', function (o) { return r(o.n) })
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>

@@ -23,8 +23,10 @@ ninth, the diorama, is retired; see below.)
 `examples/` tells the same story (`vizmaya-data/odyssey-voyage`) as a book, a
 board, a deck, a cut-out collage, a quiz and a trail game, so the only difference between
 them is the format; the Solar System's planets and big moons as a card duel
-(a duel needs a set of like things with numbers, which a voyage isn't); and
-the 2024 Austrian Grand Prix as a recap. They are served at
+(a duel needs a set of like things with numbers, which a voyage isn't), and
+the Odyssey's cast as a second duel (`odyssey-duel.html`: the things are the
+characters, the numbers where the poem names them); and the 2024 Austrian
+Grand Prix as a recap. They are served at
 `<site>/formats/examples/<file>.html` (`FORMAT_EXAMPLES` in `src/formats.ts`)
 and the brief links to them.
 
@@ -733,6 +735,20 @@ the camera the reader has switched away from doesn't switch it back.
   geometric albedo, sidereal orbit period and sidereal rotation period with
   its sign dropped. The ten moons are the ones the sheets give a single
   radius and density for. Its `og:image` is a placeholder too.
+- **The Odyssey duel** (`odyssey-duel.html`) counts every number from the
+  Greek text of the *Odyssey* (A. T. Murray's edition, Perseus Digital
+  Library, `canonical-greekLit` `tlg0012.tlg002.perseus-grc2`, 12,107 lines,
+  read on 15 December 2026). A card's numbers come from the lines that hold
+  any case form of its name (accents ignored, capitalised words only, so
+  *Διός* is Zeus and *δῖος* is not): Lines is how many, Enters and Exits the
+  first and last (`book.line`, the line padded to three digits so 24.052
+  reads as earlier than 24.376), Absence the widest gap between two in a
+  row, Spotlight the share in their busiest book. Patronymics don't count
+  (*Λαερτιάδης* is Odysseus, not Laertes); Athena leaves out Athens the city
+  (3.307, 7.080, 11.323); Polyphemus counts "the Cyclops" in the singular;
+  Helios counts *Ὑπερίων*. With four players its weakest cards (Amphinomus,
+  Helen, Eumaeus) win about one round in ten: the poem names a few characters far more
+  than the rest, which no choice of stat fully evens out.
 - **Data:** `vizmaya-data/odyssey-voyage/voyage_stops.csv` had row 6
   (Laestrygonians) with `ships_after` and `men_after` swapped; it now reads
   `1,48` at the source.
