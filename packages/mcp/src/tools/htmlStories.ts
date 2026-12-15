@@ -51,9 +51,9 @@
  *
  * Any brief can be for a STORY FORMAT (`format`): a scrolling page (the
  * default), a book, a pinned board, a deck, a cut-out collage, a quiz, a
- * trail game (a dice race on a board), or (vizf1) a race recap. These run on a runtime the site hosts
+ * trail game (a dice race on a board), a card duel (a stat-card game), or (vizf1) a race recap. These run on a runtime the site hosts
  * (packages/html-stories/formats), so the brief says how to load it and write
- * pages, board items, slides, scenes, questions, squares or chapters for it.
+ * pages, board items, slides, scenes, questions, squares, cards or chapters for it.
  *
  * Photos, video and AI illustrations go to the site's assets endpoint
  * (packages/html-stories/src/assetsApi.ts) under the story's slug, with the
@@ -137,7 +137,12 @@ export function registerHtmlStoryBriefTool(server: McpServer, config: VismayMcpC
         'marked and explained, and a score at the end says how well they know the topic; suits a subject readers ' +
         'think they know), "trail" (a board game: a dice race along numbered squares for two to four players on one ' +
         'device or against the computer, where each square is a moment of the story that moves a player forward or ' +
-        'back or asks a question; suits a journey, career or campaign with a start, an end and setbacks between) ' +
+        'back or asks a question; suits a journey, career or campaign with a start, an end and setbacks between), ' +
+        '"duel" (a stat-card game for two to four players on one device or against the computer: each card is one ' +
+        'row of data, the caller picks the stat they think their card wins on and the best number takes every card ' +
+        'played; suits a set of comparable things with real numbers, such as the players of a match, the drivers of ' +
+        'a season or the teams of a league, and on footshorts, vizf1 and viznba it deals from the match, race or ' +
+        'game context) ' +
         'or, for vizf1 with a race in sessionKeys, "recap" (chapters the reader ' +
         'scrolls while the 3D race replay beside them jumps to each moment; suits a race told through its moments). ' +
         'Pass tone="humorous" for a wry, a little sarcastic voice (the facts stay exact).',
@@ -239,9 +244,9 @@ export function registerHtmlStoryBriefTool(server: McpServer, config: VismayMcpC
           .optional()
           .describe('A randomizer spin id (vizmaya-fyi, footshorts or viznba, matching the spin); the brief carries its assignment and research.'),
         format: z
-          .enum(AUTHORABLE_HTML_STORY_FORMATS as unknown as ['scroll', 'book', 'board', 'deck', 'collage', 'quiz', 'trail', 'recap'])
+          .enum(AUTHORABLE_HTML_STORY_FORMATS as unknown as ['scroll', 'book', 'board', 'deck', 'collage', 'quiz', 'trail', 'duel', 'recap'])
           .default('scroll')
-          .describe('The story format: scroll (one long page, the default), book, board, deck, collage (a cut-out collage on a kraft board), quiz (a playable quiz with a score at the end), trail (a playable dice-race board game), or recap (vizf1 only).'),
+          .describe('The story format: scroll (one long page, the default), book, board, deck, collage (a cut-out collage on a kraft board), quiz (a playable quiz with a score at the end), trail (a playable dice-race board game), duel (a playable stat-card game), or recap (vizf1 only).'),
         tone: z
           .enum(HTML_STORY_TONES as unknown as ['straight', 'humorous'])
           .default('straight')

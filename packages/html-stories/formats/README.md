@@ -1,13 +1,13 @@
-# Story formats: book, board, deck, collage, quiz, trail, recap
+# Story formats: book, board, deck, collage, quiz, trail, duel, recap
 
 Agent-authored HTML stories (`packages/html-stories`) are scrolling pages by
-default. This folder holds the runtimes for seven formats, which each site
-hosts so an agent only writes the content, its design and its charts. Five
+default. This folder holds the runtimes for eight formats, which each site
+hosts so an agent only writes the content, its design and its charts. Six
 are not vertical scrollytelling (the quiz is played a question at a time,
-the trail is a dice game on a board);
+the trail is a dice game on a board, the duel a card game on a table);
 the collage and the recap scroll: across a board of torn paper choreographed
-in stop-motion, and beside a 3D race replay that their runtimes drive. (An
-eighth, the diorama, is retired; see below.)
+in stop-motion, and beside a 3D race replay that their runtimes drive. (A
+ninth, the diorama, is retired; see below.)
 
 | Format | What the reader does | Runtime |
 |---|---|---|
@@ -17,11 +17,14 @@ eighth, the diorama, is retired; see below.)
 | **Collage** | Scrolls a kraft board of torn-paper pieces that land, stretch and stamp down in held poses as they come into view; a thread rail marks the scenes. | `collage@1.css` + `collage@1.js` |
 | **Quiz** | Plays one question at a time: each answer is marked and explained, and a result screen gives the score, the verdict it earned and a by-topic breakdown. | `quiz@1.css` + `quiz@1.js` |
 | **Trail** | Plays a dice race along a board of numbered squares, with friends on one device or against the computer: a square moves a player forward or back, costs a turn, gives another roll or asks a question, and says why. | `trail@1.css` + `trail@1.js` |
+| **Duel** | Plays a stat-card game, with friends on one device or against the computer: each card is one row of data, whoever has the call picks the stat they think their card wins on, and the best number takes every card played. | `duel@1.css` + `duel@1.js` |
 | **Recap** (vizf1) | Scrolls chapters while the 3D race replay beside them jumps to each moment, camera and car. | `recap@1.css` + `recap@1.js` |
 
 `examples/` tells the same story (`vizmaya-data/odyssey-voyage`) as a book, a
 board, a deck, a cut-out collage, a quiz and a trail game, so the only difference between
-them is the format, and the 2024 Austrian Grand Prix as a recap. They are served at
+them is the format; the Solar System's planets and big moons as a card duel
+(a duel needs a set of like things with numbers, which a voyage isn't); and
+the 2024 Austrian Grand Prix as a recap. They are served at
 `<site>/formats/examples/<file>.html` (`FORMAT_EXAMPLES` in `src/formats.ts`)
 and the brief links to them.
 
@@ -545,6 +548,124 @@ question; a question is asked once a game, so a four-player game sees at
 most as many questions as the board has; pieces sit on top of a tile's
 picture.
 
+## Duel (`duel.css`, `duel.js`)
+
+The second game format: a stat-card game for two to four players on one
+device (pass and play) or one reader against the computer. Where the trail's
+author judges how far a setback sends a player, a duel invents nothing: each
+card is one row of data, and the numbers on the cards decide every round.
+
+**Authoring:** `<main class="stage">` holds `<div class="duel">` with a
+`.d-intro[data-unit]` (a `<button data-start>`, an optional
+`<div class="d-setup">` where the player picker goes and an optional
+`<ol class="players">`, as in the trail), a `<ul class="d-stats">` (anywhere
+in `.duel`, usually on the intro) of `<li data-stat="key"><b>Label</b> what
+it measures</li>` with `data-low` where the lower number wins, an
+`<ol class="cards">` of `<li class="card" data-unit>`, and a
+`.d-result[data-unit]`. A card has a heading (its name), an optional
+`.c-kicker` and `.c-art`, a `<dl class="c-stats">` of `<dt>Label</dt><dd
+data-stat="key" data-value="5150">5,150 km</dd>` (`data-value` is compared,
+the text is shown; without it the first number in the text is read), a line
+or two of its own (`.c-note`), and optionally `data-id`, `data-name` and
+`data-color` (its `--c`). On `.duel`: `data-rounds`, `data-players` (2 to 4),
+`data-bot` (0.75), `data-title`. Without a `.d-stats` list the stats are the
+first card's, all "higher wins".
+
+**Rules.** The deck is shuffled and dealt, the same number to everyone (cards
+that don't divide stay in the box). The first player has the first call. The
+caller names a stat; every player with cards plays their top one; the best
+number takes all of them (and the pot), puts them under their pile, own card
+first, and calls next. A level round sends the cards played to the pot, and
+the same caller calls again (the next player with cards, if the caller has
+none left). A card with no number for the stat loses to any card that has
+one. The game ends when one player holds every card in play, or after the
+last round: `data-rounds`, else twice the hand size made odd (so two players
+can't finish level) and kept between 9 and 41. Most cards wins; level on
+cards, most rounds won; level on both, a draw.
+
+**The engine** is the first thing in `duel.js`: pure functions with no DOM,
+clock or `Math.random`. `config(raw)` normalises the deck and works out
+`edge[c][s]`, the share of the rest of the deck card `c` beats on stat `s`;
+`create(cfg, players, seed)` shuffles (mulberry32, kept in the state) and
+deals; `apply(cfg, state, move)` returns the next state and the events to
+show (`call`, `show`, `take` or `tie`, `out`, then `win`, `draw` or `turn`);
+`playOut(cfg, players, seed)` plays a whole game and tallies how often each
+stat was called and each card played and won. A move is `{ type: 'pick',
+stat }` or `{ type: 'pick', auto: true }` for a bot, which calls the stat its
+card has the best `edge` on `skill` of the time and any stat otherwise.
+Loaded without a `window` (in Node), the file exports the engine and stops.
+
+- **`src/duelSim.ts` mirrors `config` and `playOut`** for the lint.
+  `src/duel.test.ts` plays the same decks from the same seeds through both
+  and fails on the first difference: change a rule in both places.
+- **Online play is not built; the seam for it is**, as in the trail: every
+  change goes through one `dispatch(move)`, which fires `duel:move`.
+
+**The runtime** (`html.duel-on`) shows one screen at a time, set as
+`data-vz-screen` on `<html>`: `intro`, `play`, `result`.
+
+- *Intro:* the picker (`.d-setup`), and a "Higher wins" / "Lower wins" chip
+  (`.d-dir`) on each line of `.d-stats`.
+- *Play:* the round and the pot (`.vz-duel-hud`), the table (`.d-table`, a
+  `.d-seat` a player: who they are, how many cards they hold, a "calls" tag
+  on the caller, and their top card), and under it what just happened
+  (`.d-status`, a live region) and Next round. A card on the table is a
+  `.d-face` built from the written card: its `.c-art`, kicker and name (a
+  button that opens the written card over the table) and a `<button
+  class="d-row">` a stat. A card nobody has seen is a `.d-back`. Against the
+  computer the reader's own card is always face up; between friends only the
+  caller's. The caller's face is `.is-pick` and its rows are live; a call
+  marks the row `.is-called`, turns every card over, and marks each face
+  `.is-win`, `.is-lose` or `.is-tie`, with where the card ranks in the deck
+  on that stat (`.d-row-rank`). The game then waits for Next round, bots'
+  rounds included, so the table can read the cards.
+- *A card:* tapping a face-up card opens its `<li>` over the table (a sheet
+  from the bottom on phones) and `Story.enter()` plays its charts and
+  count-ups. Its ranks (`.d-rank`, added to every `<dd>`) stay hidden during
+  a game, so reading your own card is not a hint.
+- *Result:* fills `.d-winner`, `.d-standings` and `.d-recap` (the stat called
+  most, the card that won most rounds), shows `[data-when="win"]`, `"lose"`
+  or `"draw"` (without a draw line a draw shows win or lose by whether the
+  reader shared it), and adds `.d-actions` (Play again, Share the result).
+- Keys: 1–6 call a stat, Space or Enter goes on, Esc closes a card.
+- The page shows `leadShown` and `roundShown`, not the engine's, because the
+  state is a round ahead of the table while a round is being read.
+
+**The deck as one page** (no JS, or "Read the deck"): the intro, the cards in
+a grid (`auto-fill`, 250px columns) with each number's rank in the deck, and
+the result. Without JS there are no ranks and the direction of a stat comes
+from its attribute (`::after` on `[data-stat]`).
+
+**Events:** `duel:move` on `.duel` for every move, and `duel:complete`
+(`winner`, `tied`, `rounds`, `mode`, `cards`, `players`, `stat`, `card`),
+also posted to a parent window as `{ type: 'vizmaya:duel-complete', … }`.
+`Story.duel` exposes `engine`, `config`, `stats`, `cards`, `state()`,
+`pick(stat)`, `next()`, `start({ players, mode })` and `summary()`.
+`#seed=<n>` fixes the shuffle (each further game on the page takes the next
+seed). Nothing is stored.
+
+**Lint** (`lintDuel` in `src/meta.ts`): a deck of 12 to 60 cards and 3 to 6
+stats, a `.d-stats` legend, a heading and a line on each card, no shared
+names, a number for every stat on every card and no stat a card has that the
+legend lacks, a start button and a result. Then the numbers: a stat more
+than 20% of pairs of cards are level on, and two stats that rank the deck
+alike (Spearman 0.9 or more). Then it plays the deck 300 times (two players,
+every call the best one for the card, whatever `data-bot` says) and warns
+when a card wins 90% or more of the rounds it is played in or 3% or fewer,
+when one stat is called in over half the rounds or under 3% of them, or when
+more than 15% of rounds are level. Those are faults of the deck, fixed by
+changing a stat, never a number.
+
+**Tokens:** `--duel-win`, `--duel-lose`, `--duel-tie`, `--duel-card`,
+`--duel-back`, `--duel-width` (the reading column), `--duel-table` (the
+table's and the deck's widest), `--duel-p1` … `--duel-p4`; `--c` is a card's
+`data-color`.
+
+**Known limits:** one device only (see the seam above); whoever calls wins
+about three rounds in four, so a game runs in streaks; a card's picture is
+cropped to a band on the table; up to six stats fit a card on a phone, and
+with three or four players a phone shows the cards two to a row.
+
 ## Recap (`recap.css`, `recap.js`) — vizf1 only
 
 **Authoring:** `<main class="stage">` holds `<div class="replay"
@@ -588,12 +709,13 @@ the camera the reader has switched away from doesn't switch it back.
 1. Edit the files here, then `pnpm --filter @vismay/html-stories gen:formats`.
 2. `npx tsx src/formats.test.ts` (bundle in sync, scripts parse, the route,
    the examples lint clean), plus `brief`, `meta` and `branding` tests.
-3. For the trail, also `npx tsx src/trail.test.ts` (the lint's copy of the rules
-   plays the same games as the runtime's).
+3. For the trail and the duel, also `npx tsx src/trail.test.ts` and
+   `npx tsx src/duel.test.ts` (the lint's copy of the rules plays the same
+   games as the runtime's).
 4. Open an example in a browser at 1440 × 900 and 375 × 740 (wrapped in the
    site chrome via `brandHtmlStory`, with `https://vizmaya.fyi/formats/*`
    served from the bundle): turn every page, step the whole tour, deal the
-   cards, scroll the collage slowly end to end, play a trail game to the
+   cards, scroll the collage slowly end to end, play a trail game and a duel to the
    finish (against the computer, and with four players), switch to the
    one-page view and back, and try reduced motion.
 5. Keep `@1` backwards compatible (see Versioning).
@@ -604,6 +726,13 @@ the camera the reader has switched away from doesn't switch it back.
   Grand Prix as the FastF1 ingest stores it (lap times, positions, stints,
   pit lane times from OpenF1, the lap-65 telemetry), inlined, so it reads
   without the database; its replay needs the race's positions ingested.
+- **The duel example** (`solar-system-duel.html`) takes every number from
+  NASA's NSSDC planetary fact sheets (the planet, Moon and Pluto sheets and
+  the four satellite sheets), read on 15 December 2026: equatorial diameter
+  (twice the listed radius for the moons other than ours), mean density,
+  geometric albedo, sidereal orbit period and sidereal rotation period with
+  its sign dropped. The ten moons are the ones the sheets give a single
+  radius and density for. Its `og:image` is a placeholder too.
 - **Data:** `vizmaya-data/odyssey-voyage/voyage_stops.csv` had row 6
   (Laestrygonians) with `ships_after` and `men_after` swapped; it now reads
   `1,48` at the source.

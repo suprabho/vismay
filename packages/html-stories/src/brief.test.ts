@@ -237,8 +237,9 @@ const runtimes = {
   collage: 'https://vizmaya.fyi/formats/collage@1',
   quiz: 'https://vizmaya.fyi/formats/quiz@1',
   trail: 'https://vizmaya.fyi/formats/trail@1',
+  duel: 'https://vizmaya.fyi/formats/duel@1',
 }
-for (const format of ['book', 'board', 'deck', 'collage', 'quiz', 'trail'] as const) {
+for (const format of ['book', 'board', 'deck', 'collage', 'quiz', 'trail', 'duel'] as const) {
   // From a preview deployment, with a Mapbox token: neither leaks into a paged brief.
   const b = htmlStoryBrief({ siteUrl: 'https://vizmaya-git-x.vercel.app', format, mapboxToken: pk })
   const at = (h: string) => b.indexOf(h)
@@ -251,7 +252,7 @@ for (const format of ['book', 'board', 'deck', 'collage', 'quiz', 'trail'] as co
   assert.ok(b.includes(`${runtimes[format]}.css`) && b.includes(`${runtimes[format]}.js`))
   assert.ok(!b.includes('vercel.app/formats'))
   assert.ok(b.includes('POST https://vizmaya-git-x.vercel.app/api/html-stories?slug=<slug>'))
-  assert.ok(b.includes(`https://vizmaya.fyi/formats/examples/odyssey-${format}.html`))
+  assert.ok(b.includes(`https://vizmaya.fyi/formats/examples/${format === 'duel' ? 'solar-system' : 'odyssey'}-${format}.html`))
   assert.ok(b.includes('### Charts and numbers: animate on enter') && b.includes('Story.charts.'))
   assert.ok(b.includes('data-unit'))
   assert.ok(b.includes('## Before you post') && b.indexOf('## Before you post') < at('## Posting'))
@@ -321,6 +322,28 @@ assert.ok(htmlStoryBrief({ siteUrl: 'https://vizmaya.fyi', format: 'board' }).in
   assert.ok(!/\\`/.test(t), 'no double-escaped backticks')
   const fs = htmlStoryBrief({ siteUrl: 'https://footshorts.com', app: 'footshorts', format: 'trail' })
   assert.ok(fs.includes('https://footshorts.com/formats/trail@1.js') && !fs.includes('vizmaya.fyi'))
+}
+
+// The card duel: a deck of rows, stats with a direction, the rules, the simulated games; on every
+// site, and on the sports sites it says what their match, race and game context deals.
+{
+  const d = htmlStoryBrief({ siteUrl: 'https://vizmaya.fyi', format: 'duel' })
+  assert.ok(d.includes('## Story format: a card duel') && d.includes('This story is a card duel'))
+  assert.ok(d.includes('class="d-intro"') && d.includes('data-start') && d.includes('class="d-result"') && d.includes('class="d-setup"'))
+  assert.ok(d.includes('<ul class="d-stats">') && d.includes('<li data-stat="lap" data-low>') && d.includes('<ol class="cards">'))
+  assert.ok(d.includes('<dd data-stat="width" data-value="5150">5,150 km</dd>') && d.includes('class="c-note"') && d.includes('class="c-kicker"'))
+  assert.ok(d.includes('<ol class="players">') && d.includes('data-when="draw"') && d.includes('data-rounds'))
+  assert.ok(d.includes('Every number is real') && d.includes('The lint plays the deck 300 times') && d.includes('No twins') && d.includes('No flat stats'))
+  assert.ok(d.includes('duel:complete') && d.includes('--duel-win') && d.includes('data-bot="0.75"'))
+  assert.ok(d.includes('a deck you haven\'t played') && d.includes('change a stat, never a number'))
+  assert.ok(d.includes('https://vizmaya.fyi/formats/examples/solar-system-duel.html') && d.includes("the Solar System's planets and big moons as a card duel"))
+  assert.ok(!d.includes('What to deal here'), 'vizmaya has no match context to deal from')
+  assert.ok(!/\\`/.test(d), 'no double-escaped backticks')
+  const fs = htmlStoryBrief({ siteUrl: 'https://footshorts.com', app: 'footshorts', format: 'duel' })
+  assert.ok(fs.includes('https://footshorts.com/formats/duel@1.js') && !fs.includes('vizmaya.fyi'))
+  assert.ok(fs.includes('What to deal here') && fs.includes('a row of the league table'))
+  assert.ok(htmlStoryBrief({ siteUrl: 'https://vizf1.com', app: 'vizf1', format: 'duel' }).includes('a\n  card a driver'))
+  assert.ok(htmlStoryBrief({ siteUrl: 'https://viznba.com', app: 'viznba', format: 'duel' }).includes("the box score's player lines"))
 }
 
 // Travel's board: a day on a corkboard, strung to the day's map (a chart, with a
