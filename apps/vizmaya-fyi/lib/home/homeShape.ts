@@ -93,12 +93,34 @@ export function isGameFormat(format: string | undefined): format is GameFormat {
   return (GAME_FORMATS as readonly string[]).includes(format ?? '')
 }
 
+/** What the home page's games section and /games say about each kind of game. */
+export const GAME_KINDS: Record<GameFormat, { plural: string; players: string; line: string; accent: 'signal' | 'second' | 'third' }> = {
+  quiz: {
+    plural: 'Quizzes',
+    players: 'One player',
+    line: 'One question at a time. Every answer is marked and explained, and the score at the end says how well you know the topic.',
+    accent: 'signal',
+  },
+  trail: {
+    plural: 'Trail games',
+    players: '1 to 4 players',
+    line: 'A dice race along a board of numbered squares. Each square is a moment of the story that carries you forward, sets you back or asks a question.',
+    accent: 'second',
+  },
+  duel: {
+    plural: 'Card duels',
+    players: '1 to 4 players',
+    line: 'A stat-card game. Each card is one row of real data: call the stat you think your card wins on, and the best number takes the table.',
+    accent: 'third',
+  },
+}
+
 /** How many games the section shows: one large, four beside it. */
 export const GAMES_LIMIT = 5
 
-/** The archive filtered to one format (it filters by the format's label). */
-export function formatArchiveHref(label: string): string {
-  return `/stories?format=${encodeURIComponent(label)}`
+/** A kind of game on the /games page. */
+export function gameKindHref(format: GameFormat): string {
+  return `/games#${format}`
 }
 
 // ── stories ───────────────────────────────────────────────────────────────

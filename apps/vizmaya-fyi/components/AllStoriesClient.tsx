@@ -184,6 +184,7 @@ function DeskLabel({ story, labels, size = 14 }: { story: ArchiveStory; labels: 
 /** The home page's bar, on this page's ground. */
 const BAR_LINKS: SiteBarLink[] = [
   { href: '/stories', label: 'Stories', current: true },
+  { href: '/games', label: 'Games' },
   { href: '/ai-daily/doom-v-boom', label: 'Doom v Boom' },
   { href: '/#sections', label: 'Subjects' },
   { href: '/#epics', label: 'Epics' },

@@ -290,6 +290,9 @@ export default function HomeWall({ data, fontVars = '' }: { data: HomeData; font
           <Link href="/stories" className="transition-colors hover:text-(--text)">
             All stories
           </Link>
+          <Link href="/games" className="transition-colors hover:text-(--text)">
+            Games
+          </Link>
           <Link href="/about" className="transition-colors hover:text-(--text)">
             About
           </Link>

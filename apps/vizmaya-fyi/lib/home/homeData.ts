@@ -3,11 +3,11 @@ import { getEpic, listEpicsForHome } from '@vismay/content-source/epics'
 import { listEditions } from '@vismay/dc-editions/dcEditions'
 import { formatEditionDate, formatSigned, moodTone, moodWord } from '@vismay/dc-editions/dcEditionTypes'
 import { getFontImportUrl } from '@vismay/content-source/getFontImports'
-import { HTML_STORY_FORMAT_META } from '@vismay/html-stories/formats'
 import { getHtmlStoryCards } from '@/lib/htmlStoryListing'
 import { boomScore, editionHref } from '@/app/ai-daily/doom-v-boom/components/editionUtils'
 import { EDITION_CSS_VARS, resolveAiDataCentersTheme, type AiDataCentersTheme } from '@/app/ai-data-centers/theme'
-import { FRONT_PAGE_LIMIT, GAME_FORMATS, GAMES_LIMIT, isGameFormat, type HomeData, type HomeGames, type HomeDailyEdition, type HomeEpic, type HomeSection, type HomeStory } from './homeShape'
+import { FRONT_PAGE_LIMIT, GAMES_LIMIT, type HomeData, type HomeGames, type HomeDailyEdition, type HomeEpic, type HomeSection, type HomeStory } from './homeShape'
+import { groupGames } from './games'
 import { HOME_SECTIONS, SECTION_LIMIT, SECTION_MIN } from './sections'
 import { VIZ_STORY_CATEGORIES } from './vizStoryCategories'
 
@@ -56,14 +56,10 @@ export async function loadHomeData(): Promise<HomeData> {
 
   // The games: every quiz, trail game and card duel, newest first (the
   // listing's order), whether or not the wall already shows it.
-  const allGames = htmlStories.filter((s) => isGameFormat(s.formatId))
+  const { all: allGames, kinds } = groupGames(htmlStories)
   const games: HomeGames = {
     stories: allGames.slice(0, GAMES_LIMIT),
-    counts: GAME_FORMATS.map((format) => ({
-      format,
-      label: HTML_STORY_FORMAT_META[format].label,
-      count: allGames.filter((s) => s.formatId === format).length,
-    })).filter((c) => c.count > 0),
+    counts: kinds.map((k) => ({ format: k.format, label: k.label, count: k.stories.length })),
     total: allGames.length,
   }
 

@@ -2,8 +2,9 @@
 
 import type { CSSProperties } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Cards, DiceFive, GameController, Question, type Icon } from '@phosphor-icons/react'
-import { formatArchiveHref, type GameFormat, type HomeGames } from '@/lib/home/homeShape'
+import { ArrowRight, GameController } from '@phosphor-icons/react'
+import { gameKindHref, type HomeGames } from '@/lib/home/homeShape'
+import { GAME_ICONS } from './gameIcons'
 import { REVEAL } from './bits'
 import StoryTile from './StoryTile'
 
@@ -11,14 +12,9 @@ import StoryTile from './StoryTile'
  * The games, second on the home page, between the wall and the subjects: the
  * newest stories that are played rather than read (a quiz, a trail game, a
  * card duel), the newest large and live, four beside it. A chip per kind
- * opens the archive filtered to it. Shown only once a game is published.
+ * opens its part of /games, and the last chip opens the whole page. Shown
+ * only once a game is published.
  */
-
-const FORMAT_ICONS: Record<GameFormat, Icon> = {
-  quiz: Question,
-  trail: DiceFive,
-  duel: Cards,
-}
 
 /** Where each game sits: the lead two columns by two rows, the rest one cell each. */
 const SPANS = ['sm:col-span-2 sm:row-span-2', '', '', '', '']
@@ -44,11 +40,11 @@ export default function GamesSection({ games }: { games: HomeGames }) {
         </div>
         <nav aria-label="Kinds of game" className="flex flex-wrap gap-2">
           {games.counts.map((c) => {
-            const FormatIcon = FORMAT_ICONS[c.format] ?? GameController
+            const FormatIcon = GAME_ICONS[c.format] ?? GameController
             return (
               <Link
                 key={c.format}
-                href={formatArchiveHref(c.label)}
+                href={gameKindHref(c.format)}
                 className="group/chip inline-flex items-center gap-2 rounded-full border border-(--line2) py-1.5 pl-2.5 pr-3.5 text-[13px] text-(--muted) transition-colors hover:border-(--ba) hover:text-(--text)"
               >
                 <FormatIcon aria-hidden weight="duotone" className="size-4 flex-none text-(--ba)" />
@@ -63,6 +59,13 @@ export default function GamesSection({ games }: { games: HomeGames }) {
               </Link>
             )
           })}
+          <Link
+            href="/games"
+            className="group/all inline-flex items-center gap-2 rounded-full border border-(--line2) px-4 py-1.5 text-[13px] font-medium transition-colors hover:border-(--ba) hover:text-(--ba)"
+          >
+            All {games.total} games
+            <ArrowRight size={13} weight="bold" aria-hidden className="transition-transform group-hover/all:translate-x-0.5" />
+          </Link>
         </nav>
       </div>
 
