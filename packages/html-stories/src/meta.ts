@@ -8,6 +8,7 @@
  */
 
 import type { HtmlStoryApp } from './apps'
+import { duelConfig, parseDuel, simulateDuel, statAgreement, statTies, type ParsedDuelCard } from './duelSim'
 import { parseTrail, simulateTrail, trailConfig, type ParsedTrailSquare } from './trailSim'
 import {
   AUTHORABLE_HTML_STORY_FORMATS,
@@ -241,6 +242,120 @@ function lintFormat(html: string, tags: Record<string, string>[], warnings: stri
   if (format === 'collage') lintCollage(html, warnings)
   if (format === 'quiz') lintQuiz(html, warnings)
   if (format === 'trail') lintTrail(html, warnings)
+  if (format === 'duel') lintDuel(html, warnings)
+}
+
+/**
+ * A card duel needs a deck that can be played: cards with a name and a
+ * number for every stat, stats that tell the cards apart, a start and a
+ * result. Then the deck is played a few hundred times (./duelSim) to see
+ * that no single card or stat wins everything.
+ */
+function lintDuel(html: string, warnings: string[]): void {
+  const markup = html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<!--[\s\S]*?-->/g, '')
+  const parsed = parseDuel(html)
+  if (!parsed) {
+    warnings.push('No <li class="card" data-unit> elements inside <div class="duel">: the game has no deck.')
+    return
+  }
+  const { stats, cards } = parsed
+  const cfg = duelConfig(parsed.raw)
+  const names = (list: ParsedDuelCard[]) => {
+    const shown = list.slice(0, 6).map((c) => c.name)
+    return shown.join(', ') + (list.length > shown.length ? ` and ${list.length - shown.length} more` : '')
+  }
+  const pct = (n: number) => `${Math.round(n * 100)}%`
+  if (!/\sclass="(?:[^"]*\s)?d-result(?:\s[^"]*)?"/i.test(markup)) {
+    warnings.push('No <section class="d-result" data-unit>: write the result screen (the runtime fills .d-winner and .d-standings; you write what the numbers showed, and the sources).')
+  }
+  if (!/\sdata-start\b/i.test(markup)) {
+    warnings.push('No <button data-start> on the start screen (.d-intro): the reader has nothing to press to begin.')
+  }
+  if (!stats.length) {
+    warnings.push('The cards have no numbers: give each card a <dl class="c-stats"> of <dt>Label</dt><dd data-stat="key" data-value="12.5">12.5 km</dd>, the same stats on every card.')
+    return
+  }
+  if (!parsed.legend) {
+    warnings.push(
+      'No <ul class="d-stats"> naming the stats: list each as <li data-stat="key"><b>Label</b> what it measures</li> (data-low where the lower number wins), so players know what they are calling. Without it every stat is read from the first card and the higher number wins.',
+    )
+  }
+  if (stats.length < 3) {
+    warnings.push(`The cards have ${stats.length === 1 ? 'one stat' : `${stats.length} stats`}: there is nothing to choose between. Give every card 4 to 6.`)
+  } else if (stats.length > 6) {
+    warnings.push(`The cards have ${stats.length} stats: the rows don't fit a card on a phone. Keep the 4 to 6 that tell the cards apart.`)
+  }
+  if (cards.length < 12) {
+    warnings.push(`The deck has ${cards.length} cards: four players would get ${Math.floor(cards.length / 4)} each. Aim for 20 to 32 (a number 2, 3 and 4 divide deals everyone in).`)
+  } else if (cards.length > 60) {
+    warnings.push(`The deck has ${cards.length} cards: most are never seen in a game. Aim for 20 to 32.`)
+  }
+  const unnamed = cards.filter((c) => !c.named)
+  if (unnamed.length) warnings.push(`${unnamed.length === 1 ? 'A card has' : `${unnamed.length} cards have`} no heading (${names(unnamed)}): a card's name is its <h3>.`)
+  const seen = new Map<string, number>()
+  for (const c of cards) if (c.named) seen.set(c.name.toLowerCase(), (seen.get(c.name.toLowerCase()) ?? 0) + 1)
+  const twice = cards.filter((c) => c.named && seen.get(c.name.toLowerCase())! > 1)
+  if (twice.length) warnings.push(`Two cards share a name (${[...new Set(twice.map((c) => c.name))].join(', ')}): one row of data, one card.`)
+  for (const [i, s] of stats.entries()) {
+    const missing = cards.filter((c) => !(s.key in c.values))
+    const blank = cards.filter((c) => s.key in c.values && c.values[s.key] === null)
+    if (missing.length) {
+      warnings.push(`${names(missing)} ${missing.length === 1 ? 'has' : 'have'} no ${s.label} (<dd data-stat="${s.key}">): a card without a stat loses every round it is called in. Give every card every stat, or leave that card out.`)
+    }
+    if (blank.length) {
+      warnings.push(`${s.label} on ${names(blank)} isn't a number: put the figure in data-value (<dd data-stat="${s.key}" data-value="12.5">12.5 km</dd>).`)
+    }
+    const level = statTies(cfg, i)
+    if (level > 0.2 && !missing.length && !blank.length) {
+      warnings.push(`${s.label} is the same on many cards (${pct(level)} of pairs are level): rounds called on it end in the pot. Pick a stat that tells the cards apart.`)
+    }
+  }
+  const undeclared = new Set<string>()
+  for (const c of cards) for (const key of Object.keys(c.values)) if (!stats.some((s) => s.key === key)) undeclared.add(key)
+  if (undeclared.size) {
+    warnings.push(`data-stat="${[...undeclared].join('", "')}" is on a card but not in ${parsed.legend ? 'the .d-stats list' : 'the first card'}: it is never played. Use the same keys on every card.`)
+  }
+  for (let a = 0; a < stats.length; a++) {
+    for (let b = a + 1; b < stats.length; b++) {
+      if (statAgreement(cfg, a, b) >= 0.9) {
+        warnings.push(`${stats[a]!.label} and ${stats[b]!.label} rank the deck almost the same way: a card strong on one is strong on the other, so the choice between them is no choice. Swap one for a stat the strong cards are weak on.`)
+      }
+    }
+  }
+  const silent = cards.filter((c) => !/<p\b(?![^>]*\sclass="(?:[^"]*\s)?c-kicker(?:\s[^"]*)?")[^>]*>\s*\S/i.test(c.html))
+  if (silent.length > cards.length / 4) {
+    warnings.push(`${silent.length} of the ${cards.length} cards are numbers and nothing else (${names(silent)}): give each a line (<p class="c-note">) on what its numbers say. The cards are where the story is told.`)
+  }
+  if (cards.length < 4 || stats.length < 2) return
+
+  // Play it, every call the best one for the card in hand (whatever the
+  // page's data-bot): does one card or one stat win everything?
+  const run = simulateDuel({ ...cfg, skill: 1 })
+  const sure = cards.filter((_, i) => run.plays[i]! >= 30 && run.cardWins[i]! >= 0.9)
+  if (sure.length) {
+    warnings.push(
+      `${names(sure)} ${sure.length === 1 ? 'wins' : 'win'} almost every round ${sure.length === 1 ? 'it is' : 'they are'} played in (${pct(Math.min(...sure.map((c) => run.cardWins[cards.indexOf(c)]!)))} or more of ${run.games} simulated games): whoever is dealt ${sure.length === 1 ? 'it' : 'one'} can't lose it. Add a stat ${sure.length === 1 ? 'it is' : 'they are'} weak on (age, cost, errors, a "lower wins" stat), or swap one of the stats ${sure.length === 1 ? 'it leads' : 'they lead'}.`,
+    )
+  }
+  const duds = cards.filter((_, i) => run.plays[i]! >= 30 && run.cardWins[i]! <= 0.03)
+  if (duds.length) {
+    warnings.push(
+      `${names(duds)} almost never ${duds.length === 1 ? 'wins' : 'win'} a round in ${run.games} simulated games: ${duds.length === 1 ? 'it is' : 'they are'} only ever lost. Add a stat ${duds.length === 1 ? 'it leads' : 'they lead'} on, or leave ${duds.length === 1 ? 'it' : 'them'} out.`,
+    )
+  }
+  if (stats.length >= 3) {
+    const top = run.calls.indexOf(Math.max(...run.calls))
+    if (run.calls[top]! > 0.5) {
+      warnings.push(`One stat decides the game: ${stats[top]!.label} is the best call in ${pct(run.calls[top]!)} of simulated rounds. The other stats tell the cards apart too little; replace the weakest of them.`)
+    }
+    const dead = stats.filter((_, i) => run.calls[i]! < 0.03)
+    if (dead.length) {
+      warnings.push(`${dead.map((s) => s.label).join(', ')} is almost never worth calling (under 3% of simulated rounds): no card is at its best on it. Replace it, or check which way it wins (data-low).`)
+    }
+  }
+  if (run.tieRounds > 0.15) {
+    warnings.push(`${pct(run.tieRounds)} of simulated rounds are level: too many cards share a number. Use stats with more distinct values.`)
+  }
 }
 
 /**

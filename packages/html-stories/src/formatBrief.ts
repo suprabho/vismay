@@ -1,6 +1,6 @@
 /**
  * The brief's sections for the runtime-driven story formats (./formats): book,
- * board, deck, collage, quiz, trail and recap. In a brief for one of them, the scroll format's "Motion and
+ * board, deck, collage, quiz, trail, duel and recap. In a brief for one of them, the scroll format's "Motion and
  * scroll animation" section and its Mapbox sticky-map pattern are replaced by
  * the format's section here: what the reader does, what the hosted runtime
  * does, the page skeleton with the runtime's URLs, the authoring rules and
@@ -29,6 +29,7 @@ const TITLES: Record<PagedHtmlStoryFormat, string> = {
   collage: 'a cut-out collage',
   quiz: 'a quiz',
   trail: 'a trail game',
+  duel: 'a card duel',
   recap: 'a race recap',
 }
 
@@ -918,6 +919,228 @@ ${skeleton(
   the start button is gone even if the format's stylesheet can't load.`
 }
 
+/** What a duel deals on each site: the rows its brief can already carry. */
+function duelDeck(app: HtmlStoryApp): string {
+  if (app === 'footshorts') {
+    return `- **What to deal here.** When this brief carries matches, deal from them: a
+  card a team of the matchday or a row of the league table, or a card a
+  player where the match context gives every one of them the same numbers.
+  Take every figure from the context's tables as printed; a stat the context
+  has for some cards and not others is not a stat of this deck.\n`
+  }
+  if (app === 'vizf1') {
+    return `- **What to deal here.** When this brief carries sessions, deal from them: a
+  card a driver (or a card a team), with numbers the race context states for
+  every one of them: grid and finishing position, best lap, pit stops, laps
+  led, top speed, points. Lap times and positions are "lower wins" stats
+  (\`data-low\`). Take every figure from the context as printed.\n`
+  }
+  if (app === 'viznba') {
+    return `- **What to deal here.** When this brief carries games, deal from them: a
+  card a player, from the box score's player lines (points, rebounds,
+  assists, minutes, plus-minus, turnovers as a "lower wins" stat). Leave out
+  players who did not play. Take every figure from the context as printed.\n`
+  }
+  return ''
+}
+
+function duelSection(app: HtmlStoryApp): string {
+  return `The story is a card game the reader plays, for two to four players on one
+device (friends passing a phone round, or one reader against the computer).
+Each card is one row of data: a player, a driver, a country, a ship. The deck
+is shuffled and dealt. Whoever has the call looks at their top card and picks
+the stat they think it wins on; every player's top card is turned over, and
+the best number on that stat takes all of them and calls next. The data is
+the game: nothing is invented, and the numbers on the cards decide every
+round. A game takes about five minutes, and the players should finish knowing
+the set: who leads on what, by how much, and which famous card is ordinary
+at everything but one thing.
+
+A hosted runtime does the game: the start screen's player picker (2 to 4,
+against the computer or friends), the shuffle and the deal, the table (a seat
+a player, with the top card of each pile, face down until the stat is
+called), calling a stat by pressing its row, the computer's calls, turning
+the cards over and marking who won, the pot when a round is level, who calls
+next, the last round, the result screen (who holds the most cards, the
+standings, Play again, Share), reading any face-up card by tapping it, and
+"Read the deck" (every card in a grid with where it ranks on each stat, which
+is also what readers without JavaScript get, minus the ranks). You write the
+cards, the stats, the start and result screens, their design and their
+charts.
+
+${skeleton(
+  'duel',
+  app,
+  `<main class="stage" aria-label="<headline>, a card game">
+  <div class="duel" data-title="<short title, used when the result is shared>">
+    <section class="d-intro" data-unit>
+      <p class="kicker">Card game · <subject></p>
+      <h1>…the headline…</h1>
+      <p class="dek">…what the deck is, in a sentence…</p>
+      <div class="d-setup"></div>   <!-- the runtime's player picker goes here -->
+      <button type="button" data-start>Deal the cards</button>
+      <p class="how">Pick the number you think your card wins on. The best one takes the round.</p>
+      <ul class="d-stats">
+        <li data-stat="width"><b>Width</b> Diameter in kilometres.</li>
+        <li data-stat="density"><b>Density</b> Kilograms per cubic metre. Water is 1,000.</li>
+        <li data-stat="lap" data-low><b>Lap</b> Earth days to go once round the Sun.</li>
+        …4 to 6 stats; data-low where the lower number wins…
+      </ul>
+      <ol class="players">
+        <li data-color="#f2b84b"><i class="ph ph-binoculars" aria-hidden="true"></i>Galileo</li>
+        …up to four…
+      </ol>
+    </section>
+
+    <ol class="cards">
+      <li class="card" data-unit data-id="titan" data-color="#e0a03c">
+        <i class="ph ph-planet c-art" aria-hidden="true"></i>
+        <p class="c-kicker">Moon of Saturn</p>
+        <h3>Titan</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="5150">5,150 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1880">1,880 kg/m³</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="15.945421">15.9 days</dd>
+          …the same stats, in the same order, on every card…
+        </dl>
+        <p class="c-note">…one or two sentences on what this card's numbers say…</p>
+      </li>
+      …20 to 32 cards…
+    </ol>
+
+    <section class="d-result" data-unit data-no-narrate>
+      <h2>…</h2>
+      <p class="d-winner"></p>
+      <ol class="d-standings"></ol>
+      <p class="d-recap"></p>
+      <p data-when="win">…shown to a reader who beat the computer, and after any game between friends…</p>
+      <p data-when="lose">…shown to a reader the computer beat…</p>
+      <p data-when="draw">…shown when the game ends level (optional)…</p>
+      <div class="after"><h3>Sources and method</h3><ol>…</ol></div>
+    </section>
+  </div>
+</main>`,
+)}
+
+- **The deck is a set of like things.** One kind of thing, one card each: the
+  players of a match, the drivers of a season, the G20, the ships of a fleet.
+  A reader must be able to hold any two cards side by side and find the
+  comparison fair. If the story is a sequence of events, it isn't a deck:
+  write a trail game or a book.
+- **Every number is real, and means the same on every card.** Take each stat
+  from one source and one definition (the same season, the same unit, the
+  same way of counting) for the whole deck. Never estimate, round up or
+  borrow a figure to fill a hole: leave the card out, or drop the stat. A
+  card with no number for a stat loses every round that stat is called in.
+${duelDeck(app)}- **20 to 32 cards.** Everyone is dealt the same number and the rest stay in
+  the box, so 20, 24 or 28 deal cleanly to two and four players. Under 12
+  there is no game; over 40 most cards are never seen.
+- **4 to 6 stats, each ranking the deck its own way.** This is the design
+  work, and the lint checks it by playing the deck (below):
+  - Pick stats that put *different* cards on top. If one card is the best at
+    everything, whoever is dealt it cannot lose it. Give the stars something
+    to lose on: age, cost, fouls, errors, time taken, a per-game rate next to
+    a total.
+  - No twins. Two stats that rank the deck the same way (goals and shots on
+    target, wins and points) are one choice shown twice: keep one.
+  - No flat stats. A stat most cards share a value on (red cards, titles
+    won, anything that is mostly zero) ends rounds level. Prefer measures
+    with a different number on nearly every card.
+  - \`data-low\` on a stat's \`<li>\` in \`.d-stats\` means the lower number wins
+    (a lap time, an age, goals conceded). Decide which way each stat wins and
+    say so in its line; the runtime adds an arrow and "Higher wins" or "Lower
+    wins" to it and to every card's row.
+- **\`.d-stats\` is the legend** and the order of play: a \`<li
+  data-stat="key">\` a stat, with its name in a \`<b>\` (one or two words: it
+  is the row's label on a phone) and then what it measures, in what unit,
+  over what period. Put it on the start screen.
+- **A stat on a card** is \`<dt>Label</dt><dd data-stat="key"
+  data-value="15.945421">15.9 days</dd>\`: \`data-value\` is the number that
+  is compared (plain digits, a dot for decimals, no commas or units), and the
+  text is what the players read (rounded, with its unit). Every card lists
+  every stat, with the same keys, in the order of \`.d-stats\`. Write the
+  cards in the markup; don't build them with a script.
+- **A card says something.** Its heading is its name. \`.c-kicker\` is a short
+  line above it (the team, the role, the kind of thing). \`.c-note\` is one or
+  two sentences on what this row's numbers say: the stat it tops, the one
+  that gives it away, the gap to the next card. This is where the story is
+  told, a card at a time; keep it short enough that the whole card fits a
+  phone screen. Give the two or three most surprising cards a line worth
+  quoting.
+- **A card's look.** A child with class \`c-art\` is its picture: a photo or
+  crest (\`<img class="c-art" …>\`, credited in the sources), a Phosphor icon,
+  or a shape you draw in CSS; it shows at the top of the card on the table
+  and in the deck. \`data-color\` on the card is its own colour (a team's, a
+  country's): the stripe along its top, and \`var(--c)\` in your CSS. Make
+  cards that differ at a glance.
+- **The rules, as the runtime plays them.** Cards are shuffled and dealt
+  face down. The first player has the first call. The caller sees their top
+  card and calls a stat; every player's top card is turned over; the best
+  number takes all of them, puts them under their pile and calls next. A
+  level round sends the cards to a pot, which goes to whoever wins the next
+  round. A player with no cards is out. The game ends when one player holds
+  every card, or after the last round (\`data-rounds\` on \`.duel\`; left off,
+  enough rounds for every card to come up about twice), when the most cards
+  wins. Against the computer the reader always sees their own top card;
+  between friends only the caller's card is face up.
+- **The lint plays the deck 300 times** with every call the best one for the
+  card in hand, and warns when one card wins nearly every round it is played
+  in, when a card never wins, when one stat is the right call most of the
+  time, when a stat is never worth calling, or when too many rounds are
+  level. A warning there is about the deck, not the page: change a stat,
+  don't change a number.
+- **The players.** \`<ol class="players">\` on the start screen names up to
+  four players, in order: \`<li data-color="#hex">Name</li>\`, with an
+  \`<i>\`, \`<img>\` or \`<svg>\` inside as the player's face (else their
+  initial). Name them from the story, with four colours that read against
+  your page. The reader plays the first. Without the list they are Player 1
+  to 4.
+- **The start screen** is the story's first screen and its share image: the
+  headline, the deck in a sentence, then \`<div class="d-setup"></div>\` and
+  \`<button data-start>\` (keep both on the first phone screen), how to play
+  in two sentences, the stats and the players.
+- **The result.** The runtime fills \`.d-winner\` (who won, with how many
+  cards), \`.d-standings\` (everyone, with their cards and rounds won) and
+  \`.d-recap\` (the stat called most and the card that won most), and adds
+  Play again and Share. Write a \`data-when="win"\` and a \`data-when="lose"\`
+  line (one is shown: a reader beaten by the computer gets "lose", everyone
+  else "win"; a \`data-when="draw"\` line is shown instead when the game ends
+  level), then what holds for every player: what the numbers show about the
+  set, with a chart if one says it best, and the sources and method (every
+  stat's source, its definition and its date). Put \`data-no-narrate\` on the
+  section.
+- **Settings** on \`.duel\`: \`data-rounds="21"\` (the last round),
+  \`data-players="2"\` (how many the picker starts on), \`data-bot="0.75"\`
+  (how often the computer calls its card's best stat; the rest of the time it
+  calls any).
+- **Design.** The cards are yours to dress. Style \`.card\` (a written card:
+  the deck, and the card that opens when a player taps one) and \`.d-face\`
+  (the same card on the table; it gets \`.is-pick\` while its player is
+  choosing, then \`.is-win\`, \`.is-lose\` or \`.is-tie\`), \`.d-face-art\`,
+  \`.d-face-kicker\`, \`.d-face-name\`, \`.d-row\` (a stat on the table: a
+  button; \`.is-called\` on the round's stat), \`.d-back\` (the back of a
+  card: give the deck a back of its own), \`.d-seat\`, \`.d-winner\` and
+  \`.d-standings\`; the format's defaults are plain and at zero specificity,
+  so your rules win. Don't position the seats or size the cards: the runtime
+  lays the table out for the screen. Tokens for your \`:root\`:
+  \`--duel-win\`, \`--duel-lose\`, \`--duel-tie\` (a round's marks),
+  \`--duel-card\` (a card's background), \`--duel-back\`, \`--duel-p1\` to
+  \`--duel-p4\` (the players, when \`.players\` gives no colour). Winning and
+  losing must not rely on colour alone; the runtime's ✓, ✕ and = stay.
+- **Nothing is stored, and nobody is online.** The site's sandbox has no
+  storage and the game is played on one device, so a reload starts again and
+  there is no leaderboard or room to join; don't promise either. To react to
+  the game, listen on \`.duel\` for \`duel:move\` (\`event.detail.events\`:
+  each \`call\`, \`show\`, \`take\`, \`tie\`, \`out\`, \`win\`, \`draw\` and
+  \`turn\`, with the player \`p\`, the stat and the cards) and
+  \`duel:complete\` (\`winner\`, \`rounds\`, \`players\`).
+- **The deck as one page.** Without the runtime the start screen, the stats,
+  every card with its numbers and its line, and the result stack into one
+  page: a reference table you can read. It must stand as an article. Add
+  \`html:not(.duel-on) [data-start] { display: none }\` to your own CSS, so
+  the start button is gone even if the format's stylesheet can't load.`
+}
+
 function enterSection(format: PagedHtmlStoryFormat, app: HtmlStoryApp): string {
   const unit = HTML_STORY_FORMAT_META[format].unit
   const travelBoard = isTravelBoard(format, app)
@@ -948,6 +1171,11 @@ for the answer and plays when the explanation opens`
 and plays once, when that screen is shown; a chart in a square builds and
 plays when its card opens (inside a question's \`.explain\`: when it is
 answered)`
+      : format === 'duel'
+      ? `Nothing here is scroll-triggered. A chart on the start or result screen builds
+and plays once, when that screen is shown; a chart in a card builds and plays
+when a player opens that card over the table (keep charts off the cards
+unless one is the point of the card: the numbers are the card)`
       : format === 'recap'
       ? `Charts aren't tied to scroll position. A chart builds and plays once, when its
 chapter becomes the one being read`
@@ -982,7 +1210,9 @@ ${HTML_STORY_APP_META.travel.siteUrl}/s/${TRAVEL_BOARD_EXAMPLE.slug} (behind tha
 password; its source is \`${TRAVEL_BOARD_EXAMPLE.path}\` in the vismay
 repository). It is private, so for the runtime's mechanics alone, read the
 public reference board, the Odyssey voyage told as ${TITLES[format]}:`
-        : `A complete example, the Odyssey voyage told as ${TITLES[format]}:`
+        : format === 'duel'
+          ? `A complete example, the Solar System's planets and big moons as ${TITLES[format]}:`
+          : `A complete example, the Odyssey voyage told as ${TITLES[format]}:`
   return `### Charts and numbers: animate on enter
 
 ${trigger}; after a resize or a switch to the one-column view it is
@@ -1014,7 +1244,7 @@ Story.charts.attrition = function (el, opts) {
 - Read colours from CSS custom properties on an ancestor (\`var(--c-ink)\`,
   \`var(--c-hi)\`) rather than hex in the chart code, so one chart reads on
   paper, on a card and on a dark slide.
-- A big number counts up the first time its ${unit} is ${verb}${format === 'quiz' ? ' (inside\n  an explanation: when the answer is revealed)' : format === 'trail' ? ' (when its\n  card opens over the board)' : ''}:
+- A big number counts up the first time its ${unit} is ${verb}${format === 'quiz' ? ' (inside\n  an explanation: when the answer is revealed)' : format === 'trail' ? ' (when its\n  card opens over the board)' : format === 'duel' ? ' (on a card: when a player\n  opens it over the table)' : ''}:
   \`<span data-count="565">565</span>\`. The final value stays in the markup.
 - For anything else on arrival (a highlight, a video), listen for
   \`story:enter\` on the ${unit}${format === 'quiz' || format === 'trail' ? ' (or on its `.explain`, for the reveal)' : ''}.
@@ -1137,7 +1367,9 @@ export function storyFormatSection(
               ? quizSection(app)
               : format === 'trail'
                 ? trailSection(app)
-                : deckSection(app)
+                : format === 'duel'
+                  ? duelSection(app)
+                  : deckSection(app)
   return `## ${formatHeading(format)}
 
 ${body}
@@ -1199,6 +1431,16 @@ export function formatChecks(format: PagedHtmlStoryFormat, app?: HtmlStoryApp): 
       'a question whose answer an earlier card, the start screen or the meta description gives away, or with two defensible answers; check every data-correct against your source',
       'a lint warning about the simulated game (it can stall, or runs too long or too short): fix the board, don\'t ignore it',
       'the page with scripts off: the start screen, every square with its number and effect, the right options marked, the result, no start button',
+    ]
+  }
+  if (format === 'duel') {
+    return [
+      'a number you can\'t point to in a source: check every data-value on every card against it, and that the text beside it shows the same figure',
+      'a stat counted differently on different cards (another season, another unit, a total beside a per-game rate), or a hole filled with a guess',
+      'a lint warning about the simulated games (a card that wins everything or never wins, a stat that is always or never the call, level rounds): change a stat, never a number',
+      'a deck you haven\'t played: play a whole game against the computer and one with four players, at both sizes, and open a few cards',
+      'a card that scrolls on a phone, a stat label too long for its row, or a "lower wins" stat without data-low',
+      'the page with scripts off: the start screen, the stats, every card with its numbers and its line, the result, no start button',
     ]
   }
   return [

@@ -79,10 +79,11 @@ const FORMAT_ICONS: Record<string, Icon> = {
   Collage: Images,
   Quiz: ListChecks,
   'Trail game': DiceFive,
+  'Card duel': Cards,
   Recap: ClockCounterClockwise,
   Diorama: Mountains,
 }
-const FORMAT_ORDER = [READ, 'Deck', 'Board', 'Book', 'Collage', 'Quiz', 'Trail game', 'Recap', 'Diorama']
+const FORMAT_ORDER = [READ, 'Deck', 'Board', 'Book', 'Collage', 'Quiz', 'Trail game', 'Card duel', 'Recap', 'Diorama']
 function FormatIcon({ of, ...props }: Omit<IconProps, 'format'> & { of: string | null }) {
   const I = of ? (FORMAT_ICONS[of] ?? Article) : Shapes
   return <I weight="duotone" aria-hidden="true" {...props} />

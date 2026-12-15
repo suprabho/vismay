@@ -258,3 +258,76 @@ console.log('meta: ok')
   const dash = [2, 3, 4, 5, 6, 7].map((n) => sq(n, ' data-to="23"')).join('') + sq(24)
   assert.ok(mine(page(dash)).some((x) => /^A simulated game takes about \d+ rolls a player: over before/.test(x)))
 }
+
+// The duel lint: a deck that plays, stats that tell the cards apart, and no
+// card or stat that wins everything.
+{
+  type Row = (number | string | null)[]
+  const KEYS = ['pace', 'power', 'age', 'cost']
+  const legend = (keys = KEYS, low = ['age']) =>
+    `<ul class="d-stats">${keys.map((k) => `<li data-stat="${k}"${low.includes(k) ? ' data-low' : ''}><b>${k[0]!.toUpperCase()}${k.slice(1)}</b> what it is</li>`).join('')}</ul>`
+  const card = (name: string, row: Row, { keys = KEYS, note = '<p class="c-note">What its numbers say.</p>', heading = true } = {}) =>
+    `<li class="card" data-unit>${heading ? `<h3>${name}</h3>` : ''}<p class="c-kicker">Team</p><dl class="c-stats">${row
+      .map((v, i) => (v === null ? '' : `<dt>${keys[i]}</dt><dd data-stat="${keys[i]}"${typeof v === 'number' ? ` data-value="${v}"` : ''}>${v}</dd>`))
+      .join('')}</dl>${note}</li>`
+  const page = (cards: string, { stats = legend(), attrs = '', ends = true } = {}) =>
+    `<meta name="vizmaya:format" content="duel"><script src="https://vizmaya.fyi/formats/duel@1.js"></script><div class="duel"${attrs}>` +
+    (ends ? `<section class="d-intro" data-unit><button data-start>Deal</button>${stats}</section>` : stats) +
+    `<ol class="cards">${cards}</ol>` +
+    (ends ? '<section class="d-result" data-unit data-no-narrate><h2>Result</h2></section>' : '') +
+    '</div>'
+  const mine = (html: string) => lintHtml(html).warnings.filter((w) => !/^Missing |^No photographs/.test(w))
+  // Twenty cards whose four numbers each rank the deck differently.
+  const rows: Row[] = Array.from({ length: 20 }, (_, c) => [(c * 7) % 20, (c * 3 + 5) % 20, 18 + ((c * 11) % 20), 100 + ((c * 13 + 4) % 20) * 5])
+  const good = rows.map((r, c) => card(`Card ${String.fromCharCode(65 + c)}`, r)).join('')
+  assert.deepEqual(mine(page(good)), [])
+
+  // Written wrong: no heading, a shared name, a hole, a number that isn't one, a key nobody declared, nothing said.
+  const bad = page(
+    card('Ann', rows[0]!, { heading: false }) +
+      card('Bo', rows[1]!) +
+      card('Bo', rows[2]!) +
+      card('Cy', [5, null, 30, 150]) +
+      card('Di', [6, 'n/a', 31, 155]) +
+      card('Ed', rows[5]!).replace('</dl>', '<dt>Luck</dt><dd data-stat="luck" data-value="3">3</dd></dl>') +
+      rows.slice(6, 12).map((r, c) => card(`Bare ${c}`, r, { note: '' })).join(''),
+  )
+  const w = mine(bad)
+  for (const starts of [
+    'A card has no heading',
+    'Two cards share a name (Bo)',
+    'Cy has no Power',
+    "Power on Di isn't a number",
+    'data-stat="luck" is on a card but not in the .d-stats list',
+    '6 of the 12 cards are numbers and nothing else',
+  ]) {
+    assert.ok(w.some((x) => x.startsWith(starts)), `duel lint: ${starts}\n${w.join('\n')}`)
+  }
+
+  // No deck, no stats, no legend, too few of either, no start and no result.
+  assert.ok(lintHtml('<meta name="vizmaya:format" content="duel"><div class="duel" data-unit></div>').warnings.some((x) => x.includes('the game has no deck')))
+  const numberless = mine(page('<li class="card" data-unit><h3>Ann</h3><p>Hello.</p></li>', { stats: '' }))
+  assert.ok(numberless.some((x) => x.startsWith('The cards have no numbers')))
+  const bare = mine(page(rows.slice(0, 8).map((r, c) => card(`Card ${c}`, r.slice(0, 2), { keys: KEYS.slice(0, 2) })).join(''), { stats: '', ends: false }))
+  for (const starts of ['No <section class="d-result"', 'No <button data-start>', 'No <ul class="d-stats">', 'The cards have 2 stats', 'The deck has 8 cards']) {
+    assert.ok(bare.some((x) => x.startsWith(starts)), `duel lint: ${starts}\n${bare.join('\n')}`)
+  }
+  const seven = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+  const wide = mine(page(rows.map((r, c) => card(`Card ${c}`, seven.map((_, s) => (c * (s + 3) + s) % 20), { keys: seven })).join(''), { stats: legend(seven, []) }))
+  assert.ok(wide.some((x) => x.startsWith('The cards have 7 stats')))
+
+  // Decks the numbers reject: one card best at everything, one that never wins,
+  // a stat most cards share, two stats that rank alike, a stat nobody would call.
+  const star = mine(page(card('Star', [99, 99, 1, 999]) + rows.slice(1).map((r, c) => card(`Card ${c}`, r)).join('')))
+  assert.ok(star.some((x) => /^Star wins almost every round it is played in \(\d+% or more of 300 simulated games\)/.test(x)), star.join('\n'))
+  const dud = mine(page(card('Dud', [-1, -1, 99, -1]) + rows.slice(1).map((r, c) => card(`Card ${c}`, r)).join('')))
+  assert.ok(dud.some((x) => x.startsWith('Dud almost never wins a round')), dud.join('\n'))
+  const flat = mine(page(rows.map((r, c) => card(`Card ${c}`, [r[0]!, c % 2, r[2]!, r[3]!])).join('')))
+  assert.ok(flat.some((x) => /^Power is the same on many cards \(\d+% of pairs are level\)/.test(x)), flat.join('\n'))
+  const twin = mine(page(rows.map((r, c) => card(`Card ${c}`, [r[0]!, (r[0] as number) * 3 + 1, r[2]!, r[3]!])).join('')))
+  assert.ok(twin.some((x) => x.startsWith('Pace and Power rank the deck almost the same way')), twin.join('\n'))
+  // Only Pace tells the cards apart: three cards have Power, and Age and Cost are the same for all.
+  const one = mine(page(rows.map((_, c) => card(`Card ${c}`, [c * 5, c < 3 ? 1 : 0, 7, 7])).join(''), { stats: legend(KEYS, []) }))
+  assert.ok(one.some((x) => /^One stat decides the game: Pace is the best call in \d+% of simulated rounds/.test(x)), one.join('\n'))
+  assert.ok(one.some((x) => / is almost never worth calling/.test(x)), one.join('\n'))
+}

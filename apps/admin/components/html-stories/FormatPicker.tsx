@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, DiceFive, FilmStrip, Presentation, PushPin, Question, Rows, Scissors, type Icon } from '@phosphor-icons/react'
+import { BookOpen, Cards, DiceFive, FilmStrip, Presentation, PushPin, Question, Rows, Scissors, type Icon } from '@phosphor-icons/react'
 import type { HtmlStoryApp } from '@vismay/html-stories/apps'
 import { AUTHORABLE_HTML_STORY_FORMATS, HTML_STORY_FORMAT_META, formatsForApp, type AuthorableHtmlStoryFormat } from '@vismay/html-stories/formats'
 
@@ -12,12 +12,13 @@ const ICONS: Record<AuthorableHtmlStoryFormat, Icon> = {
   collage: Scissors,
   quiz: Question,
   trail: DiceFive,
+  duel: Cards,
   recap: FilmStrip,
 }
 
 /**
  * Which story format the agent brief is for (packages/html-stories/src/formats):
- * a scrolling page, or a book, board, deck, cut-out collage, quiz, trail game or (vizf1)
+ * a scrolling page, or a book, board, deck, cut-out collage, quiz, trail game, card duel or (vizf1)
  * race recap on the site's hosted runtime. `app` limits the choice to the formats that site can
  * host; `suggested` marks the format a randomizer spin's kind of story suits.
  */
