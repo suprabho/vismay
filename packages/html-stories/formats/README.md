@@ -25,7 +25,9 @@ board, a deck, a cut-out collage, a quiz and a trail game, so the only differenc
 them is the format; the Solar System's planets and big moons as a card duel
 (a duel needs a set of like things with numbers, which a voyage isn't), and
 the Odyssey's cast as a second duel (`odyssey-duel.html`: the things are the
-characters, the numbers where the poem names them); and the 2024 Austrian
+characters, the numbers where the poem names them), and the twenty clubs of
+the 2003–04 Premier League as a third (`premier-league-2003-04-duel.html`);
+and the 2024 Austrian
 Grand Prix as a recap. They are served at
 `<site>/formats/examples/<file>.html` (`FORMAT_EXAMPLES` in `src/formats.ts`)
 and the brief links to them.
@@ -752,6 +754,17 @@ the camera the reader has switched away from doesn't switch it back.
   Helios counts *Ὑπερίων*. With four players its weakest cards (Amphinomus,
   Helen, Eumaeus) win about one round in ten: the poem names a few characters far more
   than the rest, which no choice of stat fully evens out.
+- **The Premier League duel** (`premier-league-2003-04-duel.html`) counts
+  every number from the 380 matches of 2003–04 as football-data.co.uk
+  compiled them, read from `datasets/football-datasets`
+  (`datasets/premier-league/season-0304.csv`, PDDL) on 16 December 2026.
+  Points, Shots (all shots taken), Fouled (fouls the opponents committed),
+  Yellows (lower wins) and Home (points won at home over all points, one
+  decimal). The results add up to the final table exactly (checked against
+  the Football Club History Database). The deck is clubs, not players: one
+  source gives every club the same five numbers, and the unbeaten champions
+  lead only on Points (Liverpool, with the most shots, wins the most rounds).
+  Its `og:image` is a placeholder too.
 - **Data:** `vizmaya-data/odyssey-voyage/voyage_stops.csv` had row 6
   (Laestrygonians) with `ships_after` and `men_after` swapped; it now reads
   `1,48` at the source.
