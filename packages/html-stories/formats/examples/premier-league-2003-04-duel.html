@@ -71,10 +71,18 @@ p { font-size: 16.5px; line-height: 1.55; margin: 0 0 .7em; color: #E4E0EE }
 .src { font: 12.5px/1.5 var(--sans); color: var(--muted); margin: 10px 0 0 }
 
 /* a card's picture: its crest on a wash of the club's colour */
+/* the crest fills the card; name and stat rows sit over it */
+.d-face { position: relative; border-top: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); background: #17112E }
 .d-face-art {
-  background: radial-gradient(ellipse at 50% 115%, color-mix(in srgb, var(--c) 42%, transparent), transparent 72%), #17112E;
+  position: absolute; inset: 0; z-index: 0; margin: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--c) 45%, transparent), transparent 70%), #17112E;
 }
-.d-face-art img.c-art { object-fit: contain; padding: 10% 0; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .5)) }
+.d-face-art img.c-art { width: 86%; height: 86%; margin: auto; object-fit: contain; padding: 0; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .55)) }
+.d-face { justify-content: space-between }
+.d-face-top { position: static; flex: 0 0 auto; justify-content: flex-start; padding: 12px 0 8px }
+.d-face-kicker, .d-face-name { position: relative; z-index: 1; text-shadow: 0 1px 6px rgba(0, 0, 0, .7) }
+.d-rows { position: relative; z-index: 1; background: rgba(18, 15, 36, .62); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px) }
+.d-row { border-top-color: rgba(255, 255, 255, .1); min-height: 0 }
 .card img.c-art { width: 104px; height: 104px; object-fit: contain; border-radius: 0; margin-bottom: 12px }
 /* the back of every card: the deck's own pitch-and-diamonds design */
 .d-back { background: url("https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/premier-league-2003-04-duel/invincibles-duel-card-back-09cfed047d.png") center / cover, linear-gradient(160deg, var(--page1), #241148) }
