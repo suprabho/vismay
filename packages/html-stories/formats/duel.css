@@ -14,7 +14,8 @@
  * Tokens: --duel-win, --duel-lose, --duel-tie (a round's marks), --duel-card
  * (a card's background), --duel-back (the back of a card), --duel-width (the
  * reading column, 720px), --duel-table (the table's and the deck's widest,
- * 1180px), --duel-p1 … --duel-p4 (the players, when the page's .players
+ * 1180px), --duel-card-ratio (every card's width over its height, face up
+ * or down: 0.714, a playing card's 5:7), --duel-p1 … --duel-p4 (the players, when the page's .players
  * give no data-color). A card's own colour is --c (its data-color).
  */
 :where(:root) {
@@ -25,6 +26,7 @@
   --duel-back: var(--vz-accent, #D85A30);
   --duel-width: 720px;
   --duel-table: 1180px;
+  --duel-card-ratio: 0.714;
   --duel-p1: #e0a43a;
   --duel-p2: #4fb3a5;
   --duel-p3: #d9668a;
@@ -137,8 +139,17 @@ html[data-vz-screen="play"] .vz-duel-hud { display: flex }
   position: relative; flex: 1 1 auto; min-height: 0; box-sizing: border-box; width: 100%; max-width: var(--duel-table); margin: 0 auto;
   display: none; overflow-y: auto; overscroll-behavior: contain;
 }
-html.duel-on[data-vz-screen="play"] .d-table-wrap { display: grid; align-content: safe center; justify-items: center; padding: 10px 10px 4px }
-.d-table { --n: 2; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px; width: 100%; max-width: calc(var(--n) * 316px); align-items: stretch }
+html.duel-on[data-vz-screen="play"] .d-table-wrap { display: grid; align-content: safe center; justify-items: center; padding: 10px 10px 4px; container-type: size }
+/* Every card on the table, face up, face down or none, is one shape
+   (--duel-card-ratio), so the table is as wide as the cards' height allows:
+   --rows rows of cards under a 28px seat head each fill the height, and
+   never narrower than 140px a card (the table scrolls instead). */
+.d-table {
+  --n: 2; --cols: var(--n); --rows: 1; --gap: 14px; --head: 34px;
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: var(--gap); width: 100%; align-items: start;
+  max-width: min(calc(var(--n) * 316px), max(calc(var(--cols) * 140px + (var(--cols) - 1) * var(--gap)),
+    calc(var(--cols) * (100cqh - 16px - var(--rows) * var(--head) - (var(--rows) - 1) * var(--gap)) / var(--rows) * var(--duel-card-ratio) + (var(--cols) - 1) * var(--gap))));
+}
 .d-seat { min-width: 0; display: flex; flex-direction: column; gap: 6px; transition: opacity .25s }
 .d-seat.is-out { opacity: .5 }
 .d-seat-head { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 2px; font-size: 14px; line-height: 1.2 }
@@ -153,12 +164,13 @@ html.duel-on[data-vz-screen="play"] .d-table-wrap { display: grid; align-content
 .d-seat-count .vz-i { width: 15px; height: 15px; opacity: .7 }
 .d-seat-count.is-bump { animation: vz-duel-bump .45s ease-out }
 @keyframes vz-duel-bump { 35% { transform: scale(1.35); color: var(--duel-win) } }
-.d-slot { flex: 1 1 auto; min-height: 0; display: grid; perspective: 900px }
-.d-empty { margin: 0; display: grid; place-items: center; min-height: 120px; border-radius: 14px; border: 1px dashed var(--vz-line, rgba(127, 127, 127, .35)); font-size: 14px; opacity: .7 }
+.d-slot { flex: none; aspect-ratio: var(--duel-card-ratio); min-height: 0; display: grid; perspective: 900px }
+.d-slot > * { min-height: 0; height: 100% }
+.d-empty { margin: 0; display: grid; place-items: center; border-radius: 14px; border: 1px dashed var(--vz-line, rgba(127, 127, 127, .35)); font-size: 14px; opacity: .7 }
 
 /* a card on the table */
 :where(.d-face) {
-  box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px;
+  box-sizing: border-box; min-width: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px;
   border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); border-top: 4px solid var(--c, var(--vz-accent, #D85A30));
   background: var(--duel-card); color: inherit; transition: box-shadow .25s, opacity .25s, border-color .25s;
 }
@@ -167,15 +179,18 @@ html.duel-on[data-vz-screen="play"] .d-table-wrap { display: grid; align-content
 @keyframes vz-duel-deal { from { opacity: 0; transform: translateY(12px) scale(.97) } to { opacity: 1; transform: none } }
 @keyframes vz-duel-flip { from { opacity: 0; transform: rotateY(80deg) } to { opacity: 1; transform: none } }
 :where(.d-face-top) {
+  flex: 1 1 auto; min-height: 0;
   appearance: none; -webkit-appearance: none; margin: 0; padding: 0 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
   display: flex; flex-direction: column; min-width: 0;
 }
 :where(.d-face-art) {
-  display: grid; place-items: center; height: clamp(54px, 17svh, 160px); margin-bottom: 8px; overflow: hidden; font-size: clamp(30px, 8svh, 56px); line-height: 1;
+  /* the picture takes what the name and the rows leave of the card */
+  flex: 1 1 0; min-height: 0; display: grid; place-items: center; margin-bottom: 8px; overflow: hidden; font-size: clamp(30px, 8svh, 56px); line-height: 1;
   color: var(--c, var(--vz-accent, #D85A30)); background: color-mix(in srgb, var(--c, var(--vz-accent, #D85A30)) 14%, transparent);
 }
-.d-face-art.is-bare { height: 10px }
-.d-face-art img { width: 100%; height: 100%; object-fit: cover }
+.d-face-art.is-bare { flex: 0 0 10px }
+.d-face-art img { width: 100%; height: 100%; min-height: 0; object-fit: cover }
+.d-rows { flex: none }
 .d-face-art .c-art { display: block; margin: 0 }
 :where(.d-face-kicker) { padding: 0 12px; font-size: 11.5px; line-height: 1.3; letter-spacing: .06em; text-transform: uppercase; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 :where(.d-face-name) { padding: 0 12px; font-size: 19px; line-height: 1.15; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
@@ -209,7 +224,7 @@ html.duel-on[data-vz-screen="play"] .d-table-wrap { display: grid; align-content
 .d-face.is-tie .d-row.is-called .d-row-val::after { content: " ="; color: var(--duel-tie) }
 /* a card nobody has seen yet */
 :where(.d-back) {
-  box-sizing: border-box; min-height: 180px; display: grid; place-items: center; border-radius: 14px; border: 1px solid var(--vz-line, rgba(127, 127, 127, .35));
+  box-sizing: border-box; height: 100%; display: grid; place-items: center; overflow: hidden; border-radius: 14px; border: 1px solid var(--vz-line, rgba(127, 127, 127, .35));
   color: color-mix(in srgb, var(--duel-back) 70%, var(--vz-text, #e0ddd5));
   background:
     repeating-linear-gradient(45deg, color-mix(in srgb, var(--duel-back) 22%, transparent) 0 6px, transparent 6px 12px),
@@ -257,13 +272,14 @@ html:not(.js) :is(.d-winner, .d-standings, .d-recap):empty { display: none }
   .vz-duel-hud { padding: 8px 10px 0; font-size: 13px }
   .d-quit .vz-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
   html.duel-on[data-vz-screen="play"] .d-table-wrap { padding: 8px 8px 2px }
-  .d-table { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+  .d-table { --cols: 2; --gap: 8px; --head: 30px }
+  .d-table:is([data-n="3"], [data-n="4"]) { --rows: 2 }
   .d-seat { gap: 4px }
   .d-seat-head { font-size: 13px; gap: 5px }
   .d-seat-tag { display: none }
   .d-dot { width: 22px; height: 22px; font-size: 11.5px }
-  .d-face-art { height: clamp(40px, 11svh, 96px); margin-bottom: 6px; font-size: clamp(26px, 6svh, 44px) }
-  .d-table:not([data-n="2"]) .d-face-art { height: 34px; font-size: 22px }
+  .d-face-art { margin-bottom: 6px; font-size: clamp(26px, 6svh, 44px) }
+  .d-table:not([data-n="2"]) .d-face-art { font-size: 22px }
   .d-table:not([data-n="2"]) .d-face-kicker { display: none }
   .d-face-kicker, .d-face-name { padding: 0 9px }
   .d-face-name { font-size: 16px }
@@ -272,7 +288,6 @@ html:not(.js) :is(.d-winner, .d-standings, .d-recap):empty { display: none }
   .d-table:not([data-n="2"]) .d-row { min-height: 27px; padding: 3px 9px }
   .d-row-label .vz-i { display: none }
   .d-row-rank { font-size: 10.5px }
-  .d-back, .d-empty { min-height: 120px }
   html.duel-on .cards { place-items: end center; padding: 8px }
   html.duel-on .cards > .card.vz-cur { max-height: 88% }
   .d-status { font-size: 14px; min-height: 2.7em }
