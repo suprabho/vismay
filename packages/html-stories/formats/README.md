@@ -660,12 +660,15 @@ changing a stat, never a number.
 
 **Tokens:** `--duel-win`, `--duel-lose`, `--duel-tie`, `--duel-card`,
 `--duel-back`, `--duel-width` (the reading column), `--duel-table` (the
-table's and the deck's widest), `--duel-p1` … `--duel-p4`; `--c` is a card's
+table's and the deck's widest), `--duel-card-ratio` (every card on the table,
+face up or down, is this width over height: 0.714, a playing card's 5:7; the
+table narrows until the cards fit the screen's height, and a card's picture
+takes what its name and rows leave), `--duel-p1` … `--duel-p4`; `--c` is a card's
 `data-color`.
 
 **Known limits:** one device only (see the seam above); whoever calls wins
 about three rounds in four, so a game runs in streaks; a card's picture is
-cropped to a band on the table; up to six stats fit a card on a phone, and
+cropped to what its rows leave of the card on the table; up to six stats fit a card on a phone, and
 with three or four players a phone shows the cards two to a row.
 
 ## Recap (`recap.css`, `recap.js`) — vizf1 only
