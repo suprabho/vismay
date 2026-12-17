@@ -86,7 +86,7 @@ export const MARK = LOGO
 export const FRONT_PAGE_LIMIT = 12
 
 /** The HTML story formats that are played rather than read, in the order the games section lists them. */
-export const GAME_FORMATS = ['quiz', 'trail', 'duel'] as const satisfies readonly HtmlStoryFormat[]
+export const GAME_FORMATS = ['quiz', 'trail', 'duel', 'mystery'] as const satisfies readonly HtmlStoryFormat[]
 export type GameFormat = (typeof GAME_FORMATS)[number]
 
 export function isGameFormat(format: string | undefined): format is GameFormat {
@@ -112,6 +112,12 @@ export const GAME_KINDS: Record<GameFormat, { plural: string; players: string; l
     players: '1 to 4 players',
     line: 'A stat-card game. Each card is one row of real data: call the stat you think your card wins on, and the best number takes the table.',
     accent: 'third',
+  },
+  mystery: {
+    plural: 'Mystery cards',
+    players: '1 to 4 players',
+    line: 'A card is drawn in secret and its real numbers come out one clue at a time. Name it from the line-up early to score more.',
+    accent: 'signal',
   },
 }
 

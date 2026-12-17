@@ -10,7 +10,7 @@ export interface GameKindGroup {
 }
 
 /**
- * Every published game (quiz, trail, duel), newest first, and the same
+ * Every published game (quiz, trail, duel, mystery), newest first, and the same
  * grouped by kind in GAME_FORMATS order. Kinds with none are left out.
  */
 export function groupGames(cards: HomeStory[]): { all: HomeStory[]; kinds: GameKindGroup[] } {

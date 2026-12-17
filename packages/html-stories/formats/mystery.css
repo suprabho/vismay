@@ -1,0 +1,308 @@
+/*
+ * vizmaya mystery format, v1. Pair with mystery@1.js.
+ *
+ * html.mystery-on: the game. One screen at a time in a stage the height of
+ * the window: the start screen, then the table (the mystery card face down
+ * with its clues so far beside it, and the line-up of every card to guess
+ * from; what just happened and the buttons under it), then the result.
+ * Otherwise (no JS, or "Read the deck"): the start screen, every card in a
+ * grid with its numbers, its line and its clues, and the result.
+ *
+ * Everything a page is likely to restyle is at zero specificity (:where).
+ * Tokens: --mystery-right, --mystery-wrong (a guess's marks), --mystery-card
+ * (a card's background), --mystery-back (the back of the mystery card),
+ * --mystery-width (the reading column, 720px), --mystery-table (the table's
+ * widest, 1180px), --mystery-p1 … --mystery-p4 (the players, when the page's
+ * .players give no data-color). A card's own colour is --c (its data-color).
+ */
+:where(:root) {
+  --mystery-right: #2f9e6b;
+  --mystery-wrong: #d2553f;
+  --mystery-card: var(--vz-surface, #111820);
+  --mystery-back: var(--vz-accent, #D85A30);
+  --mystery-width: 720px;
+  --mystery-table: 1180px;
+  --mystery-p1: #e0a43a;
+  --mystery-p2: #4fb3a5;
+  --mystery-p3: #d9668a;
+  --mystery-p4: #8794ea;
+}
+
+/* ── A screen and a card, in every view ──────────────────────────────── */
+:where(.mystery > [data-unit]) { box-sizing: border-box; width: 100%; max-width: var(--mystery-width); margin: 0 auto; padding: 28px 20px 36px }
+:where(.m-intro-main, .m-intro-side) { display: contents }
+.mystery > [data-unit]:is(:focus, :focus-visible), .mystery .cards > .card:is(:focus, :focus-visible) { outline: none }
+:where(.mystery .players) { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px }
+:where(.mystery .players > li > :is(i, img, svg)) { margin-right: 6px; vertical-align: -2px }
+
+/* the stats every card has */
+:where(.mystery :is(.d-stats, .m-stats)) { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 8px; font-size: 15px; line-height: 1.4 }
+:where(.mystery :is(.d-stats, .m-stats) > li) { margin: 0; padding: 0 }
+:where(.m-dir) {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 12px; vertical-align: 1px;
+  border: 1px solid currentColor; font-size: 11.5px; line-height: 1.4; font-weight: 600; white-space: nowrap; opacity: .7;
+}
+
+/* a card as written: a picture, a name, its numbers, its line, its clues */
+:where(.mystery .cards) { list-style: none; margin: 0 auto; padding: 0 }
+:where(.mystery .cards > .card) {
+  box-sizing: border-box; margin: 0; padding: 18px 18px 20px; border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); background: var(--mystery-card);
+}
+:where(.mystery .card .c-art) { display: block; margin: 0 0 10px; font-size: 40px; line-height: 1; color: var(--c, var(--vz-accent, #D85A30)) }
+:where(.mystery .card img.c-art) { width: 100%; height: 150px; object-fit: cover; border-radius: 10px }
+:where(.mystery .card .c-kicker) { margin: 0 0 4px; font-size: 12px; line-height: 1.3; letter-spacing: .06em; text-transform: uppercase; opacity: .7 }
+:where(.mystery .card .c-stats) { margin: 12px 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; font-variant-numeric: tabular-nums }
+:where(.mystery .card .c-stats > dt) { margin: 0; padding: 7px 0; border-top: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); font-size: 14px; opacity: .8 }
+:where(.mystery .card .c-stats > dd) { margin: 0; padding: 7px 0 7px 12px; border-top: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); text-align: right; font-weight: 600 }
+:where(.mystery .card .c-clues) { margin: 14px 0 0; padding: 0 0 0 20px; font-size: 14px; line-height: 1.45 }
+:where(.mystery .card .c-clues)::before { content: "Clues"; display: block; margin: 0 0 4px -20px; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; opacity: .65 }
+:where(.mystery .card .c-clues > li) { margin: 0 0 4px }
+.m-card-actions { margin-top: 16px; display: flex; gap: 10px }
+.m-card-actions:empty { display: none }
+
+/* ── The result ──────────────────────────────────────────────────────── */
+:where(.m-winner) { margin: 10px 0 0; font-size: 26px; line-height: 1.15; font-weight: 600; color: var(--vz-accent, #D85A30) }
+:where(.m-standings) { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 8px }
+.m-standings[hidden] { display: none }
+:where(.m-standings > li) {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 12px;
+  padding: 10px 14px; border-radius: 12px; border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); font-variant-numeric: tabular-nums;
+}
+:where(.m-standings > li:first-child) { border-color: var(--vz-accent, #D85A30) }
+.m-standings .m-dot { grid-row: span 2 }
+.m-st-name { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.m-st-note { grid-column: 2; font-size: 13px; opacity: .7 }
+.m-standings b { grid-column: 3; grid-row: 1 / span 2 }
+:where(.m-recap) { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14.5px; line-height: 1.4 }
+:where(.m-recap > li) { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 6px 0; border-top: 1px solid var(--vz-line, rgba(127, 127, 127, .35)) }
+:where(.m-recap > li > span) { opacity: .75 }
+.m-recap:empty { display: none }
+.m-result [data-when] { margin-top: 18px }
+.m-result [data-when][hidden] { display: none }
+:where(.m-actions) { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 10px }
+
+/* a player, wherever they show */
+.m-dot {
+  --p: var(--mystery-p1);
+  flex: none; display: grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--p); color: #14110b; font-size: 12px; font-weight: 700; line-height: 1; overflow: hidden;
+}
+[data-p="2"]:where(.m-score, .m-standings > li) { --p: var(--mystery-p2) }
+[data-p="3"]:where(.m-score, .m-standings > li) { --p: var(--mystery-p3) }
+[data-p="4"]:where(.m-score, .m-standings > li) { --p: var(--mystery-p4) }
+:where(.m-score, .m-standings > li) .m-dot { --p: inherit }
+.m-avatar { display: grid; place-items: center; width: 100%; height: 100% }
+.m-avatar img, .m-avatar svg { width: 68%; height: 68%; object-fit: contain }
+
+/* ── The game ────────────────────────────────────────────────────────── */
+html.mystery-on .stage {
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box;
+  height: calc(100svh - var(--vz-chrome-h)); min-height: 500px; overflow: hidden;
+  margin: 0; padding: 0; max-width: none;
+}
+html.vz-aura.mystery-on .stage { background: transparent !important }
+html.mystery-on .stage .mystery { position: relative; flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; max-width: none; display: flex; flex-direction: column }
+html.mystery-on .mystery > [data-unit] { display: none }
+html.mystery-on .mystery > [data-unit].vz-cur {
+  display: grid; align-content: safe center; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; animation: vz-mystery-in .35s cubic-bezier(.2, .7, .2, 1);
+}
+@keyframes vz-mystery-in { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+html.mystery-on .mystery > [data-unit].vz-cur > :where(button, a, .vz-btn) { justify-self: start }
+
+/* who plays, and against whom */
+.m-setup { display: grid; gap: 12px; margin: 22px 0 }
+.m-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px }
+.m-field[hidden] { display: none }
+.m-field-label { min-width: 68px; font-size: 14px; opacity: .75 }
+.m-seg { display: inline-flex; flex-wrap: wrap; gap: 6px }
+.m-seg button {
+  appearance: none; -webkit-appearance: none; margin: 0; cursor: pointer; min-width: 44px; height: 40px; padding: 0 14px; border-radius: 20px;
+  border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); background: transparent; color: inherit; font: inherit; font-size: 14.5px; line-height: 1;
+}
+.m-seg button[aria-pressed="true"] { background: var(--vz-text, #e0ddd5); border-color: var(--vz-text, #e0ddd5); color: var(--vz-bg, #0a0e14); font-weight: 600 }
+.m-seg button:focus-visible, .m-suspect:focus-visible, .m-face:focus-visible { outline: 2px solid var(--vz-accent, #D85A30); outline-offset: 2px }
+
+/* the card count and the scores, above the table */
+.vz-mystery-hud {
+  position: relative; z-index: 3; flex: none; box-sizing: border-box; width: 100%; max-width: var(--mystery-table); margin: 0 auto;
+  display: none; align-items: center; gap: 6px 14px; padding: 10px 14px 0; font-size: 14px; color: var(--vz-text, #e0ddd5); font-variant-numeric: tabular-nums;
+}
+html[data-vz-screen="play"] .vz-mystery-hud { display: flex }
+.m-round { margin: 0; font-weight: 600; white-space: nowrap }
+.m-scores { flex: 1 1 auto; min-width: 0; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px }
+.m-score { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border-radius: 16px; border: 1px solid transparent; transition: border-color .2s, opacity .2s }
+.m-score:only-child { padding-left: 8px }
+.m-score.is-turn { border-color: var(--p, var(--vz-accent, #D85A30)) }
+.m-score.is-locked { opacity: .5 }
+.m-score-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85 }
+.m-score-val { font-weight: 700 }
+.m-quit { flex: none; height: 34px; min-width: 34px; padding: 0 10px; background: transparent; font-size: 13px }
+
+/* the table: the mystery card and its clues, then the line-up */
+.m-table-wrap {
+  position: relative; flex: 1 1 auto; min-height: 0; box-sizing: border-box; width: 100%; max-width: var(--mystery-table); margin: 0 auto;
+  display: none; overflow-y: auto; overscroll-behavior: contain;
+}
+html.mystery-on[data-vz-screen="play"] .m-table-wrap { display: block; padding: 12px 14px 6px }
+.m-table { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start }
+.m-case { display: grid; grid-template-columns: minmax(96px, 30%) minmax(0, 1fr); gap: 14px; align-items: start }
+.m-slot { aspect-ratio: .714; display: grid; perspective: 900px; position: sticky; top: 0 }
+.m-slot > * { min-height: 0; height: 100% }
+:where(.m-back) {
+  box-sizing: border-box; display: grid; place-items: center; overflow: hidden; border-radius: 14px; border: 1px solid var(--vz-line, rgba(127, 127, 127, .35));
+  color: color-mix(in srgb, var(--mystery-back) 75%, var(--vz-text, #e0ddd5));
+  background:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--mystery-back) 22%, transparent) 0 6px, transparent 6px 12px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--mystery-back) 22%, transparent) 0 6px, transparent 6px 12px),
+    var(--mystery-card);
+}
+.m-back .vz-i { width: 46%; height: auto; max-width: 64px; stroke-width: 1.6 }
+:where(.m-face) {
+  appearance: none; -webkit-appearance: none; box-sizing: border-box; margin: 0; padding: 0 0 10px; cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; color: inherit; font: inherit;
+  border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); background: var(--mystery-card);
+}
+:where(.m-face.is-solved) { border-color: var(--mystery-right); box-shadow: 0 0 0 2px var(--mystery-right) }
+:where(.m-face-art) {
+  flex: 1 1 0; min-height: 0; display: grid; place-items: center; margin-bottom: 8px; overflow: hidden; font-size: clamp(28px, 7svh, 52px); line-height: 1;
+  color: var(--c, var(--vz-accent, #D85A30)); background: color-mix(in srgb, var(--c, var(--vz-accent, #D85A30)) 14%, transparent);
+}
+.m-face-art.is-bare { flex: 0 0 10px }
+.m-face-art img { width: 100%; height: 100%; object-fit: cover }
+.m-face-art .c-art { display: block; margin: 0 }
+:where(.m-face-kicker) { padding: 0 10px; font-size: 11px; line-height: 1.3; letter-spacing: .06em; text-transform: uppercase; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+:where(.m-face-name) { padding: 0 10px; font-size: 18px; line-height: 1.15; font-weight: 600 }
+.m-back.is-deal { animation: vz-mystery-deal .3s cubic-bezier(.2, .7, .2, 1) }
+.m-face.is-flip { animation: vz-mystery-flip .45s cubic-bezier(.2, .7, .2, 1) }
+@keyframes vz-mystery-deal { from { opacity: 0; transform: translateY(12px) scale(.97) } to { opacity: 1; transform: none } }
+@keyframes vz-mystery-flip { from { opacity: 0; transform: rotateY(80deg) } to { opacity: 1; transform: none } }
+
+/* the clues so far */
+.m-case-body { min-width: 0 }
+.m-worth { margin: 0 0 8px; font-size: 13.5px; line-height: 1.35; opacity: .8 }
+.m-worth:empty { display: none }
+.m-clues { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
+:where(.m-clue) {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 9px 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--mystery-card) 80%, transparent); border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); font-size: 14.5px; line-height: 1.4;
+}
+.m-clue.is-new { animation: vz-mystery-clue .45s cubic-bezier(.2, .7, .2, 1) }
+@keyframes vz-mystery-clue { from { opacity: 0; transform: translateX(-10px) } to { opacity: 1; transform: none } }
+.m-clue.is-unseen { opacity: .6; border-style: dashed }
+.m-clue-n {
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--vz-accent, #D85A30) 22%, transparent); color: var(--vz-text, #e0ddd5);
+}
+.m-clue-body { min-width: 0 }
+.m-clue.is-stat .m-clue-body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-variant-numeric: tabular-nums }
+.m-clue-label { opacity: .8 }
+.m-clue-val { font-weight: 700 }
+.m-clue-rank { flex: 0 0 100%; font-size: 13px; opacity: .75 }
+
+/* the line-up: every card, a button each */
+.m-lineup-head { margin: 0 0 8px; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; opacity: .7 }
+.m-lineup-head:empty { display: none }
+.m-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px }
+.m-grid > li { margin: 0; padding: 0; min-width: 0 }
+:where(.m-suspect) {
+  appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; width: 100%; margin: 0; padding: 6px 8px 6px 6px; cursor: pointer;
+  display: flex; align-items: center; gap: 8px; text-align: left; border-radius: 12px; min-height: 46px;
+  border: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); background: var(--mystery-card); color: inherit; font: inherit; font-size: 14px; line-height: 1.2;
+  transition: border-color .15s, background-color .15s, opacity .2s, box-shadow .15s;
+}
+.m-suspect:disabled { cursor: default }
+.m-grid.is-live .m-suspect:not(:disabled):hover { border-color: var(--vz-accent, #D85A30) }
+:where(.m-suspect-art) {
+  flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; overflow: hidden; font-size: 20px; line-height: 1;
+  color: var(--c, var(--vz-accent, #D85A30)); background: color-mix(in srgb, var(--c, var(--vz-accent, #D85A30)) 14%, transparent);
+}
+.m-suspect-art.is-bare { width: 6px; background: var(--c, var(--vz-accent, #D85A30)) }
+.m-suspect-art img { width: 100%; height: 100%; object-fit: cover }
+.m-suspect-art .c-art { display: block; margin: 0; font-size: inherit }
+.m-suspect-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+.m-suspect-by { position: absolute; top: -6px; right: -4px; display: flex; gap: 2px }
+.m-suspect-by .m-dot { width: 18px; height: 18px; font-size: 10px; box-shadow: 0 0 0 2px var(--vz-bg, #0a0e14) }
+:where(.m-suspect.is-picked) { border-color: var(--vz-accent, #D85A30); box-shadow: 0 0 0 2px var(--vz-accent, #D85A30); background: color-mix(in srgb, var(--vz-accent, #D85A30) 14%, var(--mystery-card)) }
+:where(.m-suspect.is-out) { opacity: .45; text-decoration: line-through; text-decoration-color: var(--mystery-wrong) }
+:where(.m-suspect.is-answer) { opacity: 1; text-decoration: none; border-color: var(--mystery-right); box-shadow: 0 0 0 2px var(--mystery-right) }
+
+/* a card's own words, over the table */
+html.mystery-on .mystery .cards {
+  position: absolute; inset: 0; z-index: 6; box-sizing: border-box; display: grid; place-items: center; padding: 12px; pointer-events: none; max-width: none;
+  background: transparent; transition: background-color .25s;
+}
+html.mystery-on .mystery .cards.is-open { pointer-events: auto; background: color-mix(in srgb, var(--vz-bg, #0a0e14) 62%, transparent) }
+html.mystery-on .mystery .cards > .card { display: none }
+html.mystery-on .mystery .cards > .card.vz-cur {
+  display: block; width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; margin: 0;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .45); animation: vz-mystery-in .3s cubic-bezier(.2, .7, .2, 1);
+}
+
+/* what just happened, and the buttons */
+.vz-mystery-controls { gap: 8px 10px }
+.m-status { flex: 0 0 100%; order: -1; box-sizing: border-box; margin: 0; min-height: 2.7em; padding: 0 max(0px, calc(50% - 380px)); text-align: center; line-height: 1.35; color: var(--vz-text, #e0ddd5) }
+html:not([data-vz-screen="play"]) :is(.m-status, .m-pass, .m-guess, .m-next) { display: none }
+html.mystery-on :is(.m-guess, .m-next) { min-width: 150px; height: 44px; border-radius: 22px; font-size: 16px; flex-direction: row-reverse }
+html.mystery-on .m-pass { height: 44px; border-radius: 22px; padding: 0 18px; font-size: 15px }
+.vz-controls :is(.m-guess, .m-next, .m-pass, .vz-mystery-mode) .vz-label { position: static; width: auto; height: auto; overflow: visible; clip: auto }
+.m-guess .vz-label { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+/* ── The deck: no JS, or once it is asked for ────────────────────────── */
+html:not(.mystery-on) .mystery [data-start] { display: none }
+:where(html:not(.mystery-on)) :where(.mystery .cards) {
+  box-sizing: border-box; width: 100%; max-width: var(--mystery-table); padding: 8px 20px 28px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px;
+}
+:where(html:not(.mystery-on)) :where(.mystery > .m-result) { border-top: 1px solid var(--vz-line, rgba(127, 127, 127, .35)) }
+html:not(.js) :is(.m-winner, .m-standings, .m-recap):empty { display: none }
+
+/* Wide screens: the intro in two columns, the line-up beside the case. */
+@media (min-width: 900px) {
+  html.mystery-on[data-vz-screen="play"] .m-table-wrap { padding: 16px 20px 8px }
+  .m-table { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px }
+  .m-case { grid-template-columns: minmax(120px, 38%) minmax(0, 1fr) }
+  .m-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
+}
+@media (min-width: 1100px) {
+  html.mystery-on .mystery > .m-intro-split { max-width: var(--mystery-table); padding-inline: 48px }
+  html.mystery-on .mystery > .m-intro-split.vz-cur {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: clamp(48px, 6vw, 96px); align-items: center;
+  }
+  html.mystery-on .m-intro-split > .m-intro-main { display: block; min-width: 0 }
+  html.mystery-on .m-intro-split > .m-intro-side { display: flex; flex-direction: column; min-width: 0 }
+  html.mystery-on .m-intro-split > .m-intro-side > :first-child { margin-top: 0 }
+  html.mystery-on .m-intro-split > .m-intro-side > .hero { order: -1; margin: 0 0 22px; max-width: none }
+}
+
+@media (max-width: 640px) {
+  :where(.mystery > [data-unit]) { padding: 20px 16px 28px }
+  .vz-mystery-hud { padding: 8px 10px 0; font-size: 13px; gap: 4px 10px }
+  .m-quit .vz-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  .m-score { padding-right: 6px; gap: 4px }
+  .m-score-name { max-width: 5.5em }
+  .m-dot { width: 20px; height: 20px; font-size: 10.5px }
+  html.mystery-on[data-vz-screen="play"] .m-table-wrap { padding: 8px 10px 4px }
+  .m-table { gap: 12px }
+  .m-case { grid-template-columns: 84px minmax(0, 1fr); gap: 10px }
+  .m-face-kicker { display: none }
+  .m-face-name { font-size: 14px; padding: 0 7px }
+  .m-face-art { font-size: 26px; margin-bottom: 5px }
+  .m-clue { padding: 7px 10px; font-size: 13.5px; gap: 8px }
+  .m-clue-rank { font-size: 12px }
+  .m-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px }
+  .m-suspect { min-height: 40px; padding: 4px 6px 4px 4px; font-size: 13px; gap: 6px }
+  .m-suspect-art { width: 28px; height: 28px; font-size: 16px }
+  html.mystery-on .mystery .cards { place-items: end center; padding: 8px }
+  html.mystery-on .mystery .cards > .card.vz-cur { max-height: 88% }
+  .m-status { font-size: 14px; min-height: 2.7em }
+  .vz-mystery-controls { padding-top: 6px; padding-bottom: 10px }
+  html.mystery-on :is(.m-guess, .m-next) { min-width: 0; font-size: 15px }
+  html.mystery-on .m-pass { padding: 0 14px; font-size: 14px }
+  :where(html:not(.mystery-on)) :where(.mystery .cards) { padding: 8px 16px 24px; gap: 12px }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.mystery-on .mystery > [data-unit].vz-cur, html.mystery-on .mystery .cards > .card.vz-cur, .m-back.is-deal, .m-face.is-flip, .m-clue.is-new { animation: none }
+  .m-suspect, .m-score, html.mystery-on .mystery .cards { transition: none }
+}

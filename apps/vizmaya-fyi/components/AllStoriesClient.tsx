@@ -22,6 +22,7 @@ import {
   Presentation,
   Question,
   Rows,
+  SealQuestion,
   Shapes,
   SquaresFour,
   Stack,
@@ -80,10 +81,11 @@ const FORMAT_ICONS: Record<string, Icon> = {
   Quiz: ListChecks,
   'Trail game': DiceFive,
   'Card duel': Cards,
+  'Mystery card': SealQuestion,
   Recap: ClockCounterClockwise,
   Diorama: Mountains,
 }
-const FORMAT_ORDER = [READ, 'Deck', 'Board', 'Book', 'Collage', 'Quiz', 'Trail game', 'Card duel', 'Recap', 'Diorama']
+const FORMAT_ORDER = [READ, 'Deck', 'Board', 'Book', 'Collage', 'Quiz', 'Trail game', 'Card duel', 'Mystery card', 'Recap', 'Diorama']
 function FormatIcon({ of, ...props }: Omit<IconProps, 'format'> & { of: string | null }) {
   const I = of ? (FORMAT_ICONS[of] ?? Article) : Shapes
   return <I weight="duotone" aria-hidden="true" {...props} />

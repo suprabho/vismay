@@ -35,7 +35,7 @@ export default function GamesSection({ games }: { games: HomeGames }) {
             The <em className="text-(--ba)">games</em>
           </h2>
           <p className="mt-3 max-w-[56ch] text-[15px] leading-[1.5] text-(--muted)">
-            Quizzes, dice races and card duels built from real numbers. Play alone against the page, or pass one device around.
+            Quizzes, dice races, card duels and mystery cards built from real numbers. Play alone against the page, or pass one device around.
           </p>
         </div>
         <nav aria-label="Kinds of game" className="flex flex-wrap gap-2">
