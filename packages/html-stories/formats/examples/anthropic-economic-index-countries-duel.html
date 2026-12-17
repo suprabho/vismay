@@ -115,6 +115,14 @@ p { font-size: 16.5px; line-height: 1.55; margin: 0 0 .7em; color: #E6DECD }
 .d-face[data-card="sg"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/sg.svg") }
 .d-rows { position: relative; z-index: 1; background: rgba(14, 23, 38, .7); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px) }
 .d-row { border-top-color: rgba(243, 234, 216, .1); min-height: 0 }
+/* each stat's own icon (Phosphor) in place of the format's up arrow: every number here wins high */
+.d-row-label .vz-i { display: none }
+.d-row-label::before, .card .c-stats > dt::before { content: ""; display: inline-block; flex: 0 0 auto; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; background: var(--saffron); -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat }
+.d-row[data-stat="share"], .card .c-stats > dt:nth-of-type(1) { --ico: url("https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/regular/chart-pie-slice.svg") }
+.d-row[data-stat="perhead"], .card .c-stats > dt:nth-of-type(2) { --ico: url("https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/regular/users-three.svg") }
+.d-row[data-stat="work"], .card .c-stats > dt:nth-of-type(3) { --ico: url("https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/regular/briefcase.svg") }
+.d-row[data-stat="study"], .card .c-stats > dt:nth-of-type(4) { --ico: url("https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/regular/graduation-cap.svg") }
+.d-row[data-stat="level"], .card .c-stats > dt:nth-of-type(5) { --ico: url("https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/regular/book-open-text.svg") }
 /* the written card */
 .card img.c-art { width: 150px; height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 12px }
 .card h3 .fi { border-radius: 2px; margin-right: 4px; font-size: .8em; vertical-align: .02em }
@@ -622,6 +630,11 @@ p { font-size: 16.5px; line-height: 1.55; margin: 0 0 .7em; color: #E6DECD }
 <!-- The duel runtime (it bundles the story runtime: charts and count-ups play when a card or the result opens). -->
 <script src="https://vizmaya.fyi/formats/duel@1.js"></script>
 <script>
+// The table's cards are copies of the written cards' lazy images, made as each
+// one is dealt; load those copies straight away so the picture is there.
+new MutationObserver(function () {
+  document.querySelectorAll('.d-face-art img[loading="lazy"]').forEach(function (img) { img.loading = 'eager' })
+}).observe(document.body, { childList: true, subtree: true })
 if (window.Story && window.d3) {
   var css = function (el, name) { return getComputedStyle(el).getPropertyValue(name).trim() }
 
