@@ -35,6 +35,8 @@
 
 /* ── A screen and a card, in every view ──────────────────────────────── */
 :where(.duel > [data-unit]) { box-sizing: border-box; width: 100%; max-width: var(--duel-width); margin: 0 auto; padding: 28px 20px 36px }
+/* the intro's two halves (the runtime splits it): one column unless wide */
+:where(.d-intro-main, .d-intro-side) { display: contents }
 /* focused by the runtime when they open, not by Tab: no ring round a whole screen */
 .duel > [data-unit]:is(:focus, :focus-visible), .cards > .card:is(:focus, :focus-visible) { outline: none }
 :where(.players) { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px }
@@ -266,6 +268,18 @@ html:not(.duel-on) [data-start] { display: none }
 html:not(.js) .d-stats > [data-stat]::after { content: " · higher wins"; font-size: 12.5px; opacity: .7 }
 html:not(.js) .d-stats > [data-stat][data-low]::after { content: " · lower wins" }
 html:not(.js) :is(.d-winner, .d-standings, .d-recap):empty { display: none }
+
+/* Wide screens: the intro spreads to the table's width, in two columns. */
+@media (min-width: 1100px) {
+  html.duel-on .duel > .d-intro-split { max-width: var(--duel-table); padding-inline: 48px }
+  html.duel-on .duel > .d-intro-split.vz-cur {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: clamp(48px, 6vw, 96px); align-items: center;
+  }
+  html.duel-on .d-intro-split > .d-intro-main { display: block; min-width: 0 }
+  html.duel-on .d-intro-split > .d-intro-side { display: flex; flex-direction: column; min-width: 0 }
+  html.duel-on .d-intro-split > .d-intro-side > :first-child { margin-top: 0 }
+  html.duel-on .d-intro-split > .d-intro-side > .hero { order: -1; margin: 0 0 22px; max-width: none }
+}
 
 @media (max-width: 640px) {
   :where(.duel > [data-unit]) { padding: 20px 16px 28px }

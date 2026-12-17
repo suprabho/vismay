@@ -393,6 +393,20 @@
       startBtn.setAttribute('data-start', '')
       intro.appendChild(startBtn)
     }
+    // Wide screens lay the intro out in two columns (duel.css): the pitch and
+    // the deal on the left; the stats, the players and the art on the right.
+    // The first .d-stats, .players or .hero and everything after it go right,
+    // so the order is the page's own, and narrow screens see no change.
+    var kids = [].slice.call(intro.children)
+    var sideFrom = kids.filter(function (c) { return c.matches('.d-stats, .players, .hero') })[0]
+    if (sideFrom && sideFrom !== kids[0] && kids.indexOf(startBtn) < kids.indexOf(sideFrom)) {
+      var introMain = el('div', 'd-intro-main')
+      var introSide = el('div', 'd-intro-side')
+      kids.forEach(function (c, i) { (i < kids.indexOf(sideFrom) ? introMain : introSide).appendChild(c) })
+      intro.appendChild(introMain)
+      intro.appendChild(introSide)
+      intro.classList.add('d-intro-split')
+    }
     var result = duel.querySelector('.d-result')
     if (!result) {
       ui.warn('duel: no <section class="d-result" data-unit>; a plain result screen is added')
