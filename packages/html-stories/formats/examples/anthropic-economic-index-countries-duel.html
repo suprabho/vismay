@@ -72,6 +72,8 @@ p { font-size: 16.5px; line-height: 1.55; margin: 0 0 .7em; color: #E6DECD }
 /* a card on the table: the illustration fills it, edge to edge; the name
    sits over its top and the stat rows over its foot */
 .d-face { position: relative; justify-content: space-between; background: var(--ground); overflow: hidden }
+/* no coloured strip along the top: the picture is the card */
+.d-face, .d-back { border-top: 1px solid var(--vz-line, rgba(127, 127, 127, .35)) }
 .d-face-art { position: absolute; inset: 0; z-index: 0; margin: 0; pointer-events: none; background: var(--ground) }
 .d-face-art img.c-art { width: 100%; height: 100%; margin: 0; padding: 0; object-fit: cover; object-position: 50% 45%; border-radius: 0 }
 .d-face-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 23, 38, .78) 0, rgba(14, 23, 38, 0) 26%, rgba(14, 23, 38, 0) 48%, rgba(14, 23, 38, .55) 100%) }
