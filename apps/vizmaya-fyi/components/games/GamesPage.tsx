@@ -14,7 +14,7 @@ import StoryTile from '@/components/home/StoryTile'
 /**
  * /games: every story that is played rather than read. A header with the
  * counts and a chip per kind, the newest game large, then one section per
- * kind (quiz, trail game, card duel): what it is and how many can play on
+ * kind (quiz, trail game, card duel, mystery card): what it is and how many can play on
  * the left, every game of that kind as a live tile on the right. Tiles share
  * the home page's preview budget (LivePreview), so only those on screen run.
  */
@@ -103,7 +103,7 @@ export default function GamesPage({ all, kinds, fontVars = '' }: { all: HomeStor
                 Play the <em className="text-(--third)">numbers</em>
               </h1>
               <p className="mt-6 max-w-[54ch] text-[17px] leading-[1.55] text-(--muted)">
-                Quizzes, dice races and card duels built from real data. Play alone against the page, or pass one device
+                Quizzes, dice races, card duels and mystery cards built from real data. Play alone against the page, or pass one device
                 around.
               </p>
             </div>

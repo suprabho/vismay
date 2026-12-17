@@ -8,12 +8,12 @@ export const revalidate = 60
 export const metadata: Metadata = {
   title: 'Games — vizmaya',
   description:
-    'Quizzes, dice races and card duels built from real numbers. Play alone against the page, or pass one device around.',
+    'Quizzes, dice races, card duels and mystery cards built from real numbers. Play alone against the page, or pass one device around.',
   alternates: { canonical: '/games' },
 }
 
 /**
- * Every published game (quiz, trail game, card duel), grouped by kind, in
+ * Every published game (quiz, trail game, card duel, mystery card), grouped by kind, in
  * the home page's colours and type (components/games/GamesPage.tsx).
  */
 export default async function GamesRoute() {

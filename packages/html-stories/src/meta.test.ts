@@ -331,3 +331,28 @@ console.log('meta: ok')
   assert.ok(one.some((x) => /^One stat decides the game: Pace is the best call in \d+% of simulated rounds/.test(x)), one.join('\n'))
   assert.ok(one.some((x) => / is almost never worth calling/.test(x)), one.join('\n'))
 }
+
+// The mystery lint: the duel's deck markup, written clues, cards the clues tell apart.
+{
+  const KEYS = ['a', 'b', 'c', 'd']
+  const legend = `<ul class="d-stats">${KEYS.map((k) => `<li data-stat="${k}"><b>${k.toUpperCase()}</b> what it is</li>`).join('')}</ul>`
+  const card = (name: string, row: number[], clues = ['A line several cards fit.', 'A line only this one fits.']) =>
+    `<li class="card" data-unit><h3>${name}</h3><dl class="c-stats">${row.map((v, i) => `<dt>${KEYS[i]}</dt><dd data-stat="${KEYS[i]}" data-value="${v}">${v}</dd>`).join('')}</dl><p class="c-note">What its numbers say.</p>` +
+    (clues.length ? `<ol class="c-clues">${clues.map((c) => `<li>${c}</li>`).join('')}</ol>` : '') + '</li>'
+  const page = (cards: string, { ends = true, stats = legend } = {}) =>
+    `<meta name="vizmaya:format" content="mystery"><script src="https://vizmaya.fyi/formats/mystery@1.js"></script><div class="mystery">` +
+    (ends ? `<section class="m-intro" data-unit><button data-start>Draw</button>${stats}</section>` : stats) +
+    `<ol class="cards">${cards}</ol>` + (ends ? '<section class="m-result" data-unit data-no-narrate><h2>Result</h2></section>' : '') + '</div>'
+  const mine = (html: string) => lintHtml(html).warnings.filter((w) => !/^Missing |^No photographs/.test(w))
+  const rows = Array.from({ length: 20 }, (_, c) => [(c * 7) % 20, (c * 3 + 5) % 20, (c * 11) % 20, (c * 13 + 4) % 20])
+  assert.deepEqual(mine(page(rows.map((r, c) => card(`Card ${c}`, r)).join(''))), [])
+  assert.ok(lintHtml('<meta name="vizmaya:format" content="mystery"><div class="mystery" data-unit></div>').warnings.some((x) => x.includes('the game has no deck')))
+  // twins, no written clues, a missing start and result, too few cards and stats
+  const bare = mine(page([card('Ann', [1, 2], []), card('Bo', [1, 2], []), ...rows.slice(0, 6).map((r, c) => card(`C${c}`, r.slice(0, 2), []))].join(''), { ends: false, stats: '' }))
+  for (const starts of ['No <section class="m-result"', 'No <button data-start>', 'No <ul class="d-stats">', 'The cards have 2 numbers', 'The deck has 8 cards', 'Ann and Bo have the same number on every stat', '8 of the 8 cards have no written clues']) {
+    assert.ok(bare.some((x) => x.startsWith(starts)), `mystery lint: ${starts}\n${bare.join('\n')}`)
+  }
+  // four numbers that rank the deck the same way, and no written clues: the clues never narrow it down
+  const same = mine(page(rows.map((_, c) => card(`Card ${c}`, [c, c * 2, c * 3, c * 4], [])).join('')))
+  assert.ok(same.some((x) => /of the cards drawn in 300 simulated games were never named/.test(x)), same.join('\n'))
+}

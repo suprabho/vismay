@@ -1,13 +1,14 @@
-# Story formats: book, board, deck, collage, quiz, trail, duel, recap
+# Story formats: book, board, deck, collage, quiz, trail, duel, mystery, recap
 
 Agent-authored HTML stories (`packages/html-stories`) are scrolling pages by
-default. This folder holds the runtimes for eight formats, which each site
-hosts so an agent only writes the content, its design and its charts. Six
+default. This folder holds the runtimes for nine formats, which each site
+hosts so an agent only writes the content, its design and its charts. Seven
 are not vertical scrollytelling (the quiz is played a question at a time,
-the trail is a dice game on a board, the duel a card game on a table);
+the trail is a dice game on a board, the duel a card game on a table, the
+mystery a guessing game over a line-up of cards);
 the collage and the recap scroll: across a board of torn paper choreographed
 in stop-motion, and beside a 3D race replay that their runtimes drive. (A
-ninth, the diorama, is retired; see below.)
+tenth, the diorama, is retired; see below.)
 
 | Format | What the reader does | Runtime |
 |---|---|---|
@@ -18,6 +19,7 @@ ninth, the diorama, is retired; see below.)
 | **Quiz** | Plays one question at a time: each answer is marked and explained, and a result screen gives the score, the verdict it earned and a by-topic breakdown. | `quiz@1.css` + `quiz@1.js` |
 | **Trail** | Plays a dice race along a board of numbered squares, with friends on one device or against the computer: a square moves a player forward or back, costs a turn, gives another roll or asks a question, and says why. | `trail@1.css` + `trail@1.js` |
 | **Duel** | Plays a stat-card game, with friends on one device or against the computer: each card is one row of data, whoever has the call picks the stat they think their card wins on, and the best number takes every card played. | `duel@1.css` + `duel@1.js` |
+| **Mystery** | Plays a guessing game, alone or with friends on one device or against the computer: a card is drawn in secret, its numbers and where they rank come out one clue at a time, and the earlier the right guess from the line-up, the more it scores. | `mystery@1.css` + `mystery@1.js` |
 | **Recap** (vizf1) | Scrolls chapters while the 3D race replay beside them jumps to each moment, camera and car. | `recap@1.css` + `recap@1.js` |
 
 `examples/` tells the same story (`vizmaya-data/odyssey-voyage`) as a book, a
@@ -25,7 +27,8 @@ board, a deck, a cut-out collage, a quiz and a trail game, so the only differenc
 them is the format; the Solar System's planets and big moons as a card duel
 (a duel needs a set of like things with numbers, which a voyage isn't), and
 the Odyssey's cast as a second duel (`odyssey-duel.html`: the things are the
-characters, the numbers where the poem names them); and the 2024 Austrian
+characters, the numbers where the poem names them), and the same Solar
+System deck as a mystery card game with written clues; and the 2024 Austrian
 Grand Prix as a recap. They are served at
 `<site>/formats/examples/<file>.html` (`FORMAT_EXAMPLES` in `src/formats.ts`)
 and the brief links to them.
@@ -670,6 +673,87 @@ takes what its name and rows leave), `--duel-p1` … `--duel-p4`; `--c` is a car
 about three rounds in four, so a game runs in streaks; a card's picture is
 cropped to what its rows leave of the card on the table; up to six stats fit a card on a phone, and
 with three or four players a phone shows the cards two to a row.
+
+## Mystery (`mystery.css`, `mystery.js`)
+
+The third game format, dealt from a duel's deck: a guessing game for one
+player, or two to four on one device (pass and play, or against the
+computer). A card is drawn in secret and its clues come out one at a time:
+its numbers, each with where it ranks in the deck, the vaguest first, then
+the lines the author wrote. Everyone guesses from the line-up of every card,
+and the earlier the right guess, the more it scores. As in the duel, nothing
+is invented: the clues are the card's own numbers.
+
+**Authoring:** `<main class="stage">` holds `<div class="mystery">` with a
+`.m-intro[data-unit]` (a `<button data-start>`, an optional
+`<div class="m-setup">` for the player picker, an optional
+`<ol class="players">`), the deck exactly as a duel's (`<ul class="d-stats">`,
+or `.m-stats`; `<ol class="cards">` of `<li class="card" data-unit>` with a
+heading, `.c-kicker`, `.c-art`, a `<dl class="c-stats">` of `<dd
+data-stat data-value>`, `.c-note`), and a `.m-result[data-unit]`. A card can
+add `<ol class="c-clues">`: its written clues, the vaguest first. On
+`.mystery`: `data-rounds` (cards a game, 5), `data-players` (1 to 4, 1),
+`data-bot` (0 to 1, 0.6), `data-title`. `data-low` on a stat ranks the
+lowest number first. A duel deck turns into a mystery by changing the
+wrapper, the intro and result classes, and adding written clues.
+
+**Rules.** Only cards with a clue can be drawn; a game draws `data-rounds` of
+them, none twice. A card's clues are its stats, ordered by how many other
+cards sit within `round(N / 8)` places of its rank on that stat (most first:
+the vaguest), then its written clues in the page's order. The first clue is
+out when the card is drawn. Players take turns, a different one starting each
+card: guess a card from the line-up, or pass. A right guess scores `clues -
+shown + 1` and ends the card. A wrong guess rules that card out of the
+line-up and the guesser out of this card. When every player still in has
+passed, the next clue comes out; when the clues run out, or every player has
+guessed wrong, nobody scores and the card is turned over. Most points wins;
+level, a draw. Alone, the score is out of the most the drawn cards could
+have scored.
+
+**The engine** is the first thing in `mystery.js`, pure like the duel's:
+`config(raw)` works out each card's ranks (`rank[c][s]`), its clue order
+(`order[c]`: stat indexes, then `-1`, `-2`… for written clues) and the bots'
+`spread`; `create(cfg, players, seed)` draws the cards (mulberry32);
+`apply(cfg, state, move)` returns the next state and the events to show
+(`guess` or `pass`, then `solve` or `reveal` and `next`, or `clue` and
+`turn`, and at the end `win`, `draw` or `done`); `playOut` plays a game of
+bots. A move is `{ type: 'guess', card }`, `{ type: 'pass' }` or
+`{ type: 'auto' }`: a bot keeps every card within `spread` places of each
+rank shown (`round((1 - skill) × N / 3)`, halved by each written clue), and
+guesses among them when two or fewer are left or on the last clue.
+
+- **`src/mysterySim.ts` mirrors `config`, `create`, `apply` and `playOut`**;
+  `src/mystery.test.ts` plays the same decks, moves and seeds through both.
+  It reads the deck with the duel's parser (`parseDuel` takes the classes).
+- **The lint** (`lintMystery` in `src/meta.ts`) checks the deck as the duel's
+  does, warns on cards no clue tells apart and on decks with few written
+  clues, then plays 300 games of two middling bots and warns when many drawn
+  cards are never named, or one card rarely is.
+
+**The runtime** (`html.mystery-on`) shows one screen at a time (`intro`,
+`play`, `result` on `data-vz-screen`).
+
+- *Intro:* the picker (`.m-setup`: Just me, 2, 3, 4; against the computer or
+  friends), and a "Ranked highest/lowest first" chip (`.m-dir`) on each stat.
+- *Play:* the card count and the scores (`.vz-mystery-hud`), then the table
+  (`.m-table`): the case (`.m-case`: the card face down, `.m-back`, and the
+  clues so far, `.m-clue`, with what a right guess is worth now) and the
+  line-up (`.m-grid` of `.m-suspect` buttons: the card's art and name).
+  Picking one marks it `.is-picked` and arms "Guess …"; Pass (or "Another
+  clue" alone) waits. A wrong guess strikes the card out (`.is-out`) with the
+  guesser's dot. When the card is named or given up, it turns over
+  (`.m-face`, `.is-solved` if named; tap it to open the written card), the
+  rest of its clues show dashed (`.is-unseen`), and the game waits for Next
+  card.
+- *Result:* fills `.m-winner`, `.m-standings` (hidden alone) and `.m-recap`
+  (each card, who named it, on which clue), shows `[data-when="solo"]`,
+  `"win"`, `"lose"` or `"draw"`, and adds Play again and Share.
+- Keys: Enter or Space guesses the picked card or goes on, Esc unpicks or
+  closes a card. Events: `mystery:move`, `mystery:complete`, and
+  `vizmaya:mystery-complete` to a parent window. `#seed=<n>` fixes the draw.
+
+The reference page is `examples/solar-system-mystery.html`: the Solar System
+duel's twenty worlds and five numbers, with two written clues a card.
 
 ## Recap (`recap.css`, `recap.js`) — vizf1 only
 

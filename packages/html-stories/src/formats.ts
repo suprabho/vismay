@@ -1,9 +1,9 @@
 /**
  * Story formats for agent-authored HTML stories. `scroll` is the classic
- * long page; `book`, `board`, `deck`, `collage`, `quiz`, `trail`, `duel` and `recap` are
+ * long page; `book`, `board`, `deck`, `collage`, `quiz`, `trail`, `duel`, `mystery` and `recap` are
  * formats whose mechanics (page turns, the board's camera, slides and cards,
  * the collage's torn paper and stop-motion choreography, the quiz's marking
- * and score, the trail's board, dice and turns, the duel's deal, table and rounds, the race replay beside the chapters, the one-column view) come from versioned runtimes each site
+ * and score, the trail's board, dice and turns, the duel's deal, table and rounds, the mystery's draw, clues and line-up, the race replay beside the chapters, the one-column view) come from versioned runtimes each site
  * hosts at /formats/<name>@<major>.js and .css (sources in ../formats, served
  * by ./formatsApi). `recap` is vizf1's: it frames the site's 3D race replay. The agent writes
  * the content markup, its design and its charts; a page declares its format
@@ -21,7 +21,7 @@
 import type { RandomizerId } from '@vismay/randomizer/types'
 import { HTML_STORY_APP_META, type HtmlStoryApp } from './apps'
 
-export type HtmlStoryFormat = 'scroll' | 'book' | 'board' | 'deck' | 'diorama' | 'collage' | 'quiz' | 'trail' | 'duel' | 'recap'
+export type HtmlStoryFormat = 'scroll' | 'book' | 'board' | 'deck' | 'diorama' | 'collage' | 'quiz' | 'trail' | 'duel' | 'mystery' | 'recap'
 /** Formats no longer offered for new stories; published ones still render. */
 export type RetiredHtmlStoryFormat = 'diorama'
 /** The formats a new story can be written in. */
@@ -30,14 +30,15 @@ export type AuthorableHtmlStoryFormat = Exclude<HtmlStoryFormat, RetiredHtmlStor
  * The formats a hosted runtime drives and a brief can be written for. (The
  * name predates `collage` and `recap`, which scroll like a page, `quiz`,
  * which is played a question at a time, `trail`, a dice game on a board, and
- * `duel`, a stat-card game; a runtime drives them all the same.)
+ * `duel`, a stat-card game, and `mystery`, a guessing game dealt from the same
+ * kind of deck; a runtime drives them all the same.)
  */
 export type PagedHtmlStoryFormat = Exclude<AuthorableHtmlStoryFormat, 'scroll'>
 
-export const HTML_STORY_FORMATS: readonly HtmlStoryFormat[] = ['scroll', 'book', 'board', 'deck', 'diorama', 'collage', 'quiz', 'trail', 'duel', 'recap']
+export const HTML_STORY_FORMATS: readonly HtmlStoryFormat[] = ['scroll', 'book', 'board', 'deck', 'diorama', 'collage', 'quiz', 'trail', 'duel', 'mystery', 'recap']
 export const RETIRED_HTML_STORY_FORMATS: readonly RetiredHtmlStoryFormat[] = ['diorama']
-export const AUTHORABLE_HTML_STORY_FORMATS: readonly AuthorableHtmlStoryFormat[] = ['scroll', 'book', 'board', 'deck', 'collage', 'quiz', 'trail', 'duel', 'recap']
-export const PAGED_HTML_STORY_FORMATS: readonly PagedHtmlStoryFormat[] = ['book', 'board', 'deck', 'collage', 'quiz', 'trail', 'duel', 'recap']
+export const AUTHORABLE_HTML_STORY_FORMATS: readonly AuthorableHtmlStoryFormat[] = ['scroll', 'book', 'board', 'deck', 'collage', 'quiz', 'trail', 'duel', 'mystery', 'recap']
+export const PAGED_HTML_STORY_FORMATS: readonly PagedHtmlStoryFormat[] = ['book', 'board', 'deck', 'collage', 'quiz', 'trail', 'duel', 'mystery', 'recap']
 
 export function isRetiredHtmlStoryFormat(value: unknown): value is RetiredHtmlStoryFormat {
   return typeof value === 'string' && (RETIRED_HTML_STORY_FORMATS as readonly string[]).includes(value)
@@ -137,6 +138,12 @@ export const HTML_STORY_FORMAT_META: Record<HtmlStoryFormat, HtmlStoryFormatMeta
     suits: 'a set of comparable things with real numbers to their name: the players of a match, the drivers of a season, countries, ships, planets',
     unit: 'card',
   },
+  mystery: {
+    label: 'Mystery card',
+    reader: 'Plays a guessing game, alone, with friends on one device or against the page: a card is drawn in secret, its numbers and where they rank come out one clue at a time, and naming it from the line-up on fewer clues scores more.',
+    suits: 'a set of things with real numbers to their name that readers think they know: planets, countries, the clubs of a league, the players of a season',
+    unit: 'card',
+  },
   recap: {
     label: 'Race recap',
     reader: 'Scrolls the story while the 3D race replay beside it jumps to each moment, camera and car.',
@@ -183,13 +190,14 @@ export const FORMAT_EXAMPLES: Record<PagedHtmlStoryFormat, string> = {
   quiz: 'odyssey-quiz.html',
   trail: 'odyssey-trail.html',
   duel: 'solar-system-duel.html',
+  mystery: 'solar-system-mystery.html',
   recap: 'austria-2024-recap.html',
 }
 
 /**
  * The reference page for a format: the Odyssey voyage told as a book, a board,
  * a deck, a cut-out collage, a quiz or a trail game; the Solar System's planets and big moons
- * as a card duel; the 2024 Austrian Grand Prix as a race recap.
+ * as a card duel and as a mystery card game; the 2024 Austrian Grand Prix as a race recap.
  */
 export function formatExampleUrl(app: HtmlStoryApp, format: PagedHtmlStoryFormat): string {
   return `${formatsBaseUrl(app)}/examples/${FORMAT_EXAMPLES[format]}`
@@ -200,6 +208,6 @@ export function formatExampleUrl(app: HtmlStoryApp, format: PagedHtmlStoryFormat
  * an epic is a journey told in order (a book), an Atlas spin a place built
  * from many pieces (a board), a Ledger, Desk, Football Desk, NBA Desk, OCW Desk, Landmark Desk, 100 Desk, Evidence Desk, Frontier Desk or Curious Desk spin an argument (a deck).
  */
-export function suggestedFormatFor(randomizer: RandomizerId): Exclude<PagedHtmlStoryFormat, 'recap' | 'quiz' | 'trail' | 'duel'> {
+export function suggestedFormatFor(randomizer: RandomizerId): Exclude<PagedHtmlStoryFormat, 'recap' | 'quiz' | 'trail' | 'duel' | 'mystery'> {
   return randomizer === 'epics' ? 'book' : randomizer === 'atlas' ? 'board' : 'deck'
 }
