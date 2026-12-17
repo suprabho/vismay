@@ -37,15 +37,18 @@ assert.ok(engine && typeof engine.apply === 'function', 'duel.js exports its eng
 const example = readFileSync(join(formats, 'examples', 'solar-system-duel.html'), 'utf8')
 const odyssey = readFileSync(join(formats, 'examples', 'odyssey-duel.html'), 'utf8')
 const premier = readFileSync(join(formats, 'examples', 'premier-league-2003-04-duel.html'), 'utf8')
+const aei = readFileSync(join(formats, 'examples', 'anthropic-economic-index-countries-duel.html'), 'utf8')
 const stat = (key: string, low = false) => ({ key, low })
 // A deck from a formula: card c's number on stat s.
 const deck = (cards: number, stats: number, at: (c: number, s: number) => number | null) =>
   Array.from({ length: cards }, (_, c) => Array.from({ length: stats }, (_, s) => at(c, s)))
 const decks: DuelRaw[] = [
-  // the reference deck, the Odyssey's cast and the 2003-04 Premier League
+  // the reference deck, the Odyssey's cast, the 2003-04 Premier League and
+  // the Economic Index's countries
   parseDuel(example)!.raw,
   parseDuel(odyssey)!.raw,
   parseDuel(premier)!.raw,
+  parseDuel(aei)!.raw,
   // scattered numbers, one stat where the lower wins, a short game, a weak bot
   { stats: [stat('a'), stat('b', true), stat('c'), stat('d')], cards: deck(23, 4, (c, s) => ((c * 37 + s * 11) % 23) + (s === 2 ? c % 3 : 0)), rounds: 9, skill: 0.4 },
   // few distinct numbers (ties and a pot), holes in the data, a perfect bot
@@ -143,7 +146,7 @@ for (const [d, raw] of decks.entries()) {
     assert.ok(run.draws < 0.2 && run.tieRounds < 0.05)
   }
   // …and the deck above with one card that beats everything is caught.
-  const rigged = simulateDuel(duelConfig(decks[5]!))
+  const rigged = simulateDuel(duelConfig(decks[6]!))
   assert.ok(rigged.cardWins[0]! > 0.95)
 }
 
@@ -187,6 +190,29 @@ for (const [d, raw] of decks.entries()) {
     assert.ok(Math.max(...run.calls) < 0.4 && Math.min(...run.calls) > 0.08, `premier league, ${players} players: calls ${run.calls.map((c) => c.toFixed(2))}`)
     assert.ok(Math.max(...run.cardWins.map((w) => w ?? 0)) < 0.8, `premier league, ${players} players: a card wins too often`)
     assert.ok(Math.min(...run.cardWins.map((w) => w ?? 0)) > 0.08, `premier league, ${players} players: a card never wins`)
+    assert.ok(run.draws < 0.2 && run.tieRounds < 0.05)
+  }
+}
+
+// The Anthropic Economic Index, October 2026: the 32 countries with the
+// biggest share of Claude.ai conversations, five numbers each from the
+// release's country data (examples/anthropic-economic-index-countries-duel.html,
+// Sources and method). Poland, with no number in the top 19, is the weakest card.
+{
+  const parsed = parseDuel(aei)!
+  const cfg = duelConfig(parsed.raw)
+  assert.equal(parsed.cards.length, 32)
+  assert.deepEqual(parsed.stats.map((s) => `${s.key}${s.low ? ' (low)' : ''}`), ['share', 'perhead', 'work', 'study', 'level'])
+  assert.ok(parsed.cards.every((c) => c.named && parsed.stats.every((s) => typeof c.values[s.key] === 'number')))
+  const us = parsed.cards.find((c) => c.name === 'United States')!
+  // a sixth of all conversations, ninth per head
+  assert.deepEqual(us.values, { share: 17.34, perhead: 3.25, work: 42.21, study: 12.32, level: 12.33 })
+  for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) assert.ok(statAgreement(cfg, a, b) < 0.5, `economic index: stats ${a} and ${b} rank the deck alike`)
+  for (const players of [2, 3, 4]) {
+    const run = simulateDuel(cfg, { players })
+    assert.ok(Math.max(...run.calls) < 0.4 && Math.min(...run.calls) > 0.08, `economic index, ${players} players: calls ${run.calls.map((c) => c.toFixed(2))}`)
+    assert.ok(Math.max(...run.cardWins.map((w) => w ?? 0)) < 0.8, `economic index, ${players} players: a card wins too often`)
+    assert.ok(Math.min(...run.cardWins.map((w) => w ?? 0)) > 0.02, `economic index, ${players} players: a card never wins`)
     assert.ok(run.draws < 0.2 && run.tieRounds < 0.05)
   }
 }

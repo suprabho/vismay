@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who uses Claude, and for what: 32 countries as a card duel</title>
+<meta name="description" content="The 32 countries with the biggest share of Claude.ai use in October 2026, one card each, with five numbers from Anthropic’s Economic Index: share of use, use per head, work, coursework and how much schooling the prompts read at.">
+<meta property="og:title" content="Who uses Claude, and for what: 32 countries, dealt">
+<meta property="og:description" content="Five numbers a card, all from the Anthropic Economic Index for October 2026. Call the stat you think your country wins on.">
+<meta property="og:image" content="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/hero-f3c741ed53.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="vizmaya:theme" content="background:#0E1726; surface:#16223A; text:#F3EAD8; muted:#A9B3C4; line:#26344F; accent:#E8A33D; accent2:#C8463B; teal:#2E8C87">
+<meta name="vizmaya:format" content="duel">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/css/flag-icons.min.css">
+<!-- The duel format: the deal, the table, the rounds, a card's own words, the deck as one page. -->
+<link rel="stylesheet" href="https://vizmaya.fyi/formats/duel@1.css">
+<style>
+/* ── Tokens ──────────────────────────────────────────────────────────────
+   A screenprinted travel poster: four inks (navy ground, cream, saffron,
+   teal, and a brick red for losses), Fraunces for headings and names, Plex
+   Sans with tabular numerals for everything else. Each card's picture is an
+   illustration of a landmark of that country drawn for this story; the flag
+   sits beside the name. The game itself is duel@1.css and duel@1.js. */
+:root {
+  --ground: #0E1726; --surface: #16223A; --card: #15203A; --cream: #F3EAD8; --muted: #A9B3C4; --line: #26344F;
+  --saffron: #E8A33D; --teal: #2E8C87; --brick: #C8463B;
+  --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --sans: 'IBM Plex Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  /* the format's tokens */
+  --duel-win: var(--saffron); --duel-lose: var(--brick); --duel-tie: var(--muted); --duel-card: var(--card); --duel-back: #1B2A47;
+  --vz-accent: var(--saffron);
+  /* the chart's */
+  --c-ink: var(--cream); --c-muted: var(--muted); --c-line: var(--line); --font-chart: var(--sans);
+}
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--ground); color: var(--cream) }
+body { font-family: var(--sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased }
+.stage { background: radial-gradient(ellipse at 50% -10%, #1C2C4C 0, var(--ground) 38rem) }
+a { color: inherit }
+:focus-visible { outline: 2px solid var(--saffron); outline-offset: 3px }
+/* also in duel@1.css; here too so a page that can't reach it still reads */
+.chart:empty::before { content: attr(data-alt); display: block; font-style: italic; font-size: 15px; line-height: 1.45; color: var(--muted) }
+html:not(.duel-on) [data-start] { display: none }
+
+h1, h2, h3 { font-family: var(--serif); margin: 0; font-weight: 800 }
+h1 { font-size: clamp(38px, 7.4vw, 62px); line-height: 1; letter-spacing: -.015em; max-width: 14ch }
+h2 { font-size: clamp(30px, 5.2vw, 42px); line-height: 1.05 }
+h3 { font-size: 24px; line-height: 1.15 }
+p { font-size: 16.5px; line-height: 1.55; margin: 0 0 .7em; color: #E6DECD }
+.kicker { font: 600 12.5px/1.4 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--saffron); margin: 0 0 12px }
+.dek { font-size: 19px; font-weight: 500; margin-top: 18px; max-width: 42ch }
+.how { font-size: 15px; color: var(--muted); max-width: 50ch; margin-top: 26px }
+.d-stats { font-size: 14.5px; color: #E6DECD; max-width: 56ch }
+.d-stats b { color: var(--cream); font-weight: 700 }
+.d-dir { font-weight: 600; color: var(--saffron) }
+.players { font: 600 13px/1.4 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--muted) }
+.players::before { content: "Playing as"; flex: 0 0 100% }
+.players li { color: var(--cream) }
+.players .fi { margin-right: 6px; border-radius: 2px }
+.start {
+  appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+  padding: 15px 26px; border-radius: 28px; background: var(--saffron); color: var(--ground); font: 700 17px/1 var(--sans); letter-spacing: .01em;
+}
+.start:hover { background: #F0B75C }
+.start svg { width: 18px; height: 18px }
+.by { font: 600 12px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 22px 0 0 }
+.src { font: 12.5px/1.5 var(--sans); color: var(--muted); margin: 10px 0 0 }
+
+/* a card on the table: the illustration fills it, edge to edge; the name
+   sits over its top and the stat rows over its foot */
+.d-face { position: relative; justify-content: space-between; background: var(--ground); overflow: hidden }
+.d-face-art { position: absolute; inset: 0; z-index: 0; margin: 0; pointer-events: none; background: var(--ground) }
+.d-face-art img.c-art { width: 100%; height: 100%; margin: 0; padding: 0; object-fit: cover; object-position: 50% 45%; border-radius: 0 }
+.d-face-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 23, 38, .78) 0, rgba(14, 23, 38, 0) 26%, rgba(14, 23, 38, 0) 48%, rgba(14, 23, 38, .55) 100%) }
+.d-face-top { position: static; flex: 0 0 auto; justify-content: flex-start; padding: 12px 0 8px }
+.d-face-kicker, .d-face-name { position: relative; z-index: 1; text-shadow: 0 1px 6px rgba(0, 0, 0, .75) }
+.d-face-name { font-family: var(--serif); font-weight: 800; font-size: 21px; line-height: 1.1 }
+.d-face-name::before { content: ""; display: inline-block; width: 1.25em; height: .94em; margin-right: .35em; vertical-align: -.08em; background: center / cover no-repeat; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3) }
+.d-face[data-card="us"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/us.svg") }
+.d-face[data-card="in"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/in.svg") }
+.d-face[data-card="br"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/br.svg") }
+.d-face[data-card="fr"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/fr.svg") }
+.d-face[data-card="kr"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/kr.svg") }
+.d-face[data-card="de"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/de.svg") }
+.d-face[data-card="jp"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/jp.svg") }
+.d-face[data-card="gb"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/gb.svg") }
+.d-face[data-card="id"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/id.svg") }
+.d-face[data-card="ca"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/ca.svg") }
+.d-face[data-card="au"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/au.svg") }
+.d-face[data-card="es"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/es.svg") }
+.d-face[data-card="it"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/it.svg") }
+.d-face[data-card="mx"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/mx.svg") }
+.d-face[data-card="co"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/co.svg") }
+.d-face[data-card="vn"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/vn.svg") }
+.d-face[data-card="ar"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/ar.svg") }
+.d-face[data-card="pk"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/pk.svg") }
+.d-face[data-card="nl"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/nl.svg") }
+.d-face[data-card="tr"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/tr.svg") }
+.d-face[data-card="ph"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/ph.svg") }
+.d-face[data-card="pe"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/pe.svg") }
+.d-face[data-card="th"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/th.svg") }
+.d-face[data-card="sa"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/sa.svg") }
+.d-face[data-card="pl"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/pl.svg") }
+.d-face[data-card="ch"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/ch.svg") }
+.d-face[data-card="cl"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/cl.svg") }
+.d-face[data-card="ae"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/ae.svg") }
+.d-face[data-card="eg"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/eg.svg") }
+.d-face[data-card="tw"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/tw.svg") }
+.d-face[data-card="ng"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/ng.svg") }
+.d-face[data-card="sg"] .d-face-name::before { background-image: url("https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.5.0/flags/4x3/sg.svg") }
+.d-rows { position: relative; z-index: 1; background: rgba(14, 23, 38, .7); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px) }
+.d-row { border-top-color: rgba(243, 234, 216, .1); min-height: 0 }
+/* the written card */
+.card img.c-art { width: 150px; height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 12px }
+.card h3 .fi { border-radius: 2px; margin-right: 4px; font-size: .8em; vertical-align: .02em }
+/* the back of every card */
+.d-back { background: url("https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-back-a66fb8f49a.png") center / cover, #1B2A47 }
+.hero { margin: 30px 0 0; max-width: 640px }
+.hero img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; background: var(--surface) }
+.hero figcaption { font: 600 11px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 8px }
+.card h3 { margin-bottom: 4px }
+.card .c-kicker, .d-face-kicker { font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--saffron); opacity: 1 }
+.card .c-stats, .d-row { font-family: var(--sans); font-size: 14px }
+.card .c-stats > dd, .d-row-value { font-weight: 700 }
+.c-note { font-size: 14.5px; line-height: 1.5; margin: 0 }
+.d-winner { font-family: var(--serif); font-weight: 800; font-size: 30px }
+.d-round, .d-pot { font-family: var(--sans); font-weight: 700; letter-spacing: .06em; text-transform: uppercase }
+.d-result .after { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line) }
+.d-result .after h3 { font: 600 13px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--saffron); margin: 0 0 10px }
+.sources { margin: 0; padding-left: 20px; font-size: 14.5px; line-height: 1.5; color: #E6DECD }
+.sources li { margin-bottom: 6px }
+@media (max-width: 640px) {
+  .d-face-name { font-size: 16px }
+  .d-row { font-size: 12.5px }
+}
+</style>
+</head>
+<body>
+
+<main class="stage" aria-label="Who uses Claude, and for what: 32 countries as a card game">
+  <div class="duel" data-title="Who uses Claude, and for what" data-players="2">
+
+    <section class="d-intro" data-unit aria-label="Start">
+      <p class="kicker">Card game · Anthropic Economic Index, October 2026</p>
+      <h1>Who uses Claude, and for what</h1>
+      <p class="dek">The 32 countries with the biggest share of Claude.ai conversations, one card each. The biggest users aren’t the keenest per head, and the busiest workers aren’t the busiest students.</p>
+      <div class="d-setup"></div>
+      <button type="button" class="start" data-start>Deal the cards <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <p class="how">The deck is shuffled and dealt. Whoever has the call sees their top card and picks one of its numbers; every top card is turned over, and the best one on that number wins them all and calls next. Tap a card to read it. Most cards at the end wins.</p>
+      <ul class="d-stats" aria-label="The five numbers on every card">
+        <li data-stat="share"><b>Share</b> The country’s share of all Claude.ai conversations in October 2026, out of 118 countries with enough data.</li>
+        <li data-stat="perhead"><b>Per head</b> Anthropic’s AI Usage Index: share of conversations over share of the world’s working-age population. 1× is exactly its size; 3× is three times as much.</li>
+        <li data-stat="work"><b>Work</b> The share of the country’s conversations about a job.</li>
+        <li data-stat="study"><b>Study</b> The share about coursework: homework, essays, exam revision.</li>
+        <li data-stat="level"><b>Prompt level</b> How many years of schooling it takes to understand the average prompt, as Claude estimates it.</li>
+      </ul>
+      <ol class="players">
+        <li data-color="#E8A33D"><span class="fi fi-sg" aria-hidden="true"></span>Singapore</li>
+        <li data-color="#2E8C87"><span class="fi fi-br" aria-hidden="true"></span>São Paulo</li>
+        <li data-color="#C8463B"><span class="fi fi-kr" aria-hidden="true"></span>Seoul</li>
+        <li data-color="#F3EAD8"><span class="fi fi-in" aria-hidden="true"></span>Bengaluru</li>
+      </ol>
+      <p class="by">vizmaya desk · 17 December 2026 · Data: Anthropic Economic Index</p>
+      <figure class="hero"><img src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/hero-f3c741ed53.png" alt="A fan of playing cards, each printed with a landmark: the Eiffel Tower, Mount Fuji, the Taj Mahal, the Golden Gate Bridge, the Sydney Opera House and the pyramids, in front of a globe."><figcaption>Illustration: AI-generated</figcaption></figure>
+    </section>
+
+    <ol class="cards">
+      <li class="card" data-unit data-id="us" data-color="#3C6FD1">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-usa-05e2e80571.png" alt="" loading="lazy">
+        <p class="c-kicker">#1 by share</p>
+        <h3><span class="fi fi-us" aria-hidden="true"></span> United States</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="17.34">17.34%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="3.25">3.25×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="42.21">42.21%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="12.32">12.32%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.33">12.33 yrs</dd>
+        </dl>
+        <p class="c-note">A sixth of all Claude.ai conversations, 17.34%, more than India, Brazil and France put together. Per person, though, it is only ninth.</p>
+      </li>
+      <li class="card" data-unit data-id="in" data-color="#E8A33D">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-india-5ff988e654.png" alt="" loading="lazy">
+        <p class="c-kicker">#2 by share</p>
+        <h3><span class="fi fi-in" aria-hidden="true"></span> India</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="6.41">6.41%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="0.27">0.27×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="48.63">48.63%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="20.97">20.97%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="11.68">11.68 yrs</dd>
+        </dl>
+        <p class="c-note">Second by share and 31st of 32 per head: India’s 6.41% of usage is a small slice for a country with so many working-age people.</p>
+      </li>
+      <li class="card" data-unit data-id="br" data-color="#2E8C87">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-brazil-f13017e3db.png" alt="" loading="lazy">
+        <p class="c-kicker">#3 by share</p>
+        <h3><span class="fi fi-br" aria-hidden="true"></span> Brazil</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="4.28">4.28%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="1.2">1.2×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="59.45">59.45%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="10.53">10.53%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.56">12.56 yrs</dd>
+        </dl>
+        <p class="c-note">Third by share and second on Work: 59.45% of Brazil’s conversations are about a job.</p>
+      </li>
+      <li class="card" data-unit data-id="fr" data-color="#3C6FD1">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-france-c03e4b775f.png" alt="" loading="lazy">
+        <p class="c-kicker">#4 by share</p>
+        <h3><span class="fi fi-fr" aria-hidden="true"></span> France</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="3.95">3.95%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="3.88">3.88×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="41.45">41.45%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="12.03">12.03%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="11.65">11.65 yrs</dd>
+        </dl>
+        <p class="c-note">Fourth by share and sixth per head, but its prompts read at 11.65 years of schooling, 28th in the deck.</p>
+      </li>
+      <li class="card" data-unit data-id="kr" data-color="#C8463B">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-south-korea-4e601a10e5.png" alt="" loading="lazy">
+        <p class="c-kicker">#5 by share</p>
+        <h3><span class="fi fi-kr" aria-hidden="true"></span> South Korea</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="3.57">3.57%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="4.06">4.06×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="50.46">50.46%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="14.65">14.65%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="13.53">13.53 yrs</dd>
+        </dl>
+        <p class="c-note">Fourth per head and second on Prompt level, 13.53 years. Probably the strongest card in the deck: no number outside the top 17.</p>
+      </li>
+      <li class="card" data-unit data-id="de" data-color="#E8A33D">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-germany-fff10272af.png" alt="" loading="lazy">
+        <p class="c-kicker">#6 by share</p>
+        <h3><span class="fi fi-de" aria-hidden="true"></span> Germany</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="3.44">3.44%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="2.71">2.71×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="39.03">39.03%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="10.96">10.96%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.08">12.08 yrs</dd>
+        </dl>
+        <p class="c-note">Sixth by share, yet 31st on Work at 39.03%. About half of Germany’s conversations are personal: neither a job nor coursework.</p>
+      </li>
+      <li class="card" data-unit data-id="jp" data-color="#C8463B">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-japan-1c41d69881.png" alt="" loading="lazy">
+        <p class="c-kicker">#7 by share</p>
+        <h3><span class="fi fi-jp" aria-hidden="true"></span> Japan</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="3.1">3.1%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="1.76">1.76×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="49.4">49.4%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="6.35">6.35%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="13.22">13.22 yrs</dd>
+        </dl>
+        <p class="c-note">The least coursework in the deck, 6.35%, and third on Prompt level at 13.22 years.</p>
+      </li>
+      <li class="card" data-unit data-id="gb" data-color="#3C6FD1">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-united-kingdom-a999cac5fd.png" alt="" loading="lazy">
+        <p class="c-kicker">#8 by share</p>
+        <h3><span class="fi fi-gb" aria-hidden="true"></span> United Kingdom</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="3.07">3.07%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="2.89">2.89×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="45.64">45.64%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="8.3">8.3%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.25">12.25 yrs</dd>
+        </dl>
+        <p class="c-note">Eighth by share and tenth per head, but only 8.3% of British conversations are coursework, 29th of 32.</p>
+      </li>
+      <li class="card" data-unit data-id="id" data-color="#C8463B">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-indonesia-965bee66cc.png" alt="" loading="lazy">
+        <p class="c-kicker">#9 by share</p>
+        <h3><span class="fi fi-id" aria-hidden="true"></span> Indonesia</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="2.91">2.91%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="0.62">0.62×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="32.31">32.31%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="50.99">50.99%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.66">12.66 yrs</dd>
+        </dl>
+        <p class="c-note">Half of Indonesia’s conversations, 50.99%, are coursework, the most in the deck by far. Work, at 32.31%, is the least.</p>
+      </li>
+      <li class="card" data-unit data-id="ca" data-color="#C8463B">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-canada-79ba05d0e6.png" alt="" loading="lazy">
+        <p class="c-kicker">#10 by share</p>
+        <h3><span class="fi fi-ca" aria-hidden="true"></span> Canada</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="2.58">2.58%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="3.97">3.97×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="39.71">39.71%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="17.21">17.21%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.1">12.1 yrs</dd>
+        </dl>
+        <p class="c-note">Fifth per head: Canadians use Claude almost four times (3.97) as much as their share of the world’s working-age people would suggest.</p>
+      </li>
+      <li class="card" data-unit data-id="au" data-color="#2E8C87">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-australia-72a226ba3a.png" alt="" loading="lazy">
+        <p class="c-kicker">#11 by share</p>
+        <h3><span class="fi fi-au" aria-hidden="true"></span> Australia</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="2.39">2.39%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="5.64">5.64×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="43.96">43.96%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="18.15">18.15%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.46">12.46 yrs</dd>
+        </dl>
+        <p class="c-note">Second per head at 5.64. Only Singapore uses Claude more for its size.</p>
+      </li>
+      <li class="card" data-unit data-id="es" data-color="#E8A33D">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-spain-0a5753fa36.png" alt="" loading="lazy">
+        <p class="c-kicker">#12 by share</p>
+        <h3><span class="fi fi-es" aria-hidden="true"></span> Spain</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="2.16">2.16%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="2.78">2.78×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="47.79">47.79%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="13.51">13.51%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.22">12.22 yrs</dd>
+        </dl>
+        <p class="c-note">Mid-table on almost everything: 11th per head, 17th on Work, 18th on Prompt level. A card for the safe call.</p>
+      </li>
+      <li class="card" data-unit data-id="it" data-color="#2E8C87">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-italy-5269c936ac.png" alt="" loading="lazy">
+        <p class="c-kicker">#13 by share</p>
+        <h3><span class="fi fi-it" aria-hidden="true"></span> Italy</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="1.82">1.82%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="2.01">2.01×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="47.35">47.35%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="11.5">11.5%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.54">12.54 yrs</dd>
+        </dl>
+        <p class="c-note">13th by share, 14th per head, 12th on Prompt level: no weak number and no great one.</p>
+      </li>
+      <li class="card" data-unit data-id="mx" data-color="#2E8C87">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-mexico-4e25476a95.png" alt="" loading="lazy">
+        <p class="c-kicker">#14 by share</p>
+        <h3><span class="fi fi-mx" aria-hidden="true"></span> Mexico</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="1.56">1.56%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="0.73">0.73×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="48.99">48.99%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="22.52">22.52%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.11">12.11 yrs</dd>
+        </dl>
+        <p class="c-note">Sixth on Study: 22.52% of Mexico’s conversations are coursework.</p>
+      </li>
+      <li class="card" data-unit data-id="co" data-color="#E8A33D">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-colombia-d8146b86c6.png" alt="" loading="lazy">
+        <p class="c-kicker">#15 by share</p>
+        <h3><span class="fi fi-co" aria-hidden="true"></span> Colombia</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="1.32">1.32%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="1.47">1.47×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="50.23">50.23%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="26.93">26.93%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.69">12.69 yrs</dd>
+        </dl>
+        <p class="c-note">Fourth on Study at 26.93% and seventh on Prompt level: Colombia’s conversations lean towards the classroom.</p>
+      </li>
+      <li class="card" data-unit data-id="vn" data-color="#C8463B">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-vietnam-321d34afcb.png" alt="" loading="lazy">
+        <p class="c-kicker">#16 by share</p>
+        <h3><span class="fi fi-vn" aria-hidden="true"></span> Vietnam</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="1.25">1.25%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="0.76">0.76×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="58.8">58.8%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="19.55">19.55%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.93">12.93 yrs</dd>
+        </dl>
+        <p class="c-note">Third on Work at 58.8%, and fifth on Prompt level at 12.93 years, from a country 23rd per head.</p>
+      </li>
+      <li class="card" data-unit data-id="ar" data-color="#7FB2E0">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-argentina-d0fa4a95c6.png" alt="" loading="lazy">
+        <p class="c-kicker">#17 by share</p>
+        <h3><span class="fi fi-ar" aria-hidden="true"></span> Argentina</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="1.24">1.24%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="1.69">1.69×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="50.51">50.51%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="18.54">18.54%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.1">12.1 yrs</dd>
+        </dl>
+        <p class="c-note">17th by share and 17th per head, tenth on Work at 50.51%: a steady card that rarely leads.</p>
+      </li>
+      <li class="card" data-unit data-id="pk" data-color="#2E8C87">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-pakistan-87c4e410b4.png" alt="" loading="lazy">
+        <p class="c-kicker">#18 by share</p>
+        <h3><span class="fi fi-pk" aria-hidden="true"></span> Pakistan</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="1.2">1.2%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="0.34">0.34×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="51.62">51.62%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="23.19">23.19%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="10.56">10.56 yrs</dd>
+        </dl>
+        <p class="c-note">The lowest Prompt level in the deck, 10.56 years, but eighth on Work and fifth on Study.</p>
+      </li>
+      <li class="card" data-unit data-id="nl" data-color="#E8A33D">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-netherlands-4164bbffb4.png" alt="" loading="lazy">
+        <p class="c-kicker">#19 by share</p>
+        <h3><span class="fi fi-nl" aria-hidden="true"></span> Netherlands</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="1.08">1.08%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="3.84">3.84×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="42.91">42.91%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="13.98">13.98%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.26">12.26 yrs</dd>
+        </dl>
+        <p class="c-note">Seventh per head at 3.84, from a country with just 1.08% of all usage.</p>
+      </li>
+      <li class="card" data-unit data-id="tr" data-color="#C8463B">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-turkey-ccc839733b.png" alt="" loading="lazy">
+        <p class="c-kicker">#20 by share</p>
+        <h3><span class="fi fi-tr" aria-hidden="true"></span> Türkiye</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="1.07">1.07%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="0.76">0.76×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="49.87">49.87%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="11.1">11.1%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.19">12.19 yrs</dd>
+        </dl>
+        <p class="c-note">13th on Work and no better than 20th on anything else. Call Work and hope.</p>
+      </li>
+      <li class="card" data-unit data-id="ph" data-color="#3C6FD1">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-philippines-84d6a6fa11.jpg" alt="" loading="lazy">
+        <p class="c-kicker">#21 by share</p>
+        <h3><span class="fi fi-ph" aria-hidden="true"></span> Philippines</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.95">0.95%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="0.51">0.51×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="45.84">45.84%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="29.5">29.5%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="11.55">11.55 yrs</dd>
+        </dl>
+        <p class="c-note">Third on Study: 29.5% of conversations from the Philippines are coursework.</p>
+      </li>
+      <li class="card" data-unit data-id="pe" data-color="#C8463B">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-peru-802498f12f.png" alt="" loading="lazy">
+        <p class="c-kicker">#22 by share</p>
+        <h3><span class="fi fi-pe" aria-hidden="true"></span> Peru</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.87">0.87%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="1.58">1.58×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="39.39">39.39%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="42.22">42.22%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.59">12.59 yrs</dd>
+        </dl>
+        <p class="c-note">Second on Study at 42.22%, and 30th on Work. Only Indonesia brings Claude more coursework.</p>
+      </li>
+      <li class="card" data-unit data-id="th" data-color="#3C6FD1">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-thailand-0db578c4fd.png" alt="" loading="lazy">
+        <p class="c-kicker">#23 by share</p>
+        <h3><span class="fi fi-th" aria-hidden="true"></span> Thailand</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.83">0.83%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="0.68">0.68×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="53.29">53.29%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="14.54">14.54%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.57">12.57 yrs</dd>
+        </dl>
+        <p class="c-note">Sixth on Work at 53.29%, a useful number for a country 23rd by share.</p>
+      </li>
+      <li class="card" data-unit data-id="sa" data-color="#2E8C87">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-saudi-arabia-a99e2f2dfc.png" alt="" loading="lazy">
+        <p class="c-kicker">#24 by share</p>
+        <h3><span class="fi fi-sa" aria-hidden="true"></span> Saudi Arabia</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.82">0.82%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="1.32">1.32×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="57.32">57.32%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="15.03">15.03%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.14">12.14 yrs</dd>
+        </dl>
+        <p class="c-note">Fourth on Work: 57.32% of Saudi conversations are about a job.</p>
+      </li>
+      <li class="card" data-unit data-id="pl" data-color="#C8463B">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-poland-42a1943ebc.png" alt="" loading="lazy">
+        <p class="c-kicker">#25 by share</p>
+        <h3><span class="fi fi-pl" aria-hidden="true"></span> Poland</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.8">0.8%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="1.38">1.38×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="47.12">47.12%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="6.85">6.85%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.14">12.14 yrs</dd>
+        </dl>
+        <p class="c-note">The weakest card in the deck: 31st on Study at 6.85%, and no number in the top 19. Its best call is Work, 47.12%.</p>
+      </li>
+      <li class="card" data-unit data-id="ch" data-color="#C8463B">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-switzerland-2e5b2339b4.png" alt="" loading="lazy">
+        <p class="c-kicker">#26 by share</p>
+        <h3><span class="fi fi-ch" aria-hidden="true"></span> Switzerland</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.75">0.75%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="5.29">5.29×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="41.95">41.95%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="12.3">12.3%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.33">12.33 yrs</dd>
+        </dl>
+        <p class="c-note">Third per head at 5.29, from just 0.75% of all usage.</p>
+      </li>
+      <li class="card" data-unit data-id="cl" data-color="#3C6FD1">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-chile-fca2a97d3d.png" alt="" loading="lazy">
+        <p class="c-kicker">#27 by share</p>
+        <h3><span class="fi fi-cl" aria-hidden="true"></span> Chile</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.75">0.75%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="2.28">2.28×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="50.98">50.98%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="21.02">21.02%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="13.08">13.08 yrs</dd>
+        </dl>
+        <p class="c-note">Fourth on Prompt level at 13.08 years, seventh on Study and ninth on Work.</p>
+      </li>
+      <li class="card" data-unit data-id="ae" data-color="#2E8C87">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-uae-d421282d9f.png" alt="" loading="lazy">
+        <p class="c-kicker">#28 by share</p>
+        <h3><span class="fi fi-ae" aria-hidden="true"></span> United Arab Emirates</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.74">0.74%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="3.37">3.37×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="63.98">63.98%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="6.89">6.89%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.22">12.22 yrs</dd>
+        </dl>
+        <p class="c-note">The most work-minded country in the deck: 63.98% of conversations are about a job. Coursework, at 6.89%, is 30th.</p>
+      </li>
+      <li class="card" data-unit data-id="eg" data-color="#E8A33D">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-egypt-b0b5ad4f54.png" alt="" loading="lazy">
+        <p class="c-kicker">#29 by share</p>
+        <h3><span class="fi fi-eg" aria-hidden="true"></span> Egypt</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.74">0.74%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="0.42">0.42×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="53.05">53.05%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="20.04">20.04%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="11.62">11.62 yrs</dd>
+        </dl>
+        <p class="c-note">Seventh on Work and ninth on Study, but 29th per head at 0.42.</p>
+      </li>
+      <li class="card" data-unit data-id="tw" data-color="#C8463B">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-taiwan-54233f19e6.png" alt="" loading="lazy">
+        <p class="c-kicker">#30 by share</p>
+        <h3><span class="fi fi-tw" aria-hidden="true"></span> Taiwan</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.72">0.72%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="1.84">1.84×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="47.24">47.24%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="14.3">14.3%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="13.77">13.77 yrs</dd>
+        </dl>
+        <p class="c-note">The highest Prompt level in the deck: the average prompt reads at 13.77 years of schooling.</p>
+      </li>
+      <li class="card" data-unit data-id="ng" data-color="#2E8C87">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-nigeria-af7d1d61a2.png" alt="" loading="lazy">
+        <p class="c-kicker">#31 by share</p>
+        <h3><span class="fi fi-ng" aria-hidden="true"></span> Nigeria</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.68">0.68%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="0.22">0.22×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="53.77">53.77%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="17.12">17.12%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="11.1">11.1 yrs</dd>
+        </dl>
+        <p class="c-note">Last per head at 0.22, but fifth on Work with 53.77%.</p>
+      </li>
+      <li class="card" data-unit data-id="sg" data-color="#C8463B">
+        <img class="c-art" src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/anthropic-economic-index-country-card-duel/card-singapore-0664eaf1a4.png" alt="" loading="lazy">
+        <p class="c-kicker">#32 by share</p>
+        <h3><span class="fi fi-sg" aria-hidden="true"></span> Singapore</h3>
+        <dl class="c-stats">
+          <dt>Share</dt><dd data-stat="share" data-value="0.64">0.64%</dd>
+          <dt>Per head</dt><dd data-stat="perhead" data-value="5.85">5.85×</dd>
+          <dt>Work</dt><dd data-stat="work" data-value="43.04">43.04%</dd>
+          <dt>Study</dt><dd data-stat="study" data-value="15.58">15.58%</dd>
+          <dt>Prompt level</dt><dd data-stat="level" data-value="12.82">12.82 yrs</dd>
+        </dl>
+        <p class="c-note">The most Claude per person in the deck: 5.85 times its share of the world’s working-age people, from 0.64% of all usage.</p>
+      </li>
+    </ol>
+
+    <section class="d-result" data-unit data-no-narrate aria-label="The result">
+      <p class="kicker">The result</p>
+      <h2>Game over</h2>
+      <p class="d-winner"></p>
+      <ol class="d-standings"></ol>
+      <p class="d-recap"></p>
+      <p data-when="win">You win. No card here is safe: the United States has a sixth of all the conversations and still loses on Work to 25 others.</p>
+      <p data-when="lose">Beaten. Next time, think about which way a country leans: Indonesia and Peru bring Claude their homework, the Emirates and Brazil their jobs.</p>
+      <p data-when="draw">Level. Fitting, for a deck where Switzerland and Chile each have exactly 0.75% of all the conversations.</p>
+      <div class="after">
+        <h3>Work or study</h3>
+        <div class="chart" data-chart="split" style="height:460px" data-alt="Each country’s share of conversations about work against its share about coursework. Most sit between 40 and 55% work and 10 to 20% coursework. Indonesia (32% work, 51% coursework) and Peru (39%, 42%) stand apart as the most study-minded; the United Arab Emirates (64% work, 7% coursework), Brazil (59%, 11%) and Vietnam (59%, 20%) are the most work-minded."></div>
+        <p class="src">Each dot is a country, sized by its share of all conversations. Across: the share about a job. Up: the share about coursework. The rest of each country’s conversations are personal.</p>
+      </div>
+      <div class="after">
+        <h3>Sources and method</h3>
+        <ol class="sources">
+          <li>Every number is from the <a href="https://huggingface.co/datasets/Anthropic/EconomicIndex" target="_blank" rel="noopener">Anthropic Economic Index dataset</a>, release 2026-10 (v1.0, published 15 December 2026, CC-BY), Claude.ai conversations for October 2026, country level, all tasks. It goes with Anthropic’s <a href="https://www.anthropic.com/research/economic-index-december-2026-report" target="_blank" rel="noopener">December 2026 Economic Index report</a> and <a href="https://www.anthropic.com/research/economic-index-data-release-december-2026" target="_blank" rel="noopener">data release notes</a>. Read on 17 December 2026.</li>
+          <li>The deck is the 32 countries with the biggest share of conversations (<code>usage_pct</code>). Countries were chosen as the cards because they are the only thing the release measures on the same full set of numbers each month; occupations and tasks are only broken down for the world as a whole.</li>
+          <li>Share is <code>usage_pct</code>; Per head is <code>usage_per_capita_index</code>; Work and Study are <code>use_case_work_pct</code> and <code>use_case_coursework_pct</code>; Prompt level is <code>human_education_years_mean</code>. The use case and the schooling estimate are Claude’s own classification of each conversation, made with Anthropic’s privacy-preserving analysis.</li>
+          <li>Five numbers were picked from the release’s fifty-odd so that no two of them rise and fall together across the deck. Some country pairs still tie on Share (Switzerland and Chile; the Emirates and Egypt).</li>
+          <li>The landmark illustrations, the card back and the opening picture are AI-generated for this story. Flags are from <a href="https://github.com/lipis/flag-icons" target="_blank" rel="noopener">flag-icons</a>.</li>
+          <li>Which way a number wins is the game’s choice, not a judgement of the countries.</li>
+        </ol>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<!-- The duel runtime (it bundles the story runtime: charts and count-ups play when a card or the result opens). -->
+<script src="https://vizmaya.fyi/formats/duel@1.js"></script>
+<script>
+if (window.Story && window.d3) {
+  var css = function (el, name) { return getComputedStyle(el).getPropertyValue(name).trim() }
+
+  // The same numbers as the cards (see Sources and method).
+  var ROWS = [{"id":"us","name":"United States","c":"#3C6FD1","share":17.34,"per":3.25,"work":42.21,"study":12.32},{"id":"in","name":"India","c":"#E8A33D","share":6.41,"per":0.27,"work":48.63,"study":20.97},{"id":"br","name":"Brazil","c":"#2E8C87","share":4.28,"per":1.2,"work":59.45,"study":10.53},{"id":"fr","name":"France","c":"#3C6FD1","share":3.95,"per":3.88,"work":41.45,"study":12.03},{"id":"kr","name":"South Korea","c":"#C8463B","share":3.57,"per":4.06,"work":50.46,"study":14.65},{"id":"de","name":"Germany","c":"#E8A33D","share":3.44,"per":2.71,"work":39.03,"study":10.96},{"id":"jp","name":"Japan","c":"#C8463B","share":3.1,"per":1.76,"work":49.4,"study":6.35},{"id":"gb","name":"United Kingdom","c":"#3C6FD1","share":3.07,"per":2.89,"work":45.64,"study":8.3},{"id":"id","name":"Indonesia","c":"#C8463B","share":2.91,"per":0.62,"work":32.31,"study":50.99},{"id":"ca","name":"Canada","c":"#C8463B","share":2.58,"per":3.97,"work":39.71,"study":17.21},{"id":"au","name":"Australia","c":"#2E8C87","share":2.39,"per":5.64,"work":43.96,"study":18.15},{"id":"es","name":"Spain","c":"#E8A33D","share":2.16,"per":2.78,"work":47.79,"study":13.51},{"id":"it","name":"Italy","c":"#2E8C87","share":1.82,"per":2.01,"work":47.35,"study":11.5},{"id":"mx","name":"Mexico","c":"#2E8C87","share":1.56,"per":0.73,"work":48.99,"study":22.52},{"id":"co","name":"Colombia","c":"#E8A33D","share":1.32,"per":1.47,"work":50.23,"study":26.93},{"id":"vn","name":"Vietnam","c":"#C8463B","share":1.25,"per":0.76,"work":58.8,"study":19.55},{"id":"ar","name":"Argentina","c":"#7FB2E0","share":1.24,"per":1.69,"work":50.51,"study":18.54},{"id":"pk","name":"Pakistan","c":"#2E8C87","share":1.2,"per":0.34,"work":51.62,"study":23.19},{"id":"nl","name":"Netherlands","c":"#E8A33D","share":1.08,"per":3.84,"work":42.91,"study":13.98},{"id":"tr","name":"Türkiye","c":"#C8463B","share":1.07,"per":0.76,"work":49.87,"study":11.1},{"id":"ph","name":"Philippines","c":"#3C6FD1","share":0.95,"per":0.51,"work":45.84,"study":29.5},{"id":"pe","name":"Peru","c":"#C8463B","share":0.87,"per":1.58,"work":39.39,"study":42.22},{"id":"th","name":"Thailand","c":"#3C6FD1","share":0.83,"per":0.68,"work":53.29,"study":14.54},{"id":"sa","name":"Saudi Arabia","c":"#2E8C87","share":0.82,"per":1.32,"work":57.32,"study":15.03},{"id":"pl","name":"Poland","c":"#C8463B","share":0.8,"per":1.38,"work":47.12,"study":6.85},{"id":"ch","name":"Switzerland","c":"#C8463B","share":0.75,"per":5.29,"work":41.95,"study":12.3},{"id":"cl","name":"Chile","c":"#3C6FD1","share":0.75,"per":2.28,"work":50.98,"study":21.02},{"id":"ae","name":"United Arab Emirates","c":"#2E8C87","share":0.74,"per":3.37,"work":63.98,"study":6.89},{"id":"eg","name":"Egypt","c":"#E8A33D","share":0.74,"per":0.42,"work":53.05,"study":20.04},{"id":"tw","name":"Taiwan","c":"#C8463B","share":0.72,"per":1.84,"work":47.24,"study":14.3},{"id":"ng","name":"Nigeria","c":"#2E8C87","share":0.68,"per":0.22,"work":53.77,"study":17.12},{"id":"sg","name":"Singapore","c":"#C8463B","share":0.64,"per":5.85,"work":43.04,"study":15.58}]
+  var LABEL = { id: 1, pe: 1, ae: 1, br: 1, vn: 1, us: 1, in: 1, jp: 1, de: 1, ph: 1, sa: 1, pl: 1 }
+
+  Story.charts.split = function (el) {
+    var size = Story.size(el), W = size[0], H = size[1]
+    var narrow = W < 520
+    var m = { t: 16, r: 16, b: 40, l: 44 }
+    var x = d3.scaleLinear().domain([30, 66]).range([m.l, W - m.r])
+    var y = d3.scaleLinear().domain([0, 55]).range([H - m.b, m.t])
+    var r = d3.scaleSqrt().domain([0, 18]).range([0, narrow ? 16 : 22])
+    var ink = css(el, '--c-ink'), muted = css(el, '--c-muted'), line = css(el, '--c-line'), font = css(el, '--font-chart')
+    var fs = narrow ? 10.5 : 12
+    var svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', el.dataset.alt || '')
+    var xt = [30, 40, 50, 60], yt = [0, 10, 20, 30, 40, 50]
+    svg.append('g').selectAll('line').data(xt).join('line').attr('x1', x).attr('x2', x).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', line)
+    svg.append('g').selectAll('line').data(yt).join('line').attr('y1', y).attr('y2', y).attr('x1', m.l).attr('x2', W - m.r).attr('stroke', line)
+    svg.append('g').selectAll('text').data(xt).join('text').attr('x', x).attr('y', H - m.b + 16).attr('text-anchor', 'middle')
+      .attr('fill', muted).attr('font-family', font).attr('font-size', fs).text(function (t) { return t + '%' })
+    svg.append('text').attr('x', W - m.r).attr('y', H - 6).attr('text-anchor', 'end').attr('fill', muted).attr('font-family', font).attr('font-size', fs).text('About work →')
+    svg.append('g').selectAll('text').data(yt).join('text').attr('x', m.l - 8).attr('y', y).attr('dy', '.35em').attr('text-anchor', 'end')
+      .attr('fill', muted).attr('font-family', font).attr('font-size', fs).text(function (t) { return t + '%' })
+    svg.append('text').attr('x', m.l + 6).attr('y', m.t + 4).attr('dy', '.7em').attr('fill', muted).attr('font-family', font).attr('font-size', fs).text('↑ About coursework')
+    var data = ROWS.slice().sort(function (a, b) { return b.share - a.share })
+    var dot = svg.append('g').selectAll('circle').data(data).join('circle')
+      .attr('cx', function (d) { return x(d.work) }).attr('cy', function (d) { return y(d.study) })
+      .attr('r', function (d) { return Story.reduced ? r(d.share) + 2 : 0 })
+      .attr('fill', function (d) { return d.c }).attr('fill-opacity', 0.7).attr('stroke', css(el, '--ground') || '#0E1726')
+    var lab = svg.append('g').selectAll('text').data(data.filter(function (d) { return LABEL[d.id] })).join('text')
+      .attr('x', function (d) { return d.work > 56 ? x(d.work) - r(d.share) - 5 : x(d.work) + r(d.share) + 5 }).attr('y', function (d) { return y(d.study) }).attr('dy', '.35em')
+      .attr('text-anchor', function (d) { return d.work > 56 ? 'end' : 'start' })
+      .attr('fill', ink).attr('font-family', font).attr('font-size', fs).attr('opacity', Story.reduced ? 1 : 0)
+      .text(function (d) { return d.name.replace('United Arab Emirates', 'UAE').replace('United States', 'US') })
+    return {
+      play: function () {
+        dot.transition().delay(function (d, i) { return Story.dur(i * 30) }).duration(Story.dur(500)).attr('r', function (d) { return r(d.share) + 2 })
+        lab.transition().delay(Story.dur(700)).duration(Story.dur(400)).attr('opacity', 1)
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>

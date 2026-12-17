@@ -26,7 +26,9 @@ them is the format; the Solar System's planets and big moons as a card duel
 (a duel needs a set of like things with numbers, which a voyage isn't), and
 the Odyssey's cast as a second duel (`odyssey-duel.html`: the things are the
 characters, the numbers where the poem names them), and the twenty clubs of
-the 2003–04 Premier League as a third (`premier-league-2003-04-duel.html`);
+the 2003–04 Premier League as a third (`premier-league-2003-04-duel.html`),
+and the 32 biggest-using countries in Anthropic’s Economic Index as a fourth
+(`anthropic-economic-index-countries-duel.html`);
 and the 2024 Austrian
 Grand Prix as a recap. They are served at
 `<site>/formats/examples/<file>.html` (`FORMAT_EXAMPLES` in `src/formats.ts`)
@@ -765,6 +767,20 @@ the camera the reader has switched away from doesn't switch it back.
   source gives every club the same five numbers, and the unbeaten champions
   lead only on Points (Liverpool, with the most shots, wins the most rounds).
   Its `og:image` is a placeholder too.
+- **The Economic Index duel** (`anthropic-economic-index-countries-duel.html`)
+  takes every number from the Anthropic Economic Index dataset on Hugging
+  Face (`Anthropic/EconomicIndex`, release 2026-10, v1.0, CC-BY), Claude.ai
+  rows for October 2026, country level, `node_name` Overall, read on 17
+  December 2026. The cards are the 32 countries with the largest
+  `usage_pct`: countries are the only entity the release gives the full set
+  of metrics each month. Share is `usage_pct`, Per head
+  `usage_per_capita_index`, Work `use_case_work_pct`, Study
+  `use_case_coursework_pct` and Prompt level `human_education_years_mean`,
+  all higher wins; `collaboration_bucket_automation_pct` and
+  `human_only_time_mean` were dropped because they rank the deck too much
+  like Work. Poland, with no number in the top 19, is the weakest card (it
+  wins a few rounds in a hundred with four players). Landmark artwork is
+  AI-generated; flags come from flag-icons 7.5.0.
 - **Data:** `vizmaya-data/odyssey-voyage/voyage_stops.csv` had row 6
   (Laestrygonians) with `ships_after` and `men_after` swapped; it now reads
   `1,48` at the source.
