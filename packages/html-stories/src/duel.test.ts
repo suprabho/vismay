@@ -36,14 +36,16 @@ assert.ok(engine && typeof engine.apply === 'function', 'duel.js exports its eng
 
 const example = readFileSync(join(formats, 'examples', 'solar-system-duel.html'), 'utf8')
 const odyssey = readFileSync(join(formats, 'examples', 'odyssey-duel.html'), 'utf8')
+const premier = readFileSync(join(formats, 'examples', 'premier-league-2003-04-duel.html'), 'utf8')
 const stat = (key: string, low = false) => ({ key, low })
 // A deck from a formula: card c's number on stat s.
 const deck = (cards: number, stats: number, at: (c: number, s: number) => number | null) =>
   Array.from({ length: cards }, (_, c) => Array.from({ length: stats }, (_, s) => at(c, s)))
 const decks: DuelRaw[] = [
-  // the reference deck, and the Odyssey's cast
+  // the reference deck, the Odyssey's cast and the 2003-04 Premier League
   parseDuel(example)!.raw,
   parseDuel(odyssey)!.raw,
+  parseDuel(premier)!.raw,
   // scattered numbers, one stat where the lower wins, a short game, a weak bot
   { stats: [stat('a'), stat('b', true), stat('c'), stat('d')], cards: deck(23, 4, (c, s) => ((c * 37 + s * 11) % 23) + (s === 2 ? c % 3 : 0)), rounds: 9, skill: 0.4 },
   // few distinct numbers (ties and a pot), holes in the data, a perfect bot
@@ -141,7 +143,7 @@ for (const [d, raw] of decks.entries()) {
     assert.ok(run.draws < 0.2 && run.tieRounds < 0.05)
   }
   // …and the deck above with one card that beats everything is caught.
-  const rigged = simulateDuel(duelConfig(decks[4]!))
+  const rigged = simulateDuel(duelConfig(decks[5]!))
   assert.ok(rigged.cardWins[0]! > 0.95)
 }
 
@@ -163,6 +165,28 @@ for (const [d, raw] of decks.entries()) {
     assert.ok(Math.max(...run.calls) < 0.5 && Math.min(...run.calls) > 0.05, `odyssey, ${players} players: calls ${run.calls.map((c) => c.toFixed(2))}`)
     assert.ok(Math.max(...run.cardWins.map((w) => w ?? 0)) < 0.8, `odyssey, ${players} players: a card wins too often`)
     assert.ok(Math.min(...run.cardWins.map((w) => w ?? 0)) > 0.05, `odyssey, ${players} players: a card never wins`)
+    assert.ok(run.draws < 0.2 && run.tieRounds < 0.05)
+  }
+}
+
+// The 2003-04 Premier League: the twenty clubs, every number counted from the
+// season's 380 matches (examples/premier-league-2003-04-duel.html, Sources and
+// method). The unbeaten champions are not the card that wins most.
+{
+  const parsed = parseDuel(premier)!
+  const cfg = duelConfig(parsed.raw)
+  assert.equal(parsed.cards.length, 20)
+  assert.deepEqual(parsed.stats.map((s) => `${s.key}${s.low ? ' (low)' : ''}`), ['points', 'shots', 'fouled', 'yellows (low)', 'home'])
+  assert.ok(parsed.cards.every((c) => c.named && parsed.stats.every((s) => typeof c.values[s.key] === 'number')))
+  const arsenal = parsed.cards.find((c) => c.name === 'Arsenal')!
+  // 26 wins and 12 draws; 49 of the 90 points at home
+  assert.deepEqual(arsenal.values, { points: 90, shots: 471, fouled: 529, yellows: 52, home: 54.4 })
+  for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) assert.ok(statAgreement(cfg, a, b) < 0.7, `premier league: stats ${a} and ${b} rank the deck alike`)
+  for (const players of [2, 3, 4]) {
+    const run = simulateDuel(cfg, { players })
+    assert.ok(Math.max(...run.calls) < 0.4 && Math.min(...run.calls) > 0.08, `premier league, ${players} players: calls ${run.calls.map((c) => c.toFixed(2))}`)
+    assert.ok(Math.max(...run.cardWins.map((w) => w ?? 0)) < 0.8, `premier league, ${players} players: a card wins too often`)
+    assert.ok(Math.min(...run.cardWins.map((w) => w ?? 0)) > 0.08, `premier league, ${players} players: a card never wins`)
     assert.ok(run.draws < 0.2 && run.tieRounds < 0.05)
   }
 }

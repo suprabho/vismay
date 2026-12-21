@@ -77,7 +77,7 @@ for (const f of PAGED_HTML_STORY_FORMATS) {
 }
 
 // Examples beside the reference pages: served the same way and as clean.
-for (const [path, f] of [['examples/odyssey-duel.html', 'duel']] as const) {
+for (const [path, f] of [['examples/odyssey-duel.html', 'duel'], ['examples/premier-league-2003-04-duel.html', 'duel']] as const) {
   assert.equal(serveFormatAsset(path).status, 200)
   const html = FORMAT_ASSETS[path]!
   assert.equal(extractFormatMeta(html), f)
