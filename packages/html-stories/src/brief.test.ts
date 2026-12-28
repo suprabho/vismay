@@ -238,8 +238,9 @@ const runtimes = {
   quiz: 'https://vizmaya.fyi/formats/quiz@1',
   trail: 'https://vizmaya.fyi/formats/trail@1',
   duel: 'https://vizmaya.fyi/formats/duel@1',
+  mystery: 'https://vizmaya.fyi/formats/mystery@1',
 }
-for (const format of ['book', 'board', 'deck', 'collage', 'quiz', 'trail', 'duel'] as const) {
+for (const format of ['book', 'board', 'deck', 'collage', 'quiz', 'trail', 'duel', 'mystery'] as const) {
   // From a preview deployment, with a Mapbox token: neither leaks into a paged brief.
   const b = htmlStoryBrief({ siteUrl: 'https://vizmaya-git-x.vercel.app', format, mapboxToken: pk })
   const at = (h: string) => b.indexOf(h)
@@ -252,7 +253,7 @@ for (const format of ['book', 'board', 'deck', 'collage', 'quiz', 'trail', 'duel
   assert.ok(b.includes(`${runtimes[format]}.css`) && b.includes(`${runtimes[format]}.js`))
   assert.ok(!b.includes('vercel.app/formats'))
   assert.ok(b.includes('POST https://vizmaya-git-x.vercel.app/api/html-stories?slug=<slug>'))
-  assert.ok(b.includes(`https://vizmaya.fyi/formats/examples/${format === 'duel' ? 'solar-system' : 'odyssey'}-${format}.html`))
+  assert.ok(b.includes(`https://vizmaya.fyi/formats/examples/${format === 'duel' || format === 'mystery' ? 'solar-system' : 'odyssey'}-${format}.html`))
   assert.ok(b.includes('### Charts and numbers: animate on enter') && b.includes('Story.charts.'))
   assert.ok(b.includes('data-unit'))
   assert.ok(b.includes('## Before you post') && b.indexOf('## Before you post') < at('## Posting'))
@@ -344,6 +345,21 @@ assert.ok(htmlStoryBrief({ siteUrl: 'https://vizmaya.fyi', format: 'board' }).in
   assert.ok(fs.includes('What to deal here') && fs.includes('a row of the league table'))
   assert.ok(htmlStoryBrief({ siteUrl: 'https://vizf1.com', app: 'vizf1', format: 'duel' }).includes('a\n  card a driver'))
   assert.ok(htmlStoryBrief({ siteUrl: 'https://viznba.com', app: 'viznba', format: 'duel' }).includes("the box score's player lines"))
+}
+
+// The mystery card: the duel's deck, clues in rank order, written clues, the rules, the simulated games.
+{
+  const d = htmlStoryBrief({ siteUrl: 'https://vizmaya.fyi', format: 'mystery' })
+  assert.ok(d.includes('## Story format: a mystery card game') && d.includes('This story is a mystery card game'))
+  assert.ok(d.includes('class="m-intro"') && d.includes('data-start') && d.includes('class="m-result"') && d.includes('class="m-setup"'))
+  assert.ok(d.includes('<ul class="d-stats">') && d.includes('<ol class="cards">') && d.includes('<ol class="c-clues">'))
+  assert.ok(d.includes('The deck is written exactly as a card duel') && d.includes('Written clues: two or three a card') && d.includes('Never name\n  the card'))
+  assert.ok(d.includes('data-when="solo"') && d.includes('data-rounds="5"') && d.includes('data-bot="0.6"'))
+  assert.ok(d.includes('mystery:complete') && d.includes('--mystery-right') && d.includes('The lint plays the deck 300 times'))
+  assert.ok(d.includes('https://vizmaya.fyi/formats/examples/solar-system-mystery.html') && d.includes("the Solar System's planets and big moons as a mystery card game"))
+  assert.ok(!d.includes('What to deal here') && !/\\`/.test(d))
+  const fs = htmlStoryBrief({ siteUrl: 'https://footshorts.com', app: 'footshorts', format: 'mystery' })
+  assert.ok(fs.includes('https://footshorts.com/formats/mystery@1.js') && fs.includes('What to deal here** (as for a card duel)'))
 }
 
 // Travel's board: a day on a corkboard, strung to the day's map (a chart, with a

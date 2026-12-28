@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which world? The Solar System as a mystery card game</title>
+<meta name="description" content="A world of the Solar System is drawn in secret and its numbers come out one at a time: how wide, how dense, how bright. Name it early for more points. Alone, with friends, or against the computer, with every figure from NASA's fact sheets.">
+<meta property="og:title" content="Which world? The Solar System as a mystery card game">
+<meta property="og:description" content="Twenty planets and moons. One is drawn in secret and its numbers come out one at a time. Name it on fewer clues to score more.">
+<!-- TODO before publishing: a real 1200×630 share image. -->
+<meta property="og:image" content="https://vizmaya.fyi/og/solar-system-mystery.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="vizmaya:theme" content="background:#070a12; surface:#0f1422; text:#e6e9f2; muted:#8b93a8; line:#252c40; accent:#f2b84b; accent2:#6fa8ff; teal:#5fc9b0">
+<meta name="vizmaya:format" content="mystery">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css">
+<!-- The mystery format: the draw, the clues, the line-up, a card's own words, the deck as one page. -->
+<link rel="stylesheet" href="https://vizmaya.fyi/formats/mystery@1.css">
+<style>
+/* ── Tokens ──────────────────────────────────────────────────────────────
+   House type (Fraunces, Inter, JetBrains Mono) on a night sky. The game
+   itself (the draw, the clues, the line-up, a guess and what it scores, the
+   result, the deck as one page) is mystery@1.css and mystery@1.js;
+   everything here is this story's design. */
+:root {
+  --ink: #070a12; --surface: #0f1422; --surface-2: #151b2d; --star: #e6e9f2; --muted: #8b93a8; --line: #252c40;
+  --sun: #f2b84b; --sky: #6fa8ff;
+  --serif: 'Fraunces', Georgia, serif; --sans: 'Inter', -apple-system, 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* the format's tokens */
+  --mystery-right: #4cc38a; --mystery-wrong: #ec7a5c; --mystery-card: var(--surface-2); --mystery-back: var(--sky);
+  --vz-accent: var(--sun);
+  /* the chart's */
+  --c-ink: var(--star); --c-muted: var(--muted); --c-line: var(--line); --font-chart: var(--sans);
+}
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--ink); color: var(--star) }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased }
+.stage { background: radial-gradient(ellipse 90% 70% at 50% 0%, #141c33, var(--ink) 70%) }
+a { color: inherit }
+:focus-visible { outline: 2px solid var(--sun); outline-offset: 3px }
+/* also in mystery@1.css; here too so a page that can't reach it still reads */
+.chart:empty::before { content: attr(data-alt); display: block; font-style: italic; font-size: 15px; line-height: 1.45; color: var(--muted) }
+html:not(.mystery-on) [data-start] { display: none }
+
+h1, h2, h3 { font-family: var(--serif); font-weight: 400; letter-spacing: -.015em; margin: 0 }
+h1 { font-size: clamp(38px, 7vw, 60px); line-height: 1.02; max-width: 12ch }
+h2 { font-size: clamp(26px, 4.6vw, 34px); line-height: 1.12 }
+h3 { font-size: 24px; line-height: 1.16 }
+p { font-size: 16.5px; line-height: 1.55; margin: 0 0 .7em; color: #cfd4e2 }
+.kicker { font: 12.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--sun); margin: 0 0 12px }
+.dek { font-size: 19px; margin-top: 18px; max-width: 40ch }
+.how { font-size: 15px; color: var(--muted); max-width: 48ch; margin-top: 26px }
+.d-stats { font-size: 14.5px; color: #cfd4e2; max-width: 52ch }
+.d-stats b { color: var(--star) }
+.m-dir { font-family: var(--mono); font-weight: 400; color: var(--sun) }
+.players { font: 13.5px/1.4 var(--mono); color: var(--muted) }
+.players::before { content: "Playing as"; flex: 0 0 100% }
+.players li { color: var(--star) }
+.start {
+  appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+  padding: 15px 26px; border-radius: 28px; background: var(--sun); color: var(--ink); font: 600 17px/1 var(--sans);
+}
+.start:hover { background: #f7c869 }
+.by { font: 13px/1.4 var(--mono); color: var(--muted); margin: 22px 0 0 }
+.src { font: 12.5px/1.5 var(--mono); color: var(--muted); margin: 10px 0 0 }
+
+/* a world: a lit ball in its card's colour, bigger for a giant, ringed for Saturn */
+.orb {
+  position: relative; display: block; width: 1.3em; height: 1.3em; margin: 0 0 12px; border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, color-mix(in srgb, var(--c, #8b93a8) 55%, #fff), var(--c, #8b93a8) 52%, color-mix(in srgb, var(--c, #8b93a8) 40%, #000));
+  box-shadow: 0 0 22px color-mix(in srgb, var(--c, #8b93a8) 35%, transparent);
+}
+.orb.big { width: 1.75em; height: 1.75em }
+.orb.small { width: 1em; height: 1em }
+.orb.ringed::after {
+  content: ""; position: absolute; left: -32%; right: -32%; top: 38%; height: 24%; border-radius: 50%;
+  border: .09em solid color-mix(in srgb, var(--c, #8b93a8) 75%, #fff); transform: rotate(-16deg);
+}
+.m-face-art { background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%), #0a0e1a }
+:is(.m-face-art, .m-suspect-art) .orb { margin: 0 }
+.m-suspect-art { background: #0a0e1a }
+.m-suspect-art .orb { font-size: 22px }
+.m-suspect-art .orb.big { width: 1.2em; height: 1.2em }
+.m-suspect-art .orb.small { width: .8em; height: .8em }
+.card h3 { margin-bottom: 4px }
+.card .c-kicker, .m-face-kicker { font-family: var(--mono); color: var(--muted); opacity: 1 }
+.card .c-stats, .m-clue-val { font-family: var(--mono); font-size: 13.5px }
+.card .c-stats > dt { font-family: var(--sans) }
+.m-face-name { font-family: var(--serif); font-weight: 400; font-size: 21px }
+.m-suspect-name { font-family: var(--serif); font-size: 15.5px }
+.m-clue-n { font-family: var(--mono); background: color-mix(in srgb, var(--sun) 24%, transparent) }
+.c-note { font-size: 14.5px; line-height: 1.5; margin: 0 }
+.m-winner { font-family: var(--serif); font-weight: 400; font-size: 30px }
+.m-round, .m-score-val { font-family: var(--mono) }
+.m-result .after { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line) }
+.m-result .after h3 { font: 600 14px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px }
+.sources { margin: 0; padding-left: 20px; font-size: 14.5px; line-height: 1.5; color: #cfd4e2 }
+.sources li { margin-bottom: 6px }
+@media (max-width: 640px) {
+  .m-face-name { font-size: 15px }
+  .m-suspect-name { font-size: 14px }
+  .m-suspect-art .orb { font-size: 18px }
+}
+</style>
+</head>
+<body>
+
+<main class="stage" aria-label="Which world? The Solar System as a mystery card game">
+  <div class="mystery" data-title="Which world?" data-players="1" data-rounds="5">
+
+    <section class="m-intro" data-unit aria-label="Start">
+      <p class="kicker">Mystery card · The Solar System</p>
+      <h1>Which world?</h1>
+      <p class="dek">One of twenty planets and moons is drawn in secret. Its numbers come out one at a time, the vaguest first, each with where it ranks among the twenty. Name it from the line-up before the clues run out.</p>
+      <div class="m-setup"></div>
+      <button type="button" class="start" data-start>Draw the first card <i class="ph ph-arrow-right" aria-hidden="true"></i></button>
+      <p class="how">Five cards a game, seven clues a card: its five numbers, then two lines about it. A right guess scores a point for every clue still to come, and one. You get one guess a card, so a wrong one ends your go at it. With friends or the computer, you take turns: guess, or pass for another clue.</p>
+      <ul class="d-stats" aria-label="The five numbers on every card, which come out as clues">
+        <li data-stat="width"><b>Width</b> Diameter in kilometres.</li>
+        <li data-stat="density"><b>Density</b> Kilograms per cubic metre. Water is 1,000.</li>
+        <li data-stat="brightness"><b>Brightness</b> Geometric albedo: how bright it looks lit head-on, next to a flat white disc of the same width.</li>
+        <li data-stat="lap"><b>Lap</b> Earth days to go once round the Sun, or for a moon once round its planet.</li>
+        <li data-stat="day"><b>Day</b> Hours to turn once on its axis.</li>
+      </ul>
+      <ol class="players">
+        <li data-color="#f2b84b"><i class="ph ph-binoculars" aria-hidden="true"></i>Galileo</li>
+        <li data-color="#6fa8ff"><i class="ph ph-planet" aria-hidden="true"></i>Herschel</li>
+        <li data-color="#e07a9b"><i class="ph ph-moon-stars" aria-hidden="true"></i>Huygens</li>
+        <li data-color="#5fc9b0"><i class="ph ph-shooting-star" aria-hidden="true"></i>Tombaugh</li>
+      </ol>
+      <p class="by">By Vizmaya, 17 December 2026. Figures: NASA.</p>
+    </section>
+
+    <ol class="cards">
+      <li class="card" data-unit data-id="mercury" data-color="#a79f94">
+        <span class="c-art orb" aria-hidden="true"></span>
+        <p class="c-kicker">Planet</p>
+        <h3>Mercury</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="4879">4,879 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="5429">5,429 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.142">0.142</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="87.969">88.0 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="1407.6">1,407.6 h</dd>
+        </dl>
+        <p class="c-note">The smallest planet and almost the densest. It laps the Sun in 88 days, and one turn on its axis takes 59 of them.</p>
+        <ol class="c-clues">
+          <li>It has no moon of its own.</li>
+          <li>The closest world to the Sun.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="venus" data-color="#e3bf72">
+        <span class="c-art orb" aria-hidden="true"></span>
+        <p class="c-kicker">Planet</p>
+        <h3>Venus</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="12104">12,104 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="5243">5,243 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.689">0.689</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="224.701">225 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="5832.6">5,832.6 h</dd>
+        </dl>
+        <p class="c-note">It turns backwards, and so slowly that one turn (243 days) outlasts its year (225). Its clouds make it brighter than any other planet in the deck.</p>
+        <ol class="c-clues">
+          <li>It turns the opposite way to most planets.</li>
+          <li>Named for the Roman goddess of love.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="earth" data-color="#4f8fd6">
+        <span class="c-art orb" aria-hidden="true"></span>
+        <p class="c-kicker">Planet</p>
+        <h3>Earth</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="12756">12,756 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="5513">5,513 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.434">0.434</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="365.256">365 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="23.9345">23.9 h</dd>
+        </dl>
+        <p class="c-note">The densest world in the deck: five and a half times the density of water.</p>
+        <ol class="c-clues">
+          <li>It has one moon.</li>
+          <li>Most of its surface is under water.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="moon" data-color="#c9c5bb">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Moon of Earth</p>
+        <h3>Moon</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="3475">3,475 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="3344">3,344 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.12">0.12</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="27.3217">27.3 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="655.72">655.7 h</dd>
+        </dl>
+        <p class="c-note">Darker than it looks from here: 0.12 is the lowest brightness in the deck. It turns once for every lap of Earth, so we only ever see one face.</p>
+        <ol class="c-clues">
+          <li>It always shows the same face to its planet.</li>
+          <li>Twelve people walked on it between 1969 and 1972.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="mars" data-color="#d1603d">
+        <span class="c-art orb" aria-hidden="true"></span>
+        <p class="c-kicker">Planet</p>
+        <h3>Mars</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="6792">6,792 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="3934">3,934 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.170">0.170</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="686.98">687 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="24.6229">24.6 h</dd>
+        </dl>
+        <p class="c-note">A day 41 minutes longer than Earth’s, and a year nearly twice as long.</p>
+        <ol class="c-clues">
+          <li>It has two small moons.</li>
+          <li>Home to Olympus Mons, the tallest volcano known in the Solar System.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="jupiter" data-color="#d8a878">
+        <span class="c-art orb big" aria-hidden="true"></span>
+        <p class="c-kicker">Planet</p>
+        <h3>Jupiter</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="142984">142,984 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1326">1,326 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.538">0.538</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="4332.589">4,333 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="9.925">9.9 h</dd>
+        </dl>
+        <p class="c-note">The widest card by far, and the fastest spinner: a turn takes under ten hours. For its size it is light, a quarter of Earth’s density.</p>
+        <ol class="c-clues">
+          <li>It has a storm wider than Earth.</li>
+          <li>The biggest planet: the Great Red Spot is its storm.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="saturn" data-color="#e6cf94">
+        <span class="c-art orb big ringed" aria-hidden="true"></span>
+        <p class="c-kicker">Planet</p>
+        <h3>Saturn</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="120536">120,536 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="687">687 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.499">0.499</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="10755.699">10,756 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="10.656">10.7 h</dd>
+        </dl>
+        <p class="c-note">The only world here less dense than water, which is 1,000 kg/m³. Nearly as wide as Jupiter, and it loses to every other card on density.</p>
+        <ol class="c-clues">
+          <li>More moons are known to circle it than any other planet.</li>
+          <li>Its bright rings show in a small telescope.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="uranus" data-color="#8fd6dc">
+        <span class="c-art orb big" aria-hidden="true"></span>
+        <p class="c-kicker">Planet</p>
+        <h3>Uranus</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="51118">51,118 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1270">1,270 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.488">0.488</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="30685.4">30,685 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="17.24">17.2 h</dd>
+        </dl>
+        <p class="c-note">One lap of the Sun takes 84 Earth years. Like Venus and Pluto, it turns backwards.</p>
+        <ol class="c-clues">
+          <li>Its axis is tipped over on its side.</li>
+          <li>The first planet found with a telescope, by William Herschel in 1781.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="neptune" data-color="#4d6fe0">
+        <span class="c-art orb big" aria-hidden="true"></span>
+        <p class="c-kicker">Planet</p>
+        <h3>Neptune</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="49528">49,528 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1638">1,638 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.442">0.442</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="60189.018">60,189 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="16.11">16.1 h</dd>
+        </dl>
+        <p class="c-note">165 years a lap: found in 1846, it finished its first observed lap in 2011. The densest of the four giants.</p>
+        <ol class="c-clues">
+          <li>Its place was worked out on paper before anyone saw it.</li>
+          <li>The farthest planet from the Sun.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="pluto" data-color="#cfa98b">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Dwarf planet</p>
+        <h3>Pluto</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="2376">2,376 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1854">1,854 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.52">0.52</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="90560">90,560 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="153.2928">153.3 h</dd>
+        </dl>
+        <p class="c-note">The longest lap in the deck: 248 years. Pluto and Charon keep the same face to each other, so the two cards tie on Day.</p>
+        <ol class="c-clues">
+          <li>It was counted a planet from 1930 to 2006.</li>
+          <li>New Horizons flew past in 2015 and photographed a heart-shaped plain on it.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="charon" data-color="#9a9aa3">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Moon of Pluto</p>
+        <h3>Charon</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="1212">1,212 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1700">1,700 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.42">0.42</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="6.3872">6.4 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="153.2928">153.3 h</dd>
+        </dl>
+        <p class="c-note">Half as wide as Pluto, and locked to it: Charon’s lap and both their days are the same 6.4 Earth days.</p>
+        <ol class="c-clues">
+          <li>Discovered in 1978.</li>
+          <li>The biggest moon of the deck’s only dwarf planet.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="io" data-color="#e8cf4f">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Moon of Jupiter</p>
+        <h3>Io</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="3643">3,643 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="3530">3,530 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.62">0.62</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="1.7691">1.8 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="42.4593">42.5 h</dd>
+        </dl>
+        <p class="c-note">The quickest lap in the deck: round Jupiter in 42 hours. It is also the densest moon here.</p>
+        <ol class="c-clues">
+          <li>Galileo found it in 1610.</li>
+          <li>The most volcanic world in the Solar System.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="europa" data-color="#d9c7a3">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Moon of Jupiter</p>
+        <h3>Europa</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="3121.6">3,122 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="3010">3,010 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.68">0.68</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="3.5512">3.6 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="85.2283">85.2 h</dd>
+        </dl>
+        <p class="c-note">A shell of water ice makes it the brightest of Jupiter’s four big moons.</p>
+        <ol class="c-clues">
+          <li>Galileo found it in 1610.</li>
+          <li>An ocean of liquid water is thought to lie under its shell of ice.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="ganymede" data-color="#a8957e">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Moon of Jupiter</p>
+        <h3>Ganymede</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="5262.4">5,262 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1940">1,940 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.44">0.44</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="7.1546">7.2 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="171.7093">171.7 h</dd>
+        </dl>
+        <p class="c-note">The widest moon there is: wider than Mercury, at about a third of its density.</p>
+        <ol class="c-clues">
+          <li>Galileo found it in 1610.</li>
+          <li>The only moon known to have a magnetic field of its own.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="callisto" data-color="#74675c">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Moon of Jupiter</p>
+        <h3>Callisto</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="4820.6">4,821 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1830">1,830 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.19">0.19</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="16.689">16.7 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="400.5364">400.5 h</dd>
+        </dl>
+        <p class="c-note">The darkest and the slowest of Jupiter’s big four: 16.7 days a lap.</p>
+        <ol class="c-clues">
+          <li>Galileo found it in 1610.</li>
+          <li>Its surface is among the most heavily cratered in the Solar System.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="titan" data-color="#e0a03c">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Moon of Saturn</p>
+        <h3>Titan</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="5150">5,150 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1880">1,880 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.22">0.22</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="15.9454">15.9 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="382.6901">382.7 h</dd>
+        </dl>
+        <p class="c-note">The second-widest moon, also wider than Mercury, and the only moon with a thick atmosphere.</p>
+        <ol class="c-clues">
+          <li>Christiaan Huygens found it in 1655.</li>
+          <li>Lakes and rivers of liquid methane lie on its surface.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="umbriel" data-color="#6f7480">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Moon of Uranus</p>
+        <h3>Umbriel</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="1169.4">1,169 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1460">1,460 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.21">0.21</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="4.1442">4.1 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="99.4602">99.5 h</dd>
+        </dl>
+        <p class="c-note">The smallest world in the deck, and the darkest of the three moons of Uranus in it.</p>
+        <ol class="c-clues">
+          <li>William Lassell found it in 1851.</li>
+          <li>Named for a gloomy sprite in a poem by Alexander Pope.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="titania" data-color="#b3a79c">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Moon of Uranus</p>
+        <h3>Titania</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="1577.8">1,578 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1660">1,660 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.27">0.27</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="8.7059">8.7 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="208.9408">208.9 h</dd>
+        </dl>
+        <p class="c-note">The widest moon of Uranus, at about an eighth of Earth’s width.</p>
+        <ol class="c-clues">
+          <li>William Herschel found it in 1787.</li>
+          <li>Named for the queen of the fairies in A Midsummer Night’s Dream.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="oberon" data-color="#9c8a80">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Moon of Uranus</p>
+        <h3>Oberon</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="1522.8">1,523 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1560">1,560 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.23">0.23</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="13.4632">13.5 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="323.1176">323.1 h</dd>
+        </dl>
+        <p class="c-note">The outermost of Uranus’s big moons: 13.5 days a lap, and so a 13.5-day day.</p>
+        <ol class="c-clues">
+          <li>William Herschel found it in 1787.</li>
+          <li>Named for the king of the fairies in A Midsummer Night’s Dream.</li>
+        </ol>
+      </li>
+
+      <li class="card" data-unit data-id="triton" data-color="#e4b9bf">
+        <span class="c-art orb small" aria-hidden="true"></span>
+        <p class="c-kicker">Moon of Neptune</p>
+        <h3>Triton</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="2706.8">2,707 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="2050">2,050 kg/m³</dd>
+          <dt>Brightness</dt><dd data-stat="brightness" data-value="0.72">0.72</dd>
+          <dt>Lap</dt><dd data-stat="lap" data-value="5.8769">5.9 days</dd>
+          <dt>Day</dt><dd data-stat="day" data-value="141.0445">141.0 h</dd>
+        </dl>
+        <p class="c-note">The brightest card in the deck. It circles Neptune backwards, against the planet’s own spin.</p>
+        <ol class="c-clues">
+          <li>William Lassell found it in 1846, 17 days after its planet was first seen.</li>
+          <li>Voyager 2 saw geysers of nitrogen erupting from it.</li>
+        </ol>
+      </li>
+    </ol>
+
+    <section class="m-result" data-unit data-no-narrate aria-label="The result">
+      <p class="kicker">The result</p>
+      <h2>Case closed</h2>
+      <p class="m-winner"></p>
+      <ol class="m-standings"></ol>
+      <ol class="m-recap"></ol>
+      <p data-when="solo">The first clue is always the vaguest number a world has: the one where most of the others sit close by. Saturn gives itself away on density, the only world here lighter than water; Mercury hides behind its width, right among the moons.</p>
+      <p data-when="win">A sharp eye for numbers. The giveaways in this deck are the extremes: only Saturn is lighter than water, only Jupiter turns in under ten hours, and nothing laps as quickly as Io.</p>
+      <p data-when="lose">Beaten by the clues, which is no disgrace: four moons were found by Galileo in the same week, and the three moons of Uranus sit within a few places of each other on almost every number.</p>
+      <p data-when="draw">Level, like Pluto and Charon on Day: two worlds turning once every 153.3 hours, each with the same face to the other.</p>
+      <div class="after">
+        <h3>Where the twenty sit</h3>
+        <div class="chart" data-chart="spread" style="height:300px" data-alt="Width against density for the 20 cards. The four giants are the widest and among the least dense: Saturn, 120,536 km across, is 687 kg per cubic metre. The densest, Earth at 5,513, is 12,756 km across."></div>
+        <p class="src">Each dot is a card. Width is on a log scale.</p>
+      </div>
+      <div class="after">
+        <h3>Sources and method</h3>
+        <ol class="sources">
+          <li>Every number is from the NASA Space Science Data Coordinated Archive’s planetary fact sheets: the planet, Moon and Pluto sheets, and the Jovian, Saturnian, Uranian and Neptunian satellite sheets, read on 15 December 2026.</li>
+          <li>Width is the equatorial diameter for the planets, the Moon and Pluto, and twice the listed radius for the other moons. The moons in the deck are the ones NASA gives a single radius and density for.</li>
+          <li>Lap is the sidereal orbit period: round the Sun for a planet and Pluto, round its planet for a moon. Triton goes round Neptune backwards.</li>
+          <li>Day is the sidereal rotation period, whichever way it turns: Venus, Uranus and Pluto turn backwards. Every moon in the deck is locked to its planet, so its day is as long as its lap.</li>
+          <li>A clue’s rank counts from the highest number down: 1st is the widest, the densest, the brightest, the longest lap or the longest day of the twenty. Worlds with the same number share a rank.</li>
+          <li>The written clues are from NASA’s solar system pages and mission histories.</li>
+        </ol>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<!-- The mystery runtime (it bundles the story runtime: charts and count-ups play when a card or the result opens). -->
+<script src="https://vizmaya.fyi/formats/mystery@1.js"></script>
+<script>
+if (window.Story && window.d3) {
+  var css = function (el, name) { return getComputedStyle(el).getPropertyValue(name).trim() }
+
+  // Width against density, read from the cards themselves.
+  Story.charts.spread = function (el) {
+    var size = Story.size(el), W = size[0], H = size[1]
+    var rows = [].map.call(document.querySelectorAll('.cards > .card'), function (li) {
+      var v = function (key) { return +li.querySelector('[data-stat="' + key + '"]').getAttribute('data-value') }
+      return { name: li.querySelector('h3').textContent, color: li.getAttribute('data-color'), width: v('width'), density: v('density') }
+    })
+    var m = { t: 14, r: 18, b: 38, l: 50 }
+    var x = d3.scaleLog().domain([1000, 200000]).range([m.l, W - m.r])
+    var y = d3.scaleLinear().domain([0, 6000]).range([H - m.b, m.t])
+    var ink = css(el, '--c-ink'), muted = css(el, '--c-muted'), line = css(el, '--c-line'), font = css(el, '--font-chart')
+    var svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', el.dataset.alt || '')
+    var fmt = d3.format(',')
+    svg.append('g').selectAll('line').data([1000, 2000, 3000, 4000, 5000]).join('line')
+      .attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).attr('stroke', line)
+    svg.append('g').selectAll('text').data([0, 1000, 3000, 5000]).join('text')
+      .attr('x', m.l - 8).attr('y', y).attr('dy', '.35em').attr('text-anchor', 'end').attr('fill', muted).attr('font-family', font).attr('font-size', 11.5).text(fmt)
+    svg.append('g').selectAll('text').data([1000, 10000, 100000]).join('text')
+      .attr('x', x).attr('y', H - m.b + 18).attr('text-anchor', 'middle').attr('fill', muted).attr('font-family', font).attr('font-size', 11.5)
+      .text(function (d) { return fmt(d) + ' km' })
+    svg.append('text').attr('x', m.l).attr('y', H - 4).attr('fill', muted).attr('font-family', font).attr('font-size', 11.5).text('Width →')
+    svg.append('text').attr('x', 4).attr('y', m.t - 2).attr('fill', muted).attr('font-family', font).attr('font-size', 11.5).text('Density, kg/m³')
+    var named = { Earth: 1, Mercury: 1, Jupiter: 1, Saturn: 1, Ganymede: 1, Io: 1, Neptune: 1 }
+    var g = svg.append('g').selectAll('g').data(rows).join('g')
+      .attr('transform', function (d) { return 'translate(' + x(d.width) + ',' + y(d.density) + ')' })
+      .attr('opacity', Story.reduced ? 1 : 0)
+    g.append('circle').attr('r', 5.5).attr('fill', function (d) { return d.color }).attr('stroke', css(el, '--ink') || '#070a12').attr('stroke-width', 1)
+    g.filter(function (d) { return named[d.name] }).append('text')
+      .attr('x', function (d) { return d.width > 60000 ? -9 : 9 }).attr('text-anchor', function (d) { return d.width > 60000 ? 'end' : 'start' })
+      .attr('dy', '.35em').attr('fill', ink).attr('font-family', font).attr('font-size', 12.5).text(function (d) { return d.name })
+    return {
+      play: function () {
+        g.transition().delay(function (d, i) { return Story.dur(i * 45) }).duration(Story.dur(350)).attr('opacity', 1)
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>

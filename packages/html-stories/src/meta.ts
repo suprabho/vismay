@@ -9,6 +9,7 @@
 
 import type { HtmlStoryApp } from './apps'
 import { duelConfig, parseDuel, simulateDuel, statAgreement, statTies, type ParsedDuelCard } from './duelSim'
+import { mysteryConfig, mysteryTwins, parseMystery, simulateMystery } from './mysterySim'
 import { parseTrail, simulateTrail, trailConfig, type ParsedTrailSquare } from './trailSim'
 import {
   AUTHORABLE_HTML_STORY_FORMATS,
@@ -243,6 +244,7 @@ function lintFormat(html: string, tags: Record<string, string>[], warnings: stri
   if (format === 'quiz') lintQuiz(html, warnings)
   if (format === 'trail') lintTrail(html, warnings)
   if (format === 'duel') lintDuel(html, warnings)
+  if (format === 'mystery') lintMystery(html, warnings)
 }
 
 /**
@@ -773,4 +775,81 @@ export function lintHtml(html: string, { app, slug }: LintOptions = {}): HtmlLin
   }
 
   return { errors, warnings }
+}
+
+/**
+ * A mystery needs a deck that can be guessed: cards with a name and a number
+ * for every stat, numbers that tell the cards apart, a start and a result.
+ * Then the deck is played a few hundred times (./mysterySim) to see that the
+ * clues get the cards named.
+ */
+function lintMystery(html: string, warnings: string[]): void {
+  const markup = html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<!--[\s\S]*?-->/g, '')
+  const parsed = parseMystery(html)
+  if (!parsed) {
+    warnings.push('No <li class="card" data-unit> elements inside <div class="mystery">: the game has no deck.')
+    return
+  }
+  const { stats, cards } = parsed
+  const cfg = mysteryConfig(parsed.raw)
+  const names = (list: { name: string }[]) => {
+    const shown = list.slice(0, 6).map((c) => c.name)
+    return shown.join(', ') + (list.length > shown.length ? ` and ${list.length - shown.length} more` : '')
+  }
+  const pct = (n: number) => `${Math.round(n * 100)}%`
+  if (!/\sclass="(?:[^"]*\s)?m-result(?:\s[^"]*)?"/i.test(markup)) {
+    warnings.push('No <section class="m-result" data-unit>: write the result screen (the runtime fills .m-winner, .m-standings and .m-recap; you write what the cards showed, and the sources).')
+  }
+  if (!/\sdata-start\b/i.test(markup)) {
+    warnings.push('No <button data-start> on the start screen (.m-intro): the reader has nothing to press to begin.')
+  }
+  if (!stats.length) {
+    warnings.push('The cards have no numbers: give each card a <dl class="c-stats"> of <dt>Label</dt><dd data-stat="key" data-value="12.5">12.5 km</dd>, the same stats on every card. Its numbers are its first clues.')
+    return
+  }
+  if (!parsed.legend) {
+    warnings.push('No <ul class="d-stats"> naming the stats: list each as <li data-stat="key"><b>Label</b> what it measures</li> (data-low where the lowest ranks first), so players know what a clue means.')
+  }
+  if (stats.length < 3) {
+    warnings.push(`The cards have ${stats.length === 1 ? 'one number' : `${stats.length} numbers`}: too few clues to close in on a card. Give every card 4 to 6.`)
+  } else if (stats.length > 7) {
+    warnings.push(`The cards have ${stats.length} numbers: a card takes too many clues to name. Keep the 4 to 6 that tell the cards apart.`)
+  }
+  if (cards.length < 12) {
+    warnings.push(`The deck has ${cards.length} cards: the line-up is short enough to guess at random. Aim for 16 to 32.`)
+  } else if (cards.length > 40) {
+    warnings.push(`The deck has ${cards.length} cards: the line-up no longer fits a phone's screen. Aim for 16 to 32.`)
+  }
+  const unnamed = cards.filter((c) => !c.named)
+  if (unnamed.length) warnings.push(`${unnamed.length === 1 ? 'A card has' : `${unnamed.length} cards have`} no heading (${names(unnamed)}): a card's name is its <h3>, and the line-up shows it.`)
+  const seen = new Map<string, number>()
+  for (const c of cards) if (c.named) seen.set(c.name.toLowerCase(), (seen.get(c.name.toLowerCase()) ?? 0) + 1)
+  const twice = cards.filter((c) => c.named && seen.get(c.name.toLowerCase())! > 1)
+  if (twice.length) warnings.push(`Two cards share a name (${[...new Set(twice.map((c) => c.name))].join(', ')}): nobody can tell them apart in the line-up.`)
+  for (const s of stats) {
+    const missing = cards.filter((c) => !(s.key in c.values))
+    const blank = cards.filter((c) => s.key in c.values && c.values[s.key] === null)
+    if (missing.length) warnings.push(`${names(missing)} ${missing.length === 1 ? 'has' : 'have'} no ${s.label} (<dd data-stat="${s.key}">): ${missing.length === 1 ? 'it gives' : 'they give'} one clue fewer. Give every card every stat.`)
+    if (blank.length) warnings.push(`${s.label} on ${names(blank)} isn't a number: put the figure in data-value (<dd data-stat="${s.key}" data-value="12.5">12.5 km</dd>).`)
+  }
+  const twins = mysteryTwins(cfg)
+  if (twins.length) {
+    const pairs = twins.slice(0, 4).map(([a, b]) => `${cards[a]!.name} and ${cards[b]!.name}`)
+    warnings.push(`${pairs.join('; ')} have the same number on every stat: no clue tells them apart. Add a stat they differ on, or a written clue (<ol class="c-clues">) to each.`)
+  }
+  const unwritten = cards.filter((_, i) => !parsed.raw.clues[i])
+  if (unwritten.length > cards.length / 2) {
+    warnings.push(`${unwritten.length} of the ${cards.length} cards have no written clues (${names(unwritten)}): give each an <ol class="c-clues"> of two or three lines, the vaguest first. They come out after the numbers, and they are where the story is told.`)
+  }
+  if (cards.length < 4) return
+
+  // Play it, two players of middling memory (whatever the page's data-bot): do the cards get named?
+  const run = simulateMystery({ ...cfg, spread: Math.round((0.4 * cards.length) / 3) })
+  if (run.unsolved > 0.25) {
+    warnings.push(`${pct(run.unsolved)} of the cards drawn in ${run.games} simulated games were never named: the clues don't single them out. Add a stat the cards differ on, or sharper written clues.`)
+  }
+  const lost = cards.filter((_, i) => (run.draws[i] ?? 0) >= 20 && (run.missed[i] ?? 0) >= 0.6)
+  if (lost.length) {
+    warnings.push(`${names(lost)} ${lost.length === 1 ? 'is' : 'are'} rarely named when drawn (simulated games): ${lost.length === 1 ? 'its numbers sit' : 'their numbers sit'} among too many others. Give ${lost.length === 1 ? 'it' : 'each'} a written clue only ${lost.length === 1 ? 'it' : 'that card'} fits.`)
+  }
 }

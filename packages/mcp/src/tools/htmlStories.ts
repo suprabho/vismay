@@ -51,7 +51,8 @@
  *
  * Any brief can be for a STORY FORMAT (`format`): a scrolling page (the
  * default), a book, a pinned board, a deck, a cut-out collage, a quiz, a
- * trail game (a dice race on a board), a card duel (a stat-card game), or (vizf1) a race recap. These run on a runtime the site hosts
+ * trail game (a dice race on a board), a card duel (a stat-card game), a mystery card game (a
+ * guessing game dealt from the same kind of deck), or (vizf1) a race recap. These run on a runtime the site hosts
  * (packages/html-stories/formats), so the brief says how to load it and write
  * pages, board items, slides, scenes, questions, squares, cards or chapters for it.
  *
@@ -142,7 +143,11 @@ export function registerHtmlStoryBriefTool(server: McpServer, config: VismayMcpC
         'row of data, the caller picks the stat they think their card wins on and the best number takes every card ' +
         'played; suits a set of comparable things with real numbers, such as the players of a match, the drivers of ' +
         'a season or the teams of a league, and on footshorts, vizf1 and viznba it deals from the match, race or ' +
-        'game context) ' +
+        'game context), ' +
+        '"mystery" (a guessing game for one to four players: a card of real data is drawn in secret, its numbers ' +
+        'and where they rank come out one clue at a time, then written clues, and naming it from the line-up on ' +
+        'fewer clues scores more; suits a set of things readers think they know, such as the planets, countries or ' +
+        'the clubs of a league) ' +
         'or, for vizf1 with a race in sessionKeys, "recap" (chapters the reader ' +
         'scrolls while the 3D race replay beside them jumps to each moment; suits a race told through its moments). ' +
         'Pass tone="humorous" for a wry, a little sarcastic voice (the facts stay exact).',
@@ -244,9 +249,9 @@ export function registerHtmlStoryBriefTool(server: McpServer, config: VismayMcpC
           .optional()
           .describe('A randomizer spin id (vizmaya-fyi, footshorts or viznba, matching the spin); the brief carries its assignment and research.'),
         format: z
-          .enum(AUTHORABLE_HTML_STORY_FORMATS as unknown as ['scroll', 'book', 'board', 'deck', 'collage', 'quiz', 'trail', 'duel', 'recap'])
+          .enum(AUTHORABLE_HTML_STORY_FORMATS as unknown as ['scroll', 'book', 'board', 'deck', 'collage', 'quiz', 'trail', 'duel', 'mystery', 'recap'])
           .default('scroll')
-          .describe('The story format: scroll (one long page, the default), book, board, deck, collage (a cut-out collage on a kraft board), quiz (a playable quiz with a score at the end), trail (a playable dice-race board game), duel (a playable stat-card game), or recap (vizf1 only).'),
+          .describe('The story format: scroll (one long page, the default), book, board, deck, collage (a cut-out collage on a kraft board), quiz (a playable quiz with a score at the end), trail (a playable dice-race board game), duel (a playable stat-card game), mystery (a playable guessing game: clues from a card\'s numbers), or recap (vizf1 only).'),
         tone: z
           .enum(HTML_STORY_TONES as unknown as ['straight', 'humorous'])
           .default('straight')

@@ -1,6 +1,6 @@
 /**
  * The brief's sections for the runtime-driven story formats (./formats): book,
- * board, deck, collage, quiz, trail, duel and recap. In a brief for one of them, the scroll format's "Motion and
+ * board, deck, collage, quiz, trail, duel, mystery and recap. In a brief for one of them, the scroll format's "Motion and
  * scroll animation" section and its Mapbox sticky-map pattern are replaced by
  * the format's section here: what the reader does, what the hosted runtime
  * does, the page skeleton with the runtime's URLs, the authoring rules and
@@ -30,6 +30,7 @@ const TITLES: Record<PagedHtmlStoryFormat, string> = {
   quiz: 'a quiz',
   trail: 'a trail game',
   duel: 'a card duel',
+  mystery: 'a mystery card game',
   recap: 'a race recap',
 }
 
@@ -1141,6 +1142,180 @@ ${duelDeck(app)}- **20 to 32 cards.** Everyone is dealt the same number and the 
   the start button is gone even if the format's stylesheet can't load.`
 }
 
+/** What a mystery deals on each site: the duel's rows, read as clues. */
+function mysteryDeck(app: HtmlStoryApp): string {
+  const deal = duelDeck(app)
+  return deal ? deal.replace('- **What to deal here.**', '- **What to deal here** (as for a card duel).') : ''
+}
+
+function mysterySection(app: HtmlStoryApp): string {
+  return `The story is a guessing game the reader plays, alone or with up to three
+others on one device (friends passing a phone round, or against the
+computer). Each card is one row of data: a planet, a country, a club, a
+player. A card is drawn in secret and its clues come out one at a time, the
+vaguest first: one of its numbers and where that number ranks among the
+whole deck ("2,376 km: 13th highest of 20"), then the next number, then the
+lines you wrote about it. Everyone guesses from the line-up of every card in
+the deck, and the earlier the right guess, the more it scores. Each player
+gets one guess a card, so guessing early is a gamble. The data is the game:
+nothing is invented, and the clues are the card's own numbers. A game is five
+cards and takes about five minutes; players should finish knowing which
+numbers give a card away and which hide it among the others.
+
+A hosted runtime does the game: the start screen's player picker (just me, or
+2 to 4 against the computer or friends), the secret draw, the order of the
+clues (each card's numbers from the one most other cards sit near to the one
+that singles it out, then your written clues in your order), each clue's rank
+in the deck, the line-up to guess from, turns and passes, the computer's
+guesses, ruling out a wrong guess for everyone, the score, turning the card
+over (tap it to read the card), the result screen (the score, the standings,
+each card and who named it on which clue, Play again, Share), and "Read the
+deck" (every card in a grid with its numbers and clues, which is also what
+readers without JavaScript get). You write the cards, the stats, the written
+clues, the start and result screens, their design and their charts.
+
+${skeleton(
+  'mystery',
+  app,
+  `<main class="stage" aria-label="<headline>, a guessing game">
+  <div class="mystery" data-title="<short title, used when the result is shared>">
+    <section class="m-intro" data-unit>
+      <p class="kicker">Mystery card · <subject></p>
+      <h1>…the headline…</h1>
+      <p class="dek">…what the deck is, in a sentence…</p>
+      <div class="m-setup"></div>   <!-- the runtime's player picker goes here -->
+      <button type="button" data-start>Draw the first card</button>
+      <p class="how">A card is drawn in secret and its numbers come out one at a time. Name it early for more points: one guess a card.</p>
+      <ul class="d-stats">
+        <li data-stat="width"><b>Width</b> Diameter in kilometres.</li>
+        <li data-stat="density"><b>Density</b> Kilograms per cubic metre. Water is 1,000.</li>
+        …4 to 6 stats; data-low where the lowest ranks first…
+      </ul>
+      <ol class="players">…optional: up to four, as in a card duel…</ol>
+    </section>
+
+    <ol class="cards">
+      <li class="card" data-unit data-id="titan" data-color="#e0a03c">
+        <i class="ph ph-planet c-art" aria-hidden="true"></i>
+        <p class="c-kicker">Moon of Saturn</p>
+        <h3>Titan</h3>
+        <dl class="c-stats">
+          <dt>Width</dt><dd data-stat="width" data-value="5150">5,150 km</dd>
+          <dt>Density</dt><dd data-stat="density" data-value="1880">1,880 kg/m³</dd>
+          …the same stats, in the same order, on every card…
+        </dl>
+        <p class="c-note">…one or two sentences on what this card's numbers say…</p>
+        <ol class="c-clues">
+          <li>Christiaan Huygens found it in 1655.</li>
+          <li>Lakes and rivers of liquid methane lie on its surface.</li>
+        </ol>
+      </li>
+      …16 to 32 cards…
+    </ol>
+
+    <section class="m-result" data-unit data-no-narrate>
+      <h2>…</h2>
+      <p class="m-winner"></p>
+      <ol class="m-standings"></ol>
+      <ol class="m-recap"></ol>
+      <p data-when="solo">…shown after a game alone…</p>
+      <p data-when="win">…shown to a reader who beat the computer, and after any game between friends…</p>
+      <p data-when="lose">…shown to a reader the computer beat…</p>
+      <p data-when="draw">…shown when the game ends level (optional)…</p>
+      <div class="after"><h3>Sources and method</h3><ol>…</ol></div>
+    </section>
+  </div>
+</main>`,
+)}
+
+- **The deck is written exactly as a card duel's.** \`.d-stats\` names the
+  stats, every \`<li class="card">\` has a heading, a \`<dl class="c-stats">\`
+  of \`<dd data-stat="key" data-value="…">\`, a \`.c-kicker\`, a \`.c-art\` and
+  a \`.c-note\`. A duel deck becomes a mystery by changing its wrapper and its
+  start and result screens, and adding the written clues.
+- **The deck is a set of like things the reader might know.** One kind of
+  thing, one card each, famous enough that a player has a hunch: the planets,
+  the G20, the clubs of a league, the players of a final. The line-up shows
+  every card's name and picture, so a reader is choosing among names they can
+  read.
+- **Every number is real, and means the same on every card.** One source and
+  one definition per stat for the whole deck. Never estimate a figure to
+  fill a hole: a card without a number gives one clue fewer.
+${mysteryDeck(app)}- **16 to 32 cards.** Under 12 the line-up is a coin toss; over 40 it no longer
+  fits a phone.
+- **4 to 6 stats that spread the deck.** A number is a clue through its rank,
+  so pick stats with a different number on nearly every card, that rank the
+  deck in different orders. The runtime puts each card's vaguest number first
+  (the one most other cards sit close to), so a card that leads the deck on
+  one stat still starts hidden. \`data-low\` on a stat's \`<li>\` ranks the
+  lowest number first (a lap time, an age).
+- **Written clues: two or three a card, in \`<ol class="c-clues">\`, the
+  vaguest first.** They come out after the numbers, and they are where the
+  story is told. Start with a fact several cards share (who found it, its
+  decade, its continent), end with the one only this card fits. Never name
+  the card, and never repeat a number from its stats. Every clue is a fact
+  from your sources, as exact as a number.
+- **A card says something.** \`.c-note\` is one or two sentences on what this
+  card's numbers say. It shows when the card is turned over and in the deck,
+  never as a clue.
+- **A card's look.** \`c-art\` is its picture (an \`<img>\`, a Phosphor icon,
+  a CSS shape), shown in the line-up at about 34px and on the turned card;
+  pick art that tells cards apart at that size. \`data-color\` is the card's
+  own colour, \`var(--c)\` in your CSS.
+- **The rules, as the runtime plays them.** Five cards a game
+  (\`data-rounds\`), none twice. A card is drawn and its first clue shown.
+  Players take turns, starting with a different player each card: guess a
+  card from the line-up, or pass. A right guess scores a point for every
+  clue still to come, plus one, and ends the card. A wrong guess rules that
+  card out of the line-up for everyone and ends that player's go at this
+  card. When every player still in has passed, the next clue comes out. When
+  the clues run out, or everyone has guessed wrong, the card is turned over
+  and nobody scores. Most points after the last card wins; alone, the score
+  is out of the most the five cards could have scored.
+- **The lint plays the deck 300 times** with two players guessing from
+  fuzzy memory of the ranks, and warns when cards are named on their first
+  clue, when cards are drawn and never named, when one card is rarely named,
+  or when two cards have the same numbers. A warning there is about the deck:
+  change a stat or sharpen a written clue, never a number.
+- **The start screen** is the story's first screen and its share image: the
+  headline, the deck in a sentence, \`<div class="m-setup"></div>\` and
+  \`<button data-start>\` (keep both on the first phone screen), how to play
+  in two sentences, and the stats.
+- **The result.** The runtime fills \`.m-winner\` (the score, or who won),
+  \`.m-standings\` (everyone's points; hidden alone) and \`.m-recap\` (each
+  card drawn, who named it and on which clue), and adds Play again and Share.
+  Write \`data-when\` lines: \`solo\` after a game alone, \`win\` and \`lose\`
+  against the computer (and \`win\` between friends), \`draw\` when it ends
+  level. Then what holds for every player: which numbers give the deck away,
+  with a chart if one says it best, and the sources and method. Put
+  \`data-no-narrate\` on the section.
+- **Settings** on \`.mystery\`: \`data-rounds="5"\` (cards a game),
+  \`data-players="1"\` (where the picker starts), \`data-bot="0.6"\` (how
+  sharp the computer is, 0 to 1).
+- **Design.** Style \`.card\` (a written card: the deck, and the card that
+  opens when the mystery is turned over), \`.m-back\` (the face-down mystery
+  card: give it the deck's own back), \`.m-face\`, \`.m-face-art\`,
+  \`.m-face-name\` (the turned card; \`.is-solved\` when someone named it),
+  \`.m-clue\` (\`.is-stat\` with \`.m-clue-label\`, \`.m-clue-val\` and
+  \`.m-clue-rank\`, or \`.is-text\`), \`.m-suspect\` (a line-up button;
+  \`.is-picked\`, \`.is-out\` and \`.is-answer\`), \`.m-suspect-art\`,
+  \`.m-suspect-name\`, \`.m-winner\`, \`.m-standings\` and \`.m-recap\`. The
+  defaults are plain and at zero specificity. Tokens for your \`:root\`:
+  \`--mystery-right\`, \`--mystery-wrong\`, \`--mystery-card\`,
+  \`--mystery-back\`, \`--mystery-p1\` to \`--mystery-p4\`. Right and wrong must
+  not rely on colour alone; the runtime strikes out a wrong guess.
+- **Nothing is stored, and nobody is online.** A reload starts again; don't
+  promise a leaderboard. To react to the game, listen on \`.mystery\` for
+  \`mystery:move\` (\`event.detail.events\`: each \`guess\`, \`pass\`,
+  \`clue\`, \`turn\`, \`solve\`, \`reveal\`, \`next\`, \`win\`, \`draw\` and
+  \`done\`) and \`mystery:complete\` (\`winner\`, \`score\`, \`best\`,
+  \`players\`, \`rounds\`).
+- **The deck as one page.** Without the runtime the start screen, the stats,
+  every card with its numbers, its line and its clues, and the result stack
+  into one page. It must stand as an article. Add
+  \`html:not(.mystery-on) [data-start] { display: none }\` to your own CSS.`
+}
+
 function enterSection(format: PagedHtmlStoryFormat, app: HtmlStoryApp): string {
   const unit = HTML_STORY_FORMAT_META[format].unit
   const travelBoard = isTravelBoard(format, app)
@@ -1176,6 +1351,11 @@ answered)`
 and plays once, when that screen is shown; a chart in a card builds and plays
 when a player opens that card over the table (keep charts off the cards
 unless one is the point of the card: the numbers are the card)`
+      : format === 'mystery'
+      ? `Nothing here is scroll-triggered. A chart on the start or result screen builds
+and plays once, when that screen is shown; a chart in a card builds and plays
+when the card is turned over and a player opens it (keep charts off the
+cards: a chart would give the card away)`
       : format === 'recap'
       ? `Charts aren't tied to scroll position. A chart builds and plays once, when its
 chapter becomes the one being read`
@@ -1210,7 +1390,7 @@ ${HTML_STORY_APP_META.travel.siteUrl}/s/${TRAVEL_BOARD_EXAMPLE.slug} (behind tha
 password; its source is \`${TRAVEL_BOARD_EXAMPLE.path}\` in the vismay
 repository). It is private, so for the runtime's mechanics alone, read the
 public reference board, the Odyssey voyage told as ${TITLES[format]}:`
-        : format === 'duel'
+        : format === 'duel' || format === 'mystery'
           ? `A complete example, the Solar System's planets and big moons as ${TITLES[format]}:`
           : `A complete example, the Odyssey voyage told as ${TITLES[format]}:`
   return `### Charts and numbers: animate on enter
@@ -1244,7 +1424,7 @@ Story.charts.attrition = function (el, opts) {
 - Read colours from CSS custom properties on an ancestor (\`var(--c-ink)\`,
   \`var(--c-hi)\`) rather than hex in the chart code, so one chart reads on
   paper, on a card and on a dark slide.
-- A big number counts up the first time its ${unit} is ${verb}${format === 'quiz' ? ' (inside\n  an explanation: when the answer is revealed)' : format === 'trail' ? ' (when its\n  card opens over the board)' : format === 'duel' ? ' (on a card: when a player\n  opens it over the table)' : ''}:
+- A big number counts up the first time its ${unit} is ${verb}${format === 'quiz' ? ' (inside\n  an explanation: when the answer is revealed)' : format === 'trail' ? ' (when its\n  card opens over the board)' : format === 'duel' ? ' (on a card: when a player\n  opens it over the table)' : format === 'mystery' ? ' (on a card: when it is\n  turned over and opened)' : ''}:
   \`<span data-count="565">565</span>\`. The final value stays in the markup.
 - For anything else on arrival (a highlight, a video), listen for
   \`story:enter\` on the ${unit}${format === 'quiz' || format === 'trail' ? ' (or on its `.explain`, for the reveal)' : ''}.
@@ -1369,7 +1549,9 @@ export function storyFormatSection(
                 ? trailSection(app)
                 : format === 'duel'
                   ? duelSection(app)
-                  : deckSection(app)
+                  : format === 'mystery'
+                    ? mysterySection(app)
+                    : deckSection(app)
   return `## ${formatHeading(format)}
 
 ${body}
@@ -1441,6 +1623,16 @@ export function formatChecks(format: PagedHtmlStoryFormat, app?: HtmlStoryApp): 
       'a deck you haven\'t played: play a whole game against the computer and one with four players, at both sizes, and open a few cards',
       'a card that scrolls on a phone, a stat label too long for its row, or a "lower wins" stat without data-low',
       'the page with scripts off: the start screen, the stats, every card with its numbers and its line, the result, no start button',
+    ]
+  }
+  if (format === 'mystery') {
+    return [
+      'a number or a written clue you can\'t point to in a source: check every data-value and every clue against it',
+      'a written clue that names the card, repeats one of its numbers, or fits no other card even as its first line (the first should fit several)',
+      'a lint warning about the simulated games (cards named on the first clue, cards never named, twins): change a stat or a clue, never a number',
+      'a deck you haven\'t played: play a game alone and one against the computer, at both sizes, and read a few turned cards',
+      'line-up art that doesn\'t tell cards apart at 34px, or a card name too long for its button',
+      'the page with scripts off: the start screen, the stats, every card with its numbers, line and clues, the result, no start button',
     ]
   }
   return [

@@ -338,19 +338,21 @@ function statNumber(tag: string, inner: string): number | null {
   return m ? parseFloat(m[0]) : null
 }
 
-const CLASS = (name: string) => `\\sclass="(?:[^"]*\\s)?${name}(?:\\s[^"]*)?"`
+const CLASS = (name: string) => `\\sclass="(?:[^"]*\\s)?(?:${name})(?:\\s[^"]*)?"`
 
 /**
  * The deck as the runtime reads it from the DOM, read from the markup
  * instead: the `.duel` element's settings, the `.d-stats` legend and every
  * `<li class="card">`. Null when the page has no `.duel` with cards.
+ * `game` names the classes of another game dealt from the same deck markup
+ * (the mystery: .mystery, .m-result, .d-stats or .m-stats).
  */
-export function parseDuel(html: string): ParsedDuel | null {
+export function parseDuel(html: string, game: { root: string; result: string; legend: string } = { root: 'duel', result: 'd-result', legend: 'd-stats' }): ParsedDuel | null {
   const markup = html.replace(/<script\b[\s\S]*?<\/script>/gi, '').replace(/<style\b[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '')
-  const duel = new RegExp(`<[a-z]+\\b[^>]*${CLASS('duel')}[^>]*>`, 'i').exec(markup)?.[0]
+  const duel = new RegExp(`<[a-z]+\\b[^>]*${CLASS(game.root)}[^>]*>`, 'i').exec(markup)?.[0]
   if (!duel) return null
   // The cards end where the result screen starts.
-  const end = markup.search(new RegExp(`<section\\b[^>]*${CLASS('d-result')}`, 'i'))
+  const end = markup.search(new RegExp(`<section\\b[^>]*${CLASS(game.result)}`, 'i'))
   const body = end >= 0 ? markup.slice(0, end) : markup
   const chunks = body.split(new RegExp(`(?=<li\\b[^>]*${CLASS('card')})`, 'i')).slice(1)
   if (!chunks.length) return null
@@ -358,7 +360,7 @@ export function parseDuel(html: string): ParsedDuel | null {
   // The legend: every [data-stat] inside the .d-stats list, first one wins.
   const stats: ParsedDuelStat[] = []
   const seen = new Set<string>()
-  const legendAt = markup.search(new RegExp(`<(?:ul|ol|dl|div)\\b[^>]*${CLASS('d-stats')}`, 'i'))
+  const legendAt = markup.search(new RegExp(`<(?:ul|ol|dl|div)\\b[^>]*${CLASS(game.legend)}`, 'i'))
   if (legendAt >= 0) {
     const rest = markup.slice(legendAt)
     const close = rest.search(/<\/(?:ul|ol|dl)>/i)
