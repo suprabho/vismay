@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Invincibles’ season, dealt: the 2003–04 Premier League as a card duel</title>
+<meta name="description" content="All twenty Premier League clubs of 2003–04, the season Arsenal went unbeaten, one card each. Five numbers a card, every one from the season’s match data: points, shots, fouls won, yellow cards and how much of their points came at home.">
+<meta property="og:title" content="The Invincibles’ season, dealt">
+<meta property="og:description" content="The twenty clubs of the 2003–04 Premier League, five numbers a card, all from the season’s match data. Call the stat you think yours wins on.">
+<meta property="og:image" content="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/premier-league-2003-04-duel/invincibles-duel-hero-476580c19f.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="vizmaya:theme" content="background:#120F24; surface:#1B1534; text:#FFFFFF; muted:#B7B0CC; line:#2E2650; accent:#F4C542; accent2:#D7263D; teal:#C9D1DC">
+<meta name="vizmaya:format" content="duel">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<!-- The duel format: the deal, the table, the rounds, a card's own words, the deck as one page. -->
+<link rel="stylesheet" href="https://vizmaya.fyi/formats/duel@1.css">
+<style>
+/* ── Tokens ──────────────────────────────────────────────────────────────
+   The football-seasons books' series system: Archivo at every size (caps
+   and narrow for headlines, tabular numerals), the Premier League spread
+   palette (page grounds #3B1C6B and #120F24, highlight gold #F4C542) and
+   the series' results colours: win in the highlight, draw in draw grey,
+   loss in the accent. Each card's picture is the club's crest as Footshorts
+   shows it, on a wash of the club's colour; the card back and the opening
+   illustration are drawn for this story. The game itself is duel@1.css and
+   duel@1.js. */
+:root {
+  --ground: #120F24; --page1: #3B1C6B; --surface: #1B1534; --card: #221A42; --white: #FFFFFF; --muted: #B7B0CC; --line: #2E2650;
+  --gold: #F4C542; --accent: #D7263D; --draw: #C9D1DC;
+  --sans: 'Archivo', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  /* the format's tokens */
+  --duel-win: var(--gold); --duel-lose: var(--accent); --duel-tie: var(--draw); --duel-card: var(--card); --duel-back: var(--page1);
+  --vz-accent: var(--gold);
+  /* the chart's */
+  --c-ink: var(--white); --c-muted: var(--muted); --c-line: var(--line); --font-chart: var(--sans);
+}
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--ground); color: var(--white) }
+body { font-family: var(--sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased }
+/* the spread: page one's purple fading into page two's */
+.stage { background: linear-gradient(180deg, var(--page1) 0, #251449 26rem, var(--ground) 52rem) }
+a { color: inherit }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+/* also in duel@1.css; here too so a page that can't reach it still reads */
+.chart:empty::before { content: attr(data-alt); display: block; font-style: italic; font-size: 15px; line-height: 1.45; color: var(--muted) }
+html:not(.duel-on) [data-start] { display: none }
+
+h1, h2, h3 { font-family: var(--sans); margin: 0 }
+h1 { font-size: clamp(40px, 8vw, 66px); line-height: .96; font-weight: 800; font-stretch: 75%; text-transform: uppercase; letter-spacing: -.01em; max-width: 12ch }
+h2 { font-size: clamp(30px, 5.4vw, 42px); line-height: 1; font-weight: 800; font-stretch: 75%; text-transform: uppercase; letter-spacing: -.01em }
+h3 { font-size: 24px; line-height: 1.1; font-weight: 800; font-stretch: 85% }
+p { font-size: 16.5px; line-height: 1.55; margin: 0 0 .7em; color: #E4E0EE }
+.kicker { font: 600 12.5px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin: 0 0 12px }
+.dek { font-size: 19px; font-weight: 500; margin-top: 18px; max-width: 40ch }
+.how { font-size: 15px; color: var(--muted); max-width: 48ch; margin-top: 26px }
+.d-stats { font-size: 14.5px; color: #E4E0EE; max-width: 54ch }
+.d-stats b { color: var(--white); font-weight: 700 }
+.d-dir { font-weight: 600; color: var(--gold) }
+.players { font: 600 13px/1.4 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--muted) }
+.players::before { content: "Playing as"; flex: 0 0 100% }
+.players li { color: var(--white) }
+.start {
+  appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 10px;
+  padding: 15px 26px; border-radius: 28px; background: var(--gold); color: var(--ground); font: 800 17px/1 var(--sans); letter-spacing: .02em; text-transform: uppercase;
+}
+.start:hover { background: #F8D467 }
+.start svg { width: 18px; height: 18px }
+.by { font: 600 12px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 22px 0 0 }
+.src { font: 12.5px/1.5 var(--sans); color: var(--muted); margin: 10px 0 0 }
+
+/* a card's picture: its crest on a wash of the club's colour */
+/* the crest fills the card; name and stat rows sit over it */
+.d-face { position: relative; border-top: 1px solid var(--vz-line, rgba(127, 127, 127, .35)); background: #17112E }
+.d-face-art {
+  position: absolute; inset: 0; z-index: 0; margin: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--c) 45%, transparent), transparent 70%), #17112E;
+}
+.d-face-art img.c-art { width: 86%; height: 86%; margin: auto; object-fit: contain; padding: 0; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .55)) }
+.d-face { justify-content: space-between }
+.d-face-top { position: static; flex: 0 0 auto; justify-content: flex-start; padding: 12px 0 8px }
+.d-face-kicker, .d-face-name { position: relative; z-index: 1; text-shadow: 0 1px 6px rgba(0, 0, 0, .7) }
+.d-rows { position: relative; z-index: 1; background: rgba(18, 15, 36, .62); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px) }
+.d-row { border-top-color: rgba(255, 255, 255, .1); min-height: 0 }
+.card img.c-art { width: 104px; height: 104px; object-fit: contain; border-radius: 0; margin-bottom: 12px }
+/* the back of every card: the deck's own pitch-and-diamonds design */
+.d-back { background: url("https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/premier-league-2003-04-duel/invincibles-duel-card-back-09cfed047d.png") center / cover, linear-gradient(160deg, var(--page1), #241148) }
+.players img { width: 22px; height: 22px; object-fit: contain }
+.hero { margin: 30px 0 0; max-width: 640px }
+.hero img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; background: var(--page1) }
+.hero figcaption { font: 600 11px/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 8px }
+.card h3 { margin-bottom: 4px }
+.card .c-kicker, .d-face-kicker { font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); opacity: 1 }
+.card .c-stats, .d-row { font-family: var(--sans); font-size: 14px }
+.card .c-stats > dd, .d-row-value { font-weight: 700 }
+.d-face-name { font-family: var(--sans); font-weight: 800; font-stretch: 80%; font-size: 21px; text-transform: uppercase; letter-spacing: -.005em }
+.c-note { font-size: 14.5px; line-height: 1.5; margin: 0 }
+.d-winner { font-family: var(--sans); font-weight: 800; font-stretch: 80%; font-size: 30px; text-transform: uppercase }
+.d-round, .d-pot { font-family: var(--sans); font-weight: 700; letter-spacing: .06em; text-transform: uppercase }
+.d-result .after { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line) }
+.d-result .after h3 { font: 600 13px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); margin: 0 0 10px }
+.sources { margin: 0; padding-left: 20px; font-size: 14.5px; line-height: 1.5; color: #E4E0EE }
+.sources li { margin-bottom: 6px }
+.key { display: flex; gap: 18px; font: 600 12px/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; padding: 0; list-style: none }
+.key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px }
+@media (max-width: 640px) {
+  .d-face-name { font-size: 16px }
+  .d-row { font-size: 12.5px }
+}
+</style>
+</head>
+<body>
+
+<main class="stage" aria-label="The Invincibles’ season, dealt: the 2003–04 Premier League as a card game">
+  <div class="duel" data-title="The Invincibles’ season, dealt" data-players="2">
+
+    <section class="d-intro" data-unit aria-label="Start">
+      <p class="kicker">Card game · Premier League 2003–04</p>
+      <h1>The Invincibles’ season, dealt</h1>
+      <p class="dek">All twenty clubs of the season Arsenal went unbeaten, one card each. Every number comes from the season’s 380 matches, and the champions don’t top them all.</p>
+      <div class="d-setup"></div>
+      <button type="button" class="start" data-start>Deal the cards <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <p class="how">The deck is shuffled and dealt. Whoever has the call sees their top card and picks one of its numbers; every top card is turned over, and the best one on that number wins them all and calls next. Tap a card to read it. Most cards at the end wins.</p>
+      <ul class="d-stats" aria-label="The five numbers on every card">
+        <li data-stat="points"><b>Points</b> League points from their 38 games: three for a win, one for a draw.</li>
+        <li data-stat="shots"><b>Shots</b> Shots they took in the league, on target or not.</li>
+        <li data-stat="fouled"><b>Fouled</b> Fouls given against their opponents: how often they were fouled.</li>
+        <li data-stat="yellows" data-low><b>Yellows</b> Yellow cards shown to their players. The fewer wins.</li>
+        <li data-stat="home"><b>Home</b> The share of their points won at home. The more a club leaned on its own ground, the better.</li>
+      </ul>
+      <ol class="players">
+        <li data-color="#E0393E"><img src="https://crests.football-data.org/57.png" alt="">Highbury</li>
+        <li data-color="#3D7BD9"><img src="https://crests.football-data.org/61.png" alt="">Stamford Bridge</li>
+        <li data-color="#F4C542"><img src="https://crests.football-data.org/66.png" alt="">Old Trafford</li>
+        <li data-color="#00A398"><img src="https://crests.football-data.org/64.png" alt="">Anfield</li>
+      </ol>
+      <p class="by">By Footshorts · 16 December 2026 · Match data: football-data.co.uk</p>
+      <figure class="hero"><img src="https://grbrfpaznehikakupavx.supabase.co/storage/v1/object/public/story-assets/html-stories/premier-league-2003-04-duel/invincibles-duel-hero-476580c19f.png" alt="A stadium at night under four floodlights, with a fan of giant playing cards rising over the stands like a sunrise."><figcaption>Illustration: AI-generated</figcaption></figure>
+    </section>
+
+    <ol class="cards">
+      <li class="card" data-unit data-id="arsenal" data-color="#ef4135">
+        <img class="c-art" src="https://crests.football-data.org/57.png" alt="" loading="lazy">
+        <p class="c-kicker">1st · Champions, unbeaten</p>
+        <h3>Arsenal</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="90">90</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="471">471</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="529">529</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="52">52</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="54.4">54.4%</dd>
+        </dl>
+        <p class="c-note">26 wins, 12 draws, no defeats. Their 41 points away from home were the most in the league, so Home, at 54.4%, is the one number here that looks ordinary.</p>
+      </li>
+      <li class="card" data-unit data-id="chelsea" data-color="#3a66db">
+        <img class="c-art" src="https://crests.football-data.org/61.png" alt="" loading="lazy">
+        <p class="c-kicker">2nd</p>
+        <h3>Chelsea</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="79">79</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="481">481</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="428">428</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="45">45</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="50.6">50.6%</dd>
+        </dl>
+        <p class="c-note">Nearly as good away (39 points) as at home (40). Nobody was fouled less: 428 times, the fewest in the league.</p>
+      </li>
+      <li class="card" data-unit data-id="man-united" data-color="#e03a3e">
+        <img class="c-art" src="https://crests.football-data.org/66.png" alt="" loading="lazy">
+        <p class="c-kicker">3rd</p>
+        <h3>Manchester United</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="75">75</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="494">494</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="489">489</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="43">43</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="53.3">53.3%</dd>
+        </dl>
+        <p class="c-note">Third, with 43 yellow cards: only Charlton were booked less.</p>
+      </li>
+      <li class="card" data-unit data-id="liverpool" data-color="#c8102e">
+        <img class="c-art" src="https://crests.football-data.org/64.png" alt="" loading="lazy">
+        <p class="c-kicker">4th</p>
+        <h3>Liverpool</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="60">60</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="558">558</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="555">555</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="47">47</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="56.7">56.7%</dd>
+        </dl>
+        <p class="c-note">The most shots in the league, 558, for 55 goals: about one in ten went in. Arsenal scored with about one in six and a half.</p>
+      </li>
+      <li class="card" data-unit data-id="newcastle" data-color="#d6d6d6">
+        <img class="c-art" src="https://crests.football-data.org/67.png" alt="" loading="lazy">
+        <p class="c-kicker">5th</p>
+        <h3>Newcastle United</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="56">56</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="448">448</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="498">498</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="46">46</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="67.9">67.9%</dd>
+        </dl>
+        <p class="c-note">17 draws, the most in the league, and 38 of their 56 points at home.</p>
+      </li>
+      <li class="card" data-unit data-id="aston-villa" data-color="#b04a6a">
+        <img class="c-art" src="https://crests.football-data.org/58.png" alt="" loading="lazy">
+        <p class="c-kicker">6th</p>
+        <h3>Aston Villa</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="56">56</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="445">445</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="496">496</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="52">52</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="58.9">58.9%</dd>
+        </dl>
+        <p class="c-note">Level with Newcastle on 56 points and behind on goal difference. They committed 552 fouls, the second-most after Tottenham.</p>
+      </li>
+      <li class="card" data-unit data-id="charlton" data-color="#e2312f">
+        <img class="c-art" src="https://crests.football-data.org/348.png" alt="" loading="lazy">
+        <p class="c-kicker">7th</p>
+        <h3>Charlton Athletic</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="53">53</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="384">384</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="443">443</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="36">36</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="50.9">50.9%</dd>
+        </dl>
+        <p class="c-note">36 yellow cards, the fewest in the league: the best Yellows card in the deck.</p>
+      </li>
+      <li class="card" data-unit data-id="bolton" data-color="#e8e2cf">
+        <img class="c-art" src="https://crests.football-data.org/60.png" alt="" loading="lazy">
+        <p class="c-kicker">8th</p>
+        <h3>Bolton Wanderers</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="53">53</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="533">533</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="512">512</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="66">66</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="49.1">49.1%</dd>
+        </dl>
+        <p class="c-note">533 shots, second only to Liverpool, and one of two clubs with more points away (27) than at home (26).</p>
+      </li>
+      <li class="card" data-unit data-id="fulham" data-color="#bdbdbd">
+        <img class="c-art" src="https://crests.football-data.org/63.png" alt="" loading="lazy">
+        <p class="c-kicker">9th</p>
+        <h3>Fulham</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="52">52</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="402">402</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="521">521</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="61">61</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="59.6">59.6%</dd>
+        </dl>
+        <p class="c-note">Ninth with 52 points, and 15 clean sheets: as many as Arsenal.</p>
+      </li>
+      <li class="card" data-unit data-id="birmingham" data-color="#4a78e0">
+        <img class="c-art" src="https://crests.football-data.org/332.png" alt="" loading="lazy">
+        <p class="c-kicker">10th</p>
+        <h3>Birmingham City</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="50">50</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="328">328</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="599">599</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="45">45</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="58.0">58.0%</dd>
+        </dl>
+        <p class="c-note">Fouled 599 times, the most in the league, while taking the fewest shots: 328.</p>
+      </li>
+      <li class="card" data-unit data-id="middlesbrough" data-color="#e0393e">
+        <img class="c-art" src="https://crests.football-data.org/343.png" alt="" loading="lazy">
+        <p class="c-kicker">11th</p>
+        <h3>Middlesbrough</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="48">48</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="461">461</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="540">540</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="57">57</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="58.3">58.3%</dd>
+        </dl>
+        <p class="c-note">Fouled 540 times, third in the league. Behind at half-time 12 times, they never came back for a single point.</p>
+      </li>
+      <li class="card" data-unit data-id="southampton" data-color="#d71920">
+        <img class="c-art" src="https://crests.football-data.org/340.png" alt="" loading="lazy">
+        <p class="c-kicker">12th</p>
+        <h3>Southampton</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="47">47</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="457">457</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="517">517</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="52">52</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="63.8">63.8%</dd>
+        </dl>
+        <p class="c-note">The middle of everything: between 6th and 12th in the league on all five numbers.</p>
+      </li>
+      <li class="card" data-unit data-id="portsmouth" data-color="#4566c8">
+        <img class="c-art" src="https://crests.football-data.org/325.png" alt="" loading="lazy">
+        <p class="c-kicker">13th</p>
+        <h3>Portsmouth</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="45">45</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="403">403</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="440">440</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="62">62</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="75.6">75.6%</dd>
+        </dl>
+        <p class="c-note">34 points at home and 11 away: 75.6% of their points came at Fratton Park, second only to Wolves.</p>
+      </li>
+      <li class="card" data-unit data-id="tottenham" data-color="#c2cce0">
+        <img class="c-art" src="https://crests.football-data.org/73.png" alt="" loading="lazy">
+        <p class="c-kicker">14th</p>
+        <h3>Tottenham Hotspur</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="45">45</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="421">421</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="462">462</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="60">60</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="68.9">68.9%</dd>
+        </dl>
+        <p class="c-note">19 defeats and 564 fouls committed, the most in the league. 31 of their 45 points came at home.</p>
+      </li>
+      <li class="card" data-unit data-id="blackburn" data-color="#4a98dc">
+        <img class="c-art" src="https://crests.football-data.org/59.png" alt="" loading="lazy">
+        <p class="c-kicker">15th</p>
+        <h3>Blackburn Rovers</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="44">44</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="451">451</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="431">431</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="61">61</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="43.2">43.2%</dd>
+        </dl>
+        <p class="c-note">25 of their 44 points came away from home. No club leaned on home less, which makes Home their weakest number.</p>
+      </li>
+      <li class="card" data-unit data-id="man-city" data-color="#6cabdd">
+        <img class="c-art" src="https://crests.football-data.org/65.png" alt="" loading="lazy">
+        <p class="c-kicker">16th</p>
+        <h3>Manchester City</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="41">41</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="515">515</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="435">435</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="47">47</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="58.5">58.5%</dd>
+        </dl>
+        <p class="c-note">515 shots, third in the league, but 16th. Ahead at half-time 12 times, they dropped 17 points from those games, the most of anyone.</p>
+      </li>
+      <li class="card" data-unit data-id="everton" data-color="#3060d0">
+        <img class="c-art" src="https://crests.football-data.org/62.png" alt="" loading="lazy">
+        <p class="c-kicker">17th</p>
+        <h3>Everton</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="39">39</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="430">430</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="493">493</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="53">53</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="74.4">74.4%</dd>
+        </dl>
+        <p class="c-note">29 points at home and 10 away: only Wolves took fewer away from home.</p>
+      </li>
+      <li class="card" data-unit data-id="leicester" data-color="#3a73d6">
+        <img class="c-art" src="https://crests.football-data.org/338.png" alt="" loading="lazy">
+        <p class="c-kicker">18th · Relegated</p>
+        <h3>Leicester City</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="33">33</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="366">366</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="505">505</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="59">59</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="57.6">57.6%</dd>
+        </dl>
+        <p class="c-note">Relegated with 15 draws, the second-most, and 7 red cards, the most in the match data.</p>
+      </li>
+      <li class="card" data-unit data-id="leeds" data-color="#f2c230">
+        <img class="c-art" src="https://crests.football-data.org/341.png" alt="" loading="lazy">
+        <p class="c-kicker">19th · Relegated</p>
+        <h3>Leeds United</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="33">33</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="362">362</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="466">466</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="71">71</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="66.7">66.7%</dd>
+        </dl>
+        <p class="c-note">71 yellow cards, the most in the league, and 79 goals conceded, also the most.</p>
+      </li>
+      <li class="card" data-unit data-id="wolves" data-color="#fdb913">
+        <img class="c-art" src="https://crests.football-data.org/76.png" alt="" loading="lazy">
+        <p class="c-kicker">20th · Relegated</p>
+        <h3>Wolverhampton Wanderers</h3>
+        <dl class="c-stats">
+          <dt>Points</dt><dd data-stat="points" data-value="33">33</dd>
+          <dt>Shots</dt><dd data-stat="shots" data-value="398">398</dd>
+          <dt>Fouled</dt><dd data-stat="fouled" data-value="434">434</dd>
+          <dt>Yellows</dt><dd data-stat="yellows" data-value="66">66</dd>
+          <dt>Home</dt><dd data-stat="home" data-value="78.8">78.8%</dd>
+        </dl>
+        <p class="c-note">Seven points away from home all season. That makes them the deck’s best Home card: 78.8% of their points came at Molineux.</p>
+      </li>
+    </ol>
+
+    <section class="d-result" data-unit data-no-narrate aria-label="The result">
+      <p class="kicker">The result</p>
+      <h2>Full time</h2>
+      <p class="d-winner"></p>
+      <ol class="d-standings"></ol>
+      <p class="d-recap"></p>
+      <p data-when="win">A season won. No card in this deck is safe, not even the unbeaten one: Arsenal are 15th of 20 on Home, and Liverpool took 87 more shots than they did.</p>
+      <p data-when="lose">Beaten, which happened to nearly everyone that season. The cards can beat Arsenal, though: they are only fourth on Fouled and eighth on Yellows.</p>
+      <p data-when="draw">Level, like Leicester, Leeds and Wolves, who all finished on 33 points, and all went down.</p>
+      <div class="after">
+        <h3>Where the points came from</h3>
+        <ul class="key" aria-hidden="true"><li><i style="background:var(--white)"></i>At home</li><li><i style="border:1.5px solid var(--white)"></i>Away</li></ul>
+        <div class="chart" data-chart="split" style="height:620px" data-alt="Points won at home and away for each of the twenty clubs, in the order they finished. Arsenal won 49 at home and 41 away, Chelsea 40 and 39. Below the top three, most clubs won far more at home: Portsmouth 34 to 11, Everton 29 to 10, Wolves 26 to 7. Only Bolton (26 at home, 27 away) and Blackburn (19 and 25) did better away."></div>
+        <p class="src">Each row is a club, in the order they finished. The filled dot is points won at home, the open one points won away.</p>
+      </div>
+      <div class="after">
+        <h3>Sources and method</h3>
+        <ol class="sources">
+          <li>Every number is counted from the results and match statistics of all 380 games of the 2003–04 Premier League compiled by <a href="https://www.football-data.co.uk/" target="_blank" rel="noopener">football-data.co.uk</a>, read on 16 December 2026 from the copy in <a href="https://github.com/datasets/football-datasets" target="_blank" rel="noopener">datasets/football-datasets</a> (<code>datasets/premier-league/season-0304.csv</code>, Public Domain Dedication and Licence).</li>
+          <li>Points, wins, draws, defeats and goals add up to the final table exactly; it was checked against the <a href="https://fchd.info/lghist/fa2004.htm" target="_blank" rel="noopener">Football Club History Database</a>. Clubs on equal points are ordered by goal difference.</li>
+          <li>Shots are all a club’s shots, on target or not. Fouled is the fouls committed by their opponents. Yellows are the yellow cards the match data records for a club’s players. Home is points won at home over all points, to one decimal place.</li>
+          <li>The notes on the cards use the same data: half-time scores for the leads and comebacks, red cards for Leicester’s seven, and clean sheets for Fulham’s.</li>
+          <li>The crests are the ones Footshorts shows for each club (from football-data.org). They are today’s crests, so a few differ from the ones worn in 2003–04. The card back and the stadium illustration are AI-generated for this story.</li>
+          <li>Which way a number wins is the game’s choice, not a judgement of the clubs.</li>
+        </ol>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<!-- The duel runtime (it bundles the story runtime: charts and count-ups play when a card or the result opens). -->
+<script src="https://vizmaya.fyi/formats/duel@1.js"></script>
+<script>
+if (window.Story && window.d3) {
+  var css = function (el, name) { return getComputedStyle(el).getPropertyValue(name).trim() }
+
+  // Points won at home and away by each club, counted from the same match
+  // data as the cards (see Sources and method), in the order they finished.
+  var ROWS = [{"id":"arsenal","name":"Arsenal","c":"#ef4135","home":49,"away":41},{"id":"chelsea","name":"Chelsea","c":"#3a66db","home":40,"away":39},{"id":"man-united","name":"Manchester United","c":"#e03a3e","home":40,"away":35},{"id":"liverpool","name":"Liverpool","c":"#c8102e","home":34,"away":26},{"id":"newcastle","name":"Newcastle United","c":"#d6d6d6","home":38,"away":18},{"id":"aston-villa","name":"Aston Villa","c":"#b04a6a","home":33,"away":23},{"id":"charlton","name":"Charlton Athletic","c":"#e2312f","home":27,"away":26},{"id":"bolton","name":"Bolton Wanderers","c":"#e8e2cf","home":26,"away":27},{"id":"fulham","name":"Fulham","c":"#bdbdbd","home":31,"away":21},{"id":"birmingham","name":"Birmingham City","c":"#4a78e0","home":29,"away":21},{"id":"middlesbrough","name":"Middlesbrough","c":"#e0393e","home":28,"away":20},{"id":"southampton","name":"Southampton","c":"#d71920","home":30,"away":17},{"id":"portsmouth","name":"Portsmouth","c":"#4566c8","home":34,"away":11},{"id":"tottenham","name":"Tottenham Hotspur","c":"#c2cce0","home":31,"away":14},{"id":"blackburn","name":"Blackburn Rovers","c":"#4a98dc","home":19,"away":25},{"id":"man-city","name":"Manchester City","c":"#6cabdd","home":24,"away":17},{"id":"everton","name":"Everton","c":"#3060d0","home":29,"away":10},{"id":"leicester","name":"Leicester City","c":"#3a73d6","home":19,"away":14},{"id":"leeds","name":"Leeds United","c":"#f2c230","home":22,"away":11},{"id":"wolves","name":"Wolverhampton Wanderers","c":"#fdb913","home":26,"away":7}]
+
+  Story.charts.split = function (el) {
+    var size = Story.size(el), W = size[0], H = size[1]
+    var narrow = W < 520
+    var m = { t: 24, r: 14, b: 8, l: narrow ? 124 : 206 }
+    var x = d3.scaleLinear().domain([0, 50]).range([m.l, W - m.r])
+    var y = d3.scaleBand().domain(ROWS.map(function (d) { return d.id })).range([m.t, H - m.b]).padding(0.3)
+    var ink = css(el, '--c-ink'), muted = css(el, '--c-muted'), line = css(el, '--c-line'), font = css(el, '--font-chart')
+    var fs = narrow ? 10.5 : 12
+    var svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', el.dataset.alt || '')
+    var ticks = [0, 10, 20, 30, 40, 50]
+    svg.append('g').selectAll('line').data(ticks).join('line')
+      .attr('x1', x).attr('x2', x).attr('y1', m.t - 6).attr('y2', H - m.b).attr('stroke', line)
+    svg.append('g').selectAll('text').data(ticks).join('text')
+      .attr('x', x).attr('y', m.t - 10).attr('text-anchor', 'middle')
+      .attr('fill', muted).attr('font-family', font).attr('font-size', fs).text(function (t) { return t ? t : '0 pts' })
+    var row = svg.append('g').selectAll('g').data(ROWS).join('g')
+      .attr('transform', function (d) { return 'translate(0,' + (y(d.id) + y.bandwidth() / 2) + ')' })
+    row.append('text').attr('x', m.l - 10).attr('dy', '.35em').attr('text-anchor', 'end')
+      .attr('fill', ink).attr('font-family', font).attr('font-size', fs)
+      .text(function (d, i) { return (i + 1) + '  ' + (narrow ? d.name.replace('Wolverhampton Wanderers', 'Wolves').replace('Manchester', 'Man') : d.name) })
+    var r = Math.max(3, Math.min(6, y.bandwidth() / 2))
+    var bar = row.append('line').attr('stroke', function (d) { return d.c }).attr('stroke-opacity', 0.55).attr('stroke-width', 2)
+      .attr('x1', function (d) { return x(d.away) }).attr('x2', function (d) { return x(Story.reduced ? d.home : d.away) })
+    var away = row.append('circle').attr('r', r).attr('cx', function (d) { return x(d.away) })
+      .attr('fill', css(el, '--ground') || '#120F24').attr('stroke', function (d) { return d.c }).attr('stroke-width', 1.5)
+    var home = row.append('circle').attr('r', r).attr('fill', function (d) { return d.c })
+      .attr('cx', function (d) { return x(Story.reduced ? d.home : d.away) }).attr('opacity', Story.reduced ? 1 : 0)
+    return {
+      play: function () {
+        var t = function (s) { return s.transition().delay(function (d, i) { return Story.dur(i * 40) }).duration(Story.dur(520)) }
+        t(bar).attr('x2', function (d) { return x(d.home) })
+        t(home).attr('cx', function (d) { return x(d.home) }).attr('opacity', 1)
+      }
+    }
+  }
+}
+</script>
+</body>
+</html>
